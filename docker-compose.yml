@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: localleadai-db
+    restart: always
+    environment:
+      POSTGRES_USER: localleadai_user
+      POSTGRES_PASSWORD: localleadai_password
+      POSTGRES_DB: localleadai_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - localleadai-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: localleadai-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - localleadai-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  localleadai-network:
+    driver: bridge

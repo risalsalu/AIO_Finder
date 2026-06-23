@@ -1,0 +1,35 @@
+# Root GitIgnore for Local Lead AI
+
+# Build folders
+bin/
+obj/
+dist/
+build/
+node_modules/
+
+# IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# OS specific files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Docker / Postgres volumes
+pgdata/
+redisdata/
+docker-volumes/

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalLeadAi.Api/LocalLeadAi.Api.csproj" />
+    <Project Path="src/LocalLeadAi.Application/LocalLeadAi.Application.csproj" />
+    <Project Path="src/LocalLeadAi.Domain/LocalLeadAi.Domain.csproj" />
+    <Project Path="src/LocalLeadAi.Infrastructure/LocalLeadAi.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LocalLeadAi.IntegrationTests/LocalLeadAi.IntegrationTests.csproj" />
+    <Project Path="tests/LocalLeadAi.UnitTests/LocalLeadAi.UnitTests.csproj" />
+  </Folder>
+</Solution>

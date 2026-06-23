@@ -1,0 +1,151 @@
+using Microsoft.EntityFrameworkCore;
+using LocalLeadAi.Domain.Entities;
+
+namespace LocalLeadAi.Infrastructure.Data;
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    {
+    }
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Business> Businesses => Set<Business>();
+    public DbSet<WebsiteAnalysis> WebsiteAnalyses => Set<WebsiteAnalysis>();
+    public DbSet<LeadScore> LeadScores => Set<LeadScore>();
+    public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<LeadTimeline> LeadTimelines => Set<LeadTimeline>();
+    public DbSet<SearchHistory> SearchHistories => Set<SearchHistory>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // User
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Email).IsUnique();
+            entity.Property(e => e.Email).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.LastName).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.PasswordHash).IsRequired();
+            entity.Property(e => e.Role).HasConversion<int>().IsRequired();
+        });
+
+        // RefreshToken
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Token).HasMaxLength(500).IsRequired();
+            entity.HasOne(e => e.User)
+                  .WithMany(u => u.RefreshTokens)
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Business
+        modelBuilder.Entity<Business>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.GooglePlaceId).IsUnique();
+            entity.HasIndex(e => e.Category);
+            entity.Property(e => e.Name).HasMaxLength(250).IsRequired();
+            entity.Property(e => e.Address).HasMaxLength(500);
+            entity.Property(e => e.Phone).HasMaxLength(50);
+            entity.Property(e => e.Website).HasMaxLength(500);
+            entity.Property(e => e.Email).HasMaxLength(150);
+            entity.Property(e => e.Category).HasMaxLength(100);
+            entity.Property(e => e.BusinessStatus).HasMaxLength(100);
+        });
+
+        // WebsiteAnalysis (One-to-One with Business)
+        modelBuilder.Entity<WebsiteAnalysis>(entity =>
+        {
+            entity.HasKey(e => e.BusinessId);
+            
+            entity.HasOne(e => e.Business)
+                  .WithOne(b => b.WebsiteAnalysis)
+                  .HasForeignKey<WebsiteAnalysis>(e => e.BusinessId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.Property(e => e.ContactFormUrl).HasMaxLength(500);
+            entity.Property(e => e.DetectedEmail).HasMaxLength(150);
+            entity.Property(e => e.WhatsAppNumber).HasMaxLength(50);
+            entity.Property(e => e.FaviconUrl).HasMaxLength(500);
+            entity.Property(e => e.DetectedTechStack).HasMaxLength(250);
+        });
+
+        // LeadScore (One-to-One with Business)
+        modelBuilder.Entity<LeadScore>(entity =>
+        {
+            entity.HasKey(e => e.BusinessId);
+
+            entity.HasOne(e => e.Business)
+                  .WithOne(b => b.LeadScore)
+                  .HasForeignKey<LeadScore>(e => e.BusinessId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => e.FinalScore);
+            if (Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+            {
+                entity.Property(e => e.ScoringDetails).HasColumnType("jsonb").IsRequired();
+            }
+            else
+            {
+                entity.Property(e => e.ScoringDetails).IsRequired();
+            }
+        });
+
+        // Lead
+        modelBuilder.Entity<Lead>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            
+            entity.HasOne(e => e.Business)
+                  .WithMany()
+                  .HasForeignKey(e => e.BusinessId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.AssignedUser)
+                  .WithMany(u => u.AssignedLeads)
+                  .HasForeignKey(e => e.AssignedUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasIndex(e => e.Status);
+            entity.Property(e => e.Status).HasConversion<int>().IsRequired();
+            entity.Property(e => e.Tags).HasMaxLength(500);
+        });
+
+        // LeadTimeline
+        modelBuilder.Entity<LeadTimeline>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Lead)
+                  .WithMany(l => l.Timelines)
+                  .HasForeignKey(e => e.LeadId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.PerformedByUser)
+                  .WithMany()
+                  .HasForeignKey(e => e.PerformedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            entity.Property(e => e.ActionType).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Details).HasMaxLength(1000).IsRequired();
+        });
+
+        // SearchHistory
+        modelBuilder.Entity<SearchHistory>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Category).HasMaxLength(100).IsRequired();
+            entity.HasOne(e => e.User)
+                  .WithMany(u => u.SearchHistories)
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+    }
+}

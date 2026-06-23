@@ -1,0 +1,29 @@
+using System;
+
+namespace LocalLeadAi.Domain.Entities;
+
+public class Business : BaseEntity
+{
+    public string? GooglePlaceId { get; set; }
+    public string Name { get; set; } = null!;
+    public string? Address { get; set; }
+    public string? Phone { get; set; }
+    public string? Website { get; set; }
+    public string? Email { get; set; }
+    public double Rating { get; set; }
+    public int ReviewCount { get; set; }
+    public string? OpeningHours { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public string? GoogleMapsUrl { get; set; }
+    public string? Category { get; set; }
+    public string? PrimaryPhotoUrl { get; set; }
+    public string? SocialLinks { get; set; } // Semicolon or JSON separated links: Twitter;Facebook;Instagram...
+    public string? BusinessStatus { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public double Distance { get; set; }
+    
+    public WebsiteAnalysis? WebsiteAnalysis { get; set; }
+    public LeadScore? LeadScore { get; set; }
+}

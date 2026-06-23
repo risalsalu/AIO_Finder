@@ -1,0 +1,6 @@
+@LocalLeadAi.Api_HostAddress = http://localhost:5072
+
+GET {{LocalLeadAi.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

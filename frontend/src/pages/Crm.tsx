@@ -1,0 +1,563 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import api from '../lib/axios';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Tag,
+  Calendar,
+  RefreshCw,
+  Download,
+  AlertTriangle,
+  CheckCircle,
+  HelpCircle,
+  X,
+  Clock,
+  ExternalLink,
+  MessageSquare,
+  MapPin
+} from 'lucide-react';
+
+interface Business {
+  id: string;
+  googlePlaceId: string;
+  name: string;
+  address: string;
+  phone?: string;
+  website?: string;
+  email?: string;
+  rating: number;
+  reviewCount: number;
+  category: string;
+  googleMapsUrl?: string;
+  socialLinks?: string;
+  websiteAnalysis?: {
+    hasHttps: boolean;
+    hasSsl: boolean;
+    mobileFriendly: boolean;
+    responsive: boolean;
+    pageSpeedScore?: number;
+    contactFormUrl?: string;
+    detectedEmail?: string;
+    whatsAppNumber?: string;
+    socialLinks?: string;
+    seoTitle?: string;
+    seoDescription?: string;
+    faviconUrl?: string;
+    detectedTechStack?: string;
+    websiteQualityScore: number;
+    analyzedAt: string;
+  };
+  leadScore?: {
+    finalScore: number;
+    scoringDetails: string;
+    calculatedAt: string;
+  };
+}
+
+interface TimelineItem {
+  id: string;
+  actionType: string;
+  details: string;
+  createdAt: string;
+}
+
+interface Lead {
+  id: string;
+  businessId: string;
+  status: number; // Enum: 1=New, 2=Contacted, 3=Interested, 4=Meeting, 5=Proposal, 6=Negotiation, 7=Won, 8=Lost
+  notes?: string;
+  tags?: string;
+  reminderDate?: string;
+  assignedUserId?: string;
+  createdAt: string;
+  business: Business;
+  timelines?: TimelineItem[];
+}
+
+interface CrmUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}
+
+const Crm: React.FC = () => {
+  const queryClient = useQueryClient();
+
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+  const [editingNotes, setEditingNotes] = useState('');
+  const [editingTags, setEditingTags] = useState('');
+  const [editingReminder, setEditingReminder] = useState('');
+  const [exportFormat, setExportFormat] = useState('csv');
+
+  // Fetch leads
+  const { data: leads, isLoading } = useQuery<Lead[]>({
+    queryKey: ['leads'],
+    queryFn: async () => {
+      const res = await api.get('/api/lead?pageSize=100');
+      return res.data;
+    }
+  });
+
+  // Fetch selected lead details
+  const { data: activeLeadData, refetch: refetchActiveLead } = useQuery<Lead>({
+    queryKey: ['lead-details', selectedLeadId],
+    queryFn: async () => {
+      const res = await api.get(`/api/lead/${selectedLeadId}`);
+      return res.data;
+    },
+    enabled: !!selectedLeadId,
+  });
+
+  const activeLead = activeLeadData as Lead | undefined;
+
+  useEffect(() => {
+    if (activeLead) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEditingNotes(activeLead.notes || '');
+      setEditingTags(activeLead.tags || '');
+      setEditingReminder(activeLead.reminderDate ? activeLead.reminderDate.split('T')[0] : '');
+    }
+  }, [activeLead]);
+
+  // Fetch users for assignment
+  const { data: users } = useQuery<CrmUser[]>({
+    queryKey: ['admin-users'],
+    queryFn: async () => {
+      const res = await api.get('/api/admin/users');
+      return res.data;
+    },
+    retry: false // Will gracefully skip if user is not Admin
+  });
+
+  // Pipeline status definitions
+  const columns = [
+    { id: 1, label: 'New Lead', color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' },
+    { id: 2, label: 'Contacted', color: 'bg-blue-500/10 text-blue-400 border-blue-500/30' },
+    { id: 3, label: 'Interested', color: 'bg-sky-500/10 text-sky-400 border-sky-500/30' },
+    { id: 4, label: 'Meeting Scheduled', color: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
+    { id: 5, label: 'Proposal Sent', color: 'bg-pink-500/10 text-pink-400 border-pink-500/30' },
+    { id: 6, label: 'Negotiation', color: 'bg-purple-500/10 text-purple-400 border-purple-500/30' },
+    { id: 7, label: 'Won', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
+    { id: 8, label: 'Lost', color: 'bg-rose-500/10 text-rose-400 border-rose-500/30' }
+  ];
+
+  // Lead status updates
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: number }) => {
+      return await api.put(`/api/lead/${id}/status`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  // Lead notes updates
+  const updateNotesMutation = useMutation({
+    mutationFn: async ({ id, notes }: { id: string; notes: string }) => {
+      return await api.put(`/api/lead/${id}/notes`, { notes });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  // Lead tags updates
+  const updateTagsMutation = useMutation({
+    mutationFn: async ({ id, tags }: { id: string; tags: string }) => {
+      return await api.put(`/api/lead/${id}/tags`, { tags });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  // Lead reminder updates
+  const updateReminderMutation = useMutation({
+    mutationFn: async ({ id, reminderDate }: { id: string; reminderDate: string | null }) => {
+      return await api.put(`/api/lead/${id}/reminder`, { reminderDate });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  // Lead assign user updates
+  const assignUserMutation = useMutation({
+    mutationFn: async ({ id, assignedUserId }: { id: string; assignedUserId: string | null }) => {
+      return await api.put(`/api/lead/${id}/assign`, { assignedUserId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  // Re-run website analysis audit
+  const reauditMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await api.post(`/api/lead/${id}/analyze`);
+    },
+    onSuccess: () => {
+      alert('Analysis has been triggered and queued in the background.');
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  const handleExport = () => {
+    window.open(`${api.defaults.baseURL}/api/lead/export?format=${exportFormat}`, '_blank');
+  };
+
+  const getOpportunityColor = (score: number) => {
+    if (score >= 50) return 'text-rose-500 bg-rose-500/10 border-rose-500/20';
+    if (score >= 30) return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
+    return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
+  };
+
+  return (
+    <div className="space-y-6 h-[calc(100vh-10rem)] flex flex-col justify-between font-sans">
+      {/* Exporter & Actions Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-card text-card-foreground border border-border p-5 rounded-2xl shadow-sm">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold tracking-tight text-foreground">Outreach Pipeline Boards</h2>
+          <p className="text-xs text-muted-foreground">Drag columns or select cards to inspect technical audit values</p>
+        </div>
+
+        <div className="flex items-center space-x-3">
+          <select
+            value={exportFormat}
+            onChange={(e) => setExportFormat(e.target.value)}
+            className="px-3 py-2 bg-secondary/50 border border-border rounded-xl text-sm focus:outline-none"
+          >
+            <option value="csv">CSV Dataset</option>
+            <option value="json">JSON Dataset</option>
+          </select>
+          <button
+            onClick={handleExport}
+            className="flex items-center space-x-2 px-4 py-2 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/95 transition-all duration-200 text-sm"
+          >
+            <Download className="h-4 w-4" />
+            <span>Export Data</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Horizontally Scrollable Kanban columns */}
+      <div className="flex-1 overflow-x-auto overflow-y-hidden flex space-x-6 pb-4 pt-2">
+        {isLoading ? (
+          <div className="w-full flex items-center justify-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary" />
+          </div>
+        ) : (
+          columns.map((col) => {
+            const columnLeads = leads?.filter((l) => l.status === col.id) || [];
+            return (
+              <div key={col.id} className="w-80 flex flex-col justify-between shrink-0 bg-secondary/10 border border-border rounded-2xl p-4 overflow-hidden h-full">
+                {/* Column header */}
+                <div className={`p-3 border rounded-xl flex justify-between items-center ${col.color} mb-4 font-bold text-sm tracking-tight shrink-0 shadow-sm`}>
+                  <span>{col.label}</span>
+                  <span className="bg-foreground/10 px-2.5 py-0.5 rounded-full text-xs text-foreground">
+                    {columnLeads.length}
+                  </span>
+                </div>
+
+                {/* Column leads lists */}
+                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                  {columnLeads.length === 0 ? (
+                    <div className="h-24 border border-dashed border-border rounded-xl flex items-center justify-center">
+                      <span className="text-xs text-muted-foreground">No leads in column</span>
+                    </div>
+                  ) : (
+                    columnLeads.map((lead) => {
+                      const leadValScore = lead.business.leadScore?.finalScore ?? 0;
+                      return (
+                        <motion.div
+                          key={lead.id}
+                          layoutId={lead.id}
+                          onClick={() => setSelectedLeadId(lead.id)}
+                          className="bg-card text-card-foreground border border-border hover:border-primary/40 p-4 rounded-xl shadow-sm cursor-pointer space-y-3 group transition-all duration-200 hover:scale-[1.01]"
+                        >
+                          <div>
+                            <h4 className="text-sm font-bold text-foreground line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                              {lead.business.name}
+                            </h4>
+                            <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                              {lead.business.category}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
+                            {/* Deficiency / Opportunity score */}
+                            <div className={`px-2 py-0.5 border rounded text-[10px] font-bold ${getOpportunityColor(leadValScore)}`}>
+                              Opportunity Score: {leadValScore}
+                            </div>
+                            
+                            {/* Reminder indicator */}
+                            {lead.reminderDate && (
+                              <div className="text-amber-500 flex items-center space-x-1">
+                                <Calendar className="h-3.5 w-3.5" />
+                                <span className="text-[10px] font-bold">Set</span>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Detailed dialog inspection modal overlay */}
+      <AnimatePresence>
+        {selectedLeadId && activeLead && (
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="bg-card border border-border w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-8 relative flex flex-col justify-between"
+            >
+              {/* Close Button */}
+              <button
+                onClick={() => setSelectedLeadId(null)}
+                className="absolute top-6 right-6 p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-all duration-200"
+              >
+                <X className="h-6 w-6" />
+              </button>
+
+              <div className="space-y-6">
+                {/* Header info */}
+                <div className="space-y-1">
+                  <span className="text-xs font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                    {activeLead.business.category}
+                  </span>
+                  <h3 className="text-2xl font-bold tracking-tight text-foreground pt-2">
+                    {activeLead.business.name}
+                  </h3>
+                  <p className="text-xs text-muted-foreground flex items-center space-x-1">
+                    <MapPin className="h-4 w-4 text-primary shrink-0" />
+                    <span>{activeLead.business.address}</span>
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-border">
+                  {/* Left Column: Deficiencies & Audit details */}
+                  <div className="md:col-span-2 space-y-6">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                          AI Website Presence Audit
+                        </h4>
+                        <button
+                          onClick={() => reauditMutation.mutate(activeLead.id)}
+                          disabled={reauditMutation.isPending}
+                          className="flex items-center space-x-1.5 px-3 py-1 bg-secondary text-foreground hover:bg-secondary/80 border border-border rounded-lg text-xs font-bold transition-all"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${reauditMutation.isPending ? 'animate-spin' : ''}`} />
+                          <span>Re-Audit</span>
+                        </button>
+                      </div>
+
+                      {/* Technical audit results list */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="border border-border p-4 rounded-xl space-y-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Technical Health</span>
+                          <div className="space-y-1.5 text-xs font-semibold">
+                            <div className="flex items-center space-x-2">
+                              {activeLead.business.websiteAnalysis?.hasHttps ? (
+                                <CheckCircle className="h-4.5 w-4.5 text-emerald-500" />
+                              ) : (
+                                <AlertTriangle className="h-4.5 w-4.5 text-rose-500" />
+                              )}
+                              <span>HTTPS Secure: {activeLead.business.websiteAnalysis?.hasHttps ? 'Yes' : 'No'}</span>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              {activeLead.business.websiteAnalysis?.responsive ? (
+                                <CheckCircle className="h-4.5 w-4.5 text-emerald-500" />
+                              ) : (
+                                <AlertTriangle className="h-4.5 w-4.5 text-rose-500" />
+                              )}
+                              <span>Mobile Responsive: {activeLead.business.websiteAnalysis?.responsive ? 'Yes' : 'No'}</span>
+                            </div>
+                            <div className="flex items-center space-x-2 text-muted-foreground">
+                              <HelpCircle className="h-4.5 w-4.5 text-indigo-400" />
+                              <span>Stack: {activeLead.business.websiteAnalysis?.detectedTechStack || 'Vanilla'}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="border border-border p-4 rounded-xl space-y-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Contact Extraction</span>
+                          <div className="space-y-1.5 text-xs font-semibold">
+                            <div className="text-foreground">
+                              Email: <span className="text-muted-foreground font-medium">{activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail || 'Missing'}</span>
+                            </div>
+                            <div className="text-foreground">
+                              Phone: <span className="text-muted-foreground font-medium">{activeLead.business.phone || 'Missing'}</span>
+                            </div>
+                            {activeLead.business.websiteAnalysis?.contactFormUrl && (
+                              <a href={activeLead.business.websiteAnalysis.contactFormUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center space-x-1">
+                                <span>Contact Page URL</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Timeline Action Log */}
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center space-x-1.5">
+                        <Clock className="h-4 w-4 text-primary" />
+                        <span>Outreach Activity Timeline</span>
+                      </h4>
+                      <div className="border border-border rounded-xl divide-y divide-border p-3 max-h-48 overflow-y-auto">
+                        {!activeLead.timelines || activeLead.timelines.length === 0 ? (
+                          <p className="text-xs text-muted-foreground py-2 text-center">No logs recorded yet.</p>
+                        ) : (
+                          activeLead.timelines.map((log) => (
+                            <div key={log.id} className="py-2.5 flex justify-between items-start text-xs">
+                              <div className="space-y-0.5">
+                                <span className="font-bold text-primary uppercase tracking-wide text-[9px] bg-primary/10 border border-primary/20 px-1 py-0.2 rounded mr-1">
+                                  {log.actionType}
+                                </span>
+                                <span className="text-foreground font-semibold">{log.details}</span>
+                              </div>
+                              <span className="text-[10px] text-muted-foreground shrink-0 pl-4">
+                                {new Date(log.createdAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: CRM statuses & settings */}
+                  <div className="space-y-6">
+                    <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                      CRM Outreach Options
+                    </h4>
+
+                    {/* Status Dropdown */}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-foreground">Pipeline Column</label>
+                      <select
+                        value={activeLead.status}
+                        onChange={(e) => updateStatusMutation.mutate({ id: activeLead.id, status: parseInt(e.target.value) })}
+                        className="w-full px-3 py-2 bg-secondary border border-border rounded-xl focus:outline-none text-sm text-foreground"
+                      >
+                        {columns.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Assignment Dropdown */}
+                    {users && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-foreground">Assignee</label>
+                        <select
+                          value={activeLead.assignedUserId || ''}
+                          onChange={(e) => assignUserMutation.mutate({ id: activeLead.id, assignedUserId: e.target.value || null })}
+                          className="w-full px-3 py-2 bg-secondary border border-border rounded-xl focus:outline-none text-sm text-foreground"
+                        >
+                          <option value="">Unassigned</option>
+                          {users.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.firstName} {u.lastName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Reminder input */}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-foreground flex items-center space-x-1">
+                        <Calendar className="h-4 w-4 text-primary" />
+                        <span>Reminder Date</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={editingReminder}
+                        onChange={(e) => {
+                          setEditingReminder(e.target.value);
+                          updateReminderMutation.mutate({ id: activeLead.id, reminderDate: e.target.value ? new Date(e.target.value).toISOString() : null });
+                        }}
+                        className="w-full px-3 py-2 bg-secondary border border-border rounded-xl focus:outline-none text-sm text-foreground"
+                      />
+                    </div>
+
+                    {/* Tags Input */}
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-foreground flex items-center space-x-1">
+                        <Tag className="h-4 w-4 text-primary" />
+                        <span>Tags</span>
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={editingTags}
+                          onChange={(e) => setEditingTags(e.target.value)}
+                          placeholder="seo;audit;website"
+                          className="flex-1 px-3 py-1.5 bg-secondary border border-border rounded-xl focus:outline-none text-xs text-foreground"
+                        />
+                        <button
+                          onClick={() => updateTagsMutation.mutate({ id: activeLead.id, tags: editingTags })}
+                          className="px-3 py-1.5 bg-primary text-primary-foreground font-bold rounded-xl text-xs hover:bg-primary/95 transition-all"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Notes box */}
+                <div className="space-y-2 pt-6 border-t border-border">
+                  <label className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center space-x-1.5">
+                    <MessageSquare className="h-4 w-4 text-primary" />
+                    <span>CRM Notes Log</span>
+                  </label>
+                  <textarea
+                    value={editingNotes}
+                    onChange={(e) => setEditingNotes(e.target.value)}
+                    placeholder="Add logs here on cold call results, emails sent, meeting coordinates..."
+                    className="w-full p-4 bg-secondary/50 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary text-foreground transition-all duration-200"
+                    rows={4}
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => updateNotesMutation.mutate({ id: activeLead.id, notes: editingNotes })}
+                      disabled={updateNotesMutation.isPending}
+                      className="px-5 py-2 bg-primary text-primary-foreground font-bold rounded-xl shadow-md hover:bg-primary/95 text-xs transition-all"
+                    >
+                      Save Notes log
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default Crm;
