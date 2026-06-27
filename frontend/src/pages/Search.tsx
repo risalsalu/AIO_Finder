@@ -8,15 +8,11 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import 'leaflet.markercluster';
 import { 
   Search as SearchIcon, 
-  Phone, 
   Globe, 
-  Navigation, 
   CheckCircle2, 
   Compass,
   Download,
   SlidersHorizontal,
-  Star,
-  ExternalLink,
   Locate,
   FileJson,
   FileSpreadsheet,
