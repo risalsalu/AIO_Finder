@@ -13,6 +13,8 @@ public interface IUnitOfWork : IDisposable
     IRepository<LeadScore> LeadScores { get; }
     IRepository<LeadTimeline> LeadTimelines { get; }
     ISearchHistoryRepository SearchHistories { get; }
+    IRepository<LocationHistory> LocationHistories { get; }
+    IRepository<ApiCache> ApiCaches { get; }
     
     Task<int> CompleteAsync();
 }

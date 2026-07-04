@@ -17,6 +17,8 @@ public class UnitOfWork : IUnitOfWork
     private IRepository<LeadScore>? _leadScores;
     private IRepository<LeadTimeline>? _leadTimelines;
     private ISearchHistoryRepository? _searchHistories;
+    private IRepository<LocationHistory>? _locationHistories;
+    private IRepository<ApiCache>? _apiCaches;
 
     public UnitOfWork(AppDbContext context)
     {
@@ -38,6 +40,12 @@ public class UnitOfWork : IUnitOfWork
 
     public ISearchHistoryRepository SearchHistories =>
         _searchHistories ??= new SearchHistoryRepository(_context);
+
+    public IRepository<LocationHistory> LocationHistories =>
+        _locationHistories ??= new Repository<LocationHistory>(_context);
+
+    public IRepository<ApiCache> ApiCaches =>
+        _apiCaches ??= new Repository<ApiCache>(_context);
 
     public async Task<int> CompleteAsync()
     {

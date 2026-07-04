@@ -17,6 +17,8 @@ public class AppDbContext : DbContext
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<LeadTimeline> LeadTimelines => Set<LeadTimeline>();
     public DbSet<SearchHistory> SearchHistories => Set<SearchHistory>();
+    public DbSet<LocationHistory> LocationHistories => Set<LocationHistory>();
+    public DbSet<ApiCache> ApiCaches => Set<ApiCache>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -58,6 +60,22 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(150);
             entity.Property(e => e.Category).HasMaxLength(100);
             entity.Property(e => e.BusinessStatus).HasMaxLength(100);
+            entity.Property(e => e.Street).HasMaxLength(250);
+            entity.Property(e => e.Area).HasMaxLength(150);
+            entity.Property(e => e.City).HasMaxLength(150);
+            entity.Property(e => e.District).HasMaxLength(150);
+            entity.Property(e => e.State).HasMaxLength(150);
+            entity.Property(e => e.Country).HasMaxLength(150);
+            entity.Property(e => e.PostalCode).HasMaxLength(50);
+            entity.Property(e => e.Subcategory).HasMaxLength(100);
+            entity.Property(e => e.PriceLevel).HasMaxLength(50);
+            entity.Property(e => e.Description).HasMaxLength(1000);
+            entity.Property(e => e.AccessibilityInfo).HasMaxLength(500);
+
+            entity.HasIndex(e => e.City);
+            entity.HasIndex(e => e.PostalCode);
+            entity.HasIndex(e => e.Name);
+            entity.HasIndex(e => new { e.Latitude, e.Longitude });
         });
 
         // WebsiteAnalysis (One-to-One with Business)
@@ -114,6 +132,7 @@ public class AppDbContext : DbContext
                   .OnDelete(DeleteBehavior.SetNull);
 
             entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.AssignedUserId);
             entity.Property(e => e.Status).HasConversion<int>().IsRequired();
             entity.Property(e => e.Tags).HasMaxLength(500);
         });
@@ -146,6 +165,31 @@ public class AppDbContext : DbContext
                   .WithMany(u => u.SearchHistories)
                   .HasForeignKey(e => e.UserId)
                   .OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(e => e.UserId);
+        });
+
+        // LocationHistory
+        modelBuilder.Entity<LocationHistory>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.UserId);
+            entity.Property(e => e.City).HasMaxLength(150);
+            entity.Property(e => e.State).HasMaxLength(150);
+            entity.Property(e => e.Country).HasMaxLength(150);
+            entity.Property(e => e.PostalCode).HasMaxLength(50);
+        });
+
+        // ApiCache
+        modelBuilder.Entity<ApiCache>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.CacheKey).IsUnique();
+            entity.Property(e => e.CacheKey).HasMaxLength(250).IsRequired();
+            entity.Property(e => e.ResponseJson).IsRequired();
         });
     }
 }

@@ -113,7 +113,7 @@ const Dashboard: React.FC = () => {
   const statusLabels = [
     'New',
     'Contacted',
-    'Interested',
+    'Follow Up',
     'Meeting Scheduled',
     'Proposal Sent',
     'Negotiation',

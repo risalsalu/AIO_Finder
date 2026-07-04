@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +27,51 @@ public class SearchController : ControllerBase
         _unitOfWork = unitOfWork;
     }
 
+    private struct SearchCell
+    {
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+        public double Radius { get; set; }
+    }
+
+    private List<SearchCell> GenerateSearchCells(double lat, double lng, double radiusKm)
+    {
+        var cells = new List<SearchCell>();
+        
+        // 1. Center cell
+        cells.Add(new SearchCell { Latitude = lat, Longitude = lng, Radius = radiusKm });
+
+        if (radiusKm <= 5.0)
+        {
+            return cells; // Only 1 search for small radius
+        }
+
+        // Hexagonal ring coordinates (6 outer points)
+        // Offset distance from center is 0.55 * radiusKm
+        double dist = radiusKm * 0.55;
+        double cellRadius = radiusKm * 0.60; // Overlapping radius to prevent gaps
+
+        for (int i = 0; i < 6; i++)
+        {
+            double angle = i * 60.0 * Math.PI / 180.0;
+            
+            double dx = dist * Math.Cos(angle);
+            double dy = dist * Math.Sin(angle);
+
+            double deltaLat = dy / 111.0;
+            double deltaLng = dx / (111.0 * Math.Cos(lat * Math.PI / 180.0));
+
+            cells.Add(new SearchCell
+            {
+                Latitude = lat + deltaLat,
+                Longitude = lng + deltaLng,
+                Radius = cellRadius
+            });
+        }
+
+        return cells;
+    }
+
     [HttpGet("nearby")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<Business>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -33,7 +79,7 @@ public class SearchController : ControllerBase
         [FromQuery] string category, 
         [FromQuery] double latitude, 
         [FromQuery] double longitude, 
-        [FromQuery] double radius = 5.0)
+        [FromQuery] double radius = 20.0) // Default radius updated to 20 KM
     {
         if (string.IsNullOrWhiteSpace(category))
         {
@@ -45,56 +91,167 @@ public class SearchController : ControllerBase
             return BadRequest("Invalid latitude or longitude coordinates.");
         }
 
-        if (radius <= 0 || radius > 50)
+        if (radius <= 0 || radius > 100)
         {
-            return BadRequest("Radius must be between 0.1 and 50 KM.");
+            return BadRequest("Radius must be between 0.1 and 100 KM.");
         }
 
-        // Fetch businesses from provider
-        var discovered = await _nearbySearchService.SearchNearbyAsync(category, latitude, longitude, radius);
+        // 1. API Cache Lookup
+        var cacheKey = $"nearby_search:{category.ToLower().Trim()}:{Math.Round(latitude, 4)}:{Math.Round(longitude, 4)}:{radius}";
+        var cached = await _unitOfWork.ApiCaches.GetAsync(c => c.CacheKey == cacheKey);
+        var cacheEntry = cached.FirstOrDefault();
+
+        if (cacheEntry != null && cacheEntry.ExpiresAt > DateTime.UtcNow)
+        {
+            var serializeOptions = new JsonSerializerOptions
+            {
+                ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
+            };
+            var cachedBusinesses = JsonSerializer.Deserialize<List<Business>>(cacheEntry.ResponseJson, serializeOptions);
+            if (cachedBusinesses != null)
+            {
+                foreach (var b in cachedBusinesses)
+                {
+                    var dist = CalculateHaversineDistance(latitude, longitude, b.Latitude, b.Longitude);
+                    b.Distance = Math.Round(dist, 2);
+                }
+
+                // Filter by radius & sort: 1. Distance, 2. Relevance, 3. Rating
+                var sortedCached = cachedBusinesses
+                    .Where(b => b.Distance <= radius)
+                    .OrderBy(b => b.Distance)
+                    .ThenByDescending(b => GetRelevanceScore(b, category))
+                    .ThenByDescending(b => b.Rating)
+                    .ToList();
+
+                // Populate fallback values for missing phone or address
+                foreach (var b in sortedCached)
+                {
+                    if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Phone number not available from provider";
+                    if (string.IsNullOrWhiteSpace(b.Address) || b.Address == "Address not listed") b.Address = "Address not available from provider";
+                }
+
+                // Log search history for user
+                var currentUserId = GetCurrentUserId();
+                if (currentUserId.HasValue)
+                {
+                    var history = new SearchHistory
+                    {
+                        Category = category,
+                        Latitude = latitude,
+                        Longitude = longitude,
+                        Radius = radius,
+                        ResultsCount = sortedCached.Count,
+                        UserId = currentUserId.Value
+                    };
+                    await _unitOfWork.SearchHistories.AddAsync(history);
+                    await _unitOfWork.CompleteAsync();
+                }
+
+                return Ok(sortedCached);
+            }
+        }
+
+        // 2. Fetch businesses from provider (cache miss or expired)
+        // Divide search area into overlapping cells to maximize coverage and accuracy
+        var cells = GenerateSearchCells(latitude, longitude, radius);
+        var allDiscovered = new List<Business>();
+
+        foreach (var cell in cells)
+        {
+            try
+            {
+                var cellDiscovered = await _nearbySearchService.SearchNearbyAsync(category, cell.Latitude, cell.Longitude, cell.Radius);
+                allDiscovered.AddRange(cellDiscovered);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Search failed for cell at [{cell.Latitude:F4}, {cell.Longitude:F4}]: {ex.Message}");
+            }
+        }
         
+        // Deduplicate the consolidated list retrieved from all search cells
+        var uniqueDiscovered = Deduplicate(allDiscovered);
         var results = new List<Business>();
 
         // Import or resolve in local database
-        foreach (var business in discovered)
+        foreach (var business in uniqueDiscovered)
         {
             if (string.IsNullOrEmpty(business.GooglePlaceId)) continue;
 
             var distance = CalculateHaversineDistance(latitude, longitude, business.Latitude, business.Longitude);
 
-            var existing = await _unitOfWork.Businesses.GetByPlaceIdAsync(business.GooglePlaceId);
+            Business? existing = null;
+            if (!string.IsNullOrEmpty(business.GooglePlaceId))
+            {
+                existing = await _unitOfWork.Businesses.GetByPlaceIdAsync(business.GooglePlaceId);
+            }
+            if (existing == null)
+            {
+                // Strict deduplication check: check if a business with the same name exists at very similar coordinates
+                var normalizedName = business.Name.Trim().ToLower();
+                var potentialMatches = await _unitOfWork.Businesses.GetAsync(b => 
+                    b.Name.ToLower() == normalizedName && 
+                    Math.Abs(b.Latitude - business.Latitude) < 0.0005 && 
+                    Math.Abs(b.Longitude - business.Longitude) < 0.0005);
+                existing = potentialMatches.FirstOrDefault();
+            }
+
             if (existing != null)
             {
                 existing.Distance = Math.Round(distance, 2);
                 
-                // Update status and details if newer details exist
-                if (business.BusinessStatus != null)
-                {
-                    existing.BusinessStatus = business.BusinessStatus;
-                }
-                if (business.OpeningHours != null)
-                {
-                    existing.OpeningHours = business.OpeningHours;
-                }
-                if (business.PrimaryPhotoUrl != null)
-                {
-                    existing.PrimaryPhotoUrl = business.PrimaryPhotoUrl;
-                }
+                // Update and merge properties
+                MergeBusinesses(existing, business);
 
-                results.Add(existing);
+                if (distance <= radius)
+                {
+                    results.Add(existing);
+                }
             }
             else
             {
                 business.Distance = Math.Round(distance, 2);
                 // Add to database
                 await _unitOfWork.Businesses.AddAsync(business);
-                results.Add(business);
+
+                if (distance <= radius)
+                {
+                    results.Add(business);
+                }
             }
         }
 
         await _unitOfWork.CompleteAsync();
 
-        var sortedResults = results.OrderBy(b => b.Distance).ToList();
+        // Sort results: 1. Distance, 2. Relevance, 3. Rating
+        var sortedResults = results
+            .OrderBy(b => b.Distance)
+            .ThenByDescending(b => GetRelevanceScore(b, category))
+            .ThenByDescending(b => b.Rating)
+            .ToList();
+
+        // 3. Save search results to API Cache
+        var newCacheEntry = cacheEntry ?? new ApiCache { CacheKey = cacheKey };
+        var options = new JsonSerializerOptions
+        {
+            ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
+        };
+        newCacheEntry.ResponseJson = JsonSerializer.Serialize(results, options);
+        newCacheEntry.ExpiresAt = DateTime.UtcNow.AddDays(7); // Cache for 7 days
+
+        if (cacheEntry == null)
+        {
+            await _unitOfWork.ApiCaches.AddAsync(newCacheEntry);
+        }
+        await _unitOfWork.CompleteAsync();
+
+        // Populate fallback values for missing phone or address
+        foreach (var b in sortedResults)
+        {
+            if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Phone number not available from provider";
+            if (string.IsNullOrWhiteSpace(b.Address) || b.Address == "Address not listed") b.Address = "Address not available from provider";
+        }
 
         // Log search history for user
         var userId = GetCurrentUserId();
@@ -114,6 +271,128 @@ public class SearchController : ControllerBase
         }
 
         return Ok(sortedResults);
+    }
+
+    private List<Business> Deduplicate(IEnumerable<Business> businesses)
+    {
+        var unique = new List<Business>();
+        foreach (var b in businesses)
+        {
+            bool isDuplicate = false;
+            foreach (var u in unique)
+            {
+                // 1. Same Place ID
+                if (!string.IsNullOrEmpty(b.GooglePlaceId) && !string.IsNullOrEmpty(u.GooglePlaceId) && b.GooglePlaceId == u.GooglePlaceId)
+                {
+                    isDuplicate = true;
+                    MergeBusinesses(u, b);
+                    break;
+                }
+
+                var nameB = NormalizeString(b.Name);
+                var nameU = NormalizeString(u.Name);
+                var addrB = NormalizeString(b.Address);
+                var addrU = NormalizeString(u.Address);
+
+                // 2. Same Name and Address
+                if (!string.IsNullOrEmpty(nameB) && nameB == nameU && !string.IsNullOrEmpty(addrB) && addrB == addrU)
+                {
+                    isDuplicate = true;
+                    MergeBusinesses(u, b);
+                    break;
+                }
+
+                // 3. Same Name and very close Coordinates (within 50m)
+                if (!string.IsNullOrEmpty(nameB) && nameB == nameU)
+                {
+                    var dist = CalculateHaversineDistance(b.Latitude, b.Longitude, u.Latitude, u.Longitude);
+                    if (dist < 0.05)
+                    {
+                        isDuplicate = true;
+                        MergeBusinesses(u, b);
+                        break;
+                    }
+                }
+
+                // 4. Same Coordinates and Address (within 50m)
+                if (!string.IsNullOrEmpty(addrB) && addrB == addrU)
+                {
+                    var dist = CalculateHaversineDistance(b.Latitude, b.Longitude, u.Latitude, u.Longitude);
+                    if (dist < 0.05)
+                    {
+                        isDuplicate = true;
+                        MergeBusinesses(u, b);
+                        break;
+                    }
+                }
+
+                // 5. Extremely close Coordinates (within 10m)
+                var coordDist = CalculateHaversineDistance(b.Latitude, b.Longitude, u.Latitude, u.Longitude);
+                if (coordDist < 0.01)
+                {
+                    isDuplicate = true;
+                    MergeBusinesses(u, b);
+                    break;
+                }
+            }
+
+            if (!isDuplicate)
+            {
+                unique.Add(b);
+            }
+        }
+        return unique;
+    }
+
+    private string NormalizeString(string? val)
+    {
+        if (string.IsNullOrEmpty(val)) return string.Empty;
+        return new string(val.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c)).ToArray());
+    }
+
+    private void MergeBusinesses(Business target, Business source)
+    {
+        if (string.IsNullOrEmpty(target.Phone) && !string.IsNullOrEmpty(source.Phone)) target.Phone = source.Phone;
+        if (string.IsNullOrEmpty(target.Website) && !string.IsNullOrEmpty(source.Website)) target.Website = source.Website;
+        if (string.IsNullOrEmpty(target.Email) && !string.IsNullOrEmpty(source.Email)) target.Email = source.Email;
+        if (string.IsNullOrEmpty(target.OpeningHours) && !string.IsNullOrEmpty(source.OpeningHours)) target.OpeningHours = source.OpeningHours;
+        if (string.IsNullOrEmpty(target.PrimaryPhotoUrl) && !string.IsNullOrEmpty(source.PrimaryPhotoUrl)) target.PrimaryPhotoUrl = source.PrimaryPhotoUrl;
+        if (string.IsNullOrEmpty(target.BusinessStatus) && !string.IsNullOrEmpty(source.BusinessStatus)) target.BusinessStatus = source.BusinessStatus;
+        if (string.IsNullOrEmpty(target.Street) && !string.IsNullOrEmpty(source.Street)) target.Street = source.Street;
+        if (string.IsNullOrEmpty(target.Area) && !string.IsNullOrEmpty(source.Area)) target.Area = source.Area;
+        if (string.IsNullOrEmpty(target.City) && !string.IsNullOrEmpty(source.City)) target.City = source.City;
+        if (string.IsNullOrEmpty(target.District) && !string.IsNullOrEmpty(source.District)) target.District = source.District;
+        if (string.IsNullOrEmpty(target.State) && !string.IsNullOrEmpty(source.State)) target.State = source.State;
+        if (string.IsNullOrEmpty(target.Country) && !string.IsNullOrEmpty(source.Country)) target.Country = source.Country;
+        if (string.IsNullOrEmpty(target.PostalCode) && !string.IsNullOrEmpty(source.PostalCode)) target.PostalCode = source.PostalCode;
+        if (string.IsNullOrEmpty(target.Subcategory) && !string.IsNullOrEmpty(source.Subcategory)) target.Subcategory = source.Subcategory;
+        if (string.IsNullOrEmpty(target.PriceLevel) && !string.IsNullOrEmpty(source.PriceLevel)) target.PriceLevel = source.PriceLevel;
+        if (string.IsNullOrEmpty(target.Description) && !string.IsNullOrEmpty(source.Description)) target.Description = source.Description;
+        if (string.IsNullOrEmpty(target.AccessibilityInfo) && !string.IsNullOrEmpty(source.AccessibilityInfo)) target.AccessibilityInfo = source.AccessibilityInfo;
+        if (target.Rating == 0.0 && source.Rating > 0.0)
+        {
+            target.Rating = source.Rating;
+            target.ReviewCount = source.ReviewCount;
+        }
+    }
+
+    private int GetRelevanceScore(Business b, string category)
+    {
+        if (string.IsNullOrEmpty(category)) return 0;
+        var cat = category.ToLower().Trim();
+        int score = 0;
+        
+        var name = b.Name?.ToLower() ?? "";
+        var mainCat = b.Category?.ToLower() ?? "";
+        var subCat = b.Subcategory?.ToLower() ?? "";
+        var desc = b.Description?.ToLower() ?? "";
+
+        if (name.Contains(cat)) score += 10;
+        if (mainCat.Contains(cat)) score += 5;
+        if (subCat.Contains(cat)) score += 3;
+        if (desc.Contains(cat)) score += 1;
+
+        return score;
     }
 
     private Guid? GetCurrentUserId()

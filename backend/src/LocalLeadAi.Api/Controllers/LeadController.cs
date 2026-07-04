@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -319,27 +321,146 @@ public class LeadController : ControllerBase
 
         if (format.ToLower() == "json")
         {
-            var jsonBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(leads));
+            var options = new JsonSerializerOptions
+            {
+                ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
+            };
+            var jsonBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(leads, options));
             return File(jsonBytes, "application/json", $"localleadai_leads_{DateTime.UtcNow:yyyyMMdd}.json");
+        }
+
+        if (format.ToLower() == "excel" || format.ToLower() == "xlsx")
+        {
+            var data = leads.Select(l => new {
+                LeadId = l.Id,
+                BusinessName = l.Business.Name,
+                Category = l.Business.Category,
+                Subcategory = l.Business.Subcategory,
+                Address = l.Business.Address,
+                Street = l.Business.Street,
+                Area = l.Business.Area,
+                City = l.Business.City,
+                District = l.Business.District,
+                State = l.Business.State,
+                Country = l.Business.Country,
+                PostalCode = l.Business.PostalCode,
+                Phone = l.Business.Phone,
+                Website = l.Business.Website,
+                Email = l.Business.Email,
+                DetectedEmail = l.Business.WebsiteAnalysis?.DetectedEmail,
+                Rating = l.Business.Rating,
+                Reviews = l.Business.ReviewCount,
+                Status = l.Business.BusinessStatus,
+                PriceLevel = l.Business.PriceLevel,
+                Accessibility = l.Business.AccessibilityInfo,
+                OpportunityScore = l.Business.LeadScore?.FinalScore ?? 0,
+                WebsiteQualityScore = l.Business.WebsiteAnalysis?.WebsiteQualityScore ?? 0,
+                Tags = l.Tags,
+                CreatedDate = l.CreatedAt.ToString("yyyy-MM-dd")
+            }).ToList();
+
+            var stream = new MemoryStream();
+            MiniExcelLibs.MiniExcel.SaveAs(stream, data);
+            stream.Position = 0;
+            return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"localleadai_leads_{DateTime.UtcNow:yyyyMMdd}.xlsx");
+        }
+
+        if (format.ToLower() == "pdf")
+        {
+            using var document = new PdfSharp.Pdf.PdfDocument();
+            var page = document.AddPage();
+            page.Size = PdfSharp.PageSize.A4;
+            var gfx = PdfSharp.Drawing.XGraphics.FromPdfPage(page);
+            
+            var fontTitle = new PdfSharp.Drawing.XFont("Arial", 14, PdfSharp.Drawing.XFontStyleEx.Bold);
+            var fontHeader = new PdfSharp.Drawing.XFont("Arial", 8, PdfSharp.Drawing.XFontStyleEx.Bold);
+            var fontBody = new PdfSharp.Drawing.XFont("Arial", 7, PdfSharp.Drawing.XFontStyleEx.Regular);
+
+            gfx.DrawString("Local Lead AI - Outreach Leads Export Report", fontTitle, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(30, 40));
+            gfx.DrawString($"Exported At: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC | Total Rows: {leads.Count()}", fontBody, PdfSharp.Drawing.XBrushes.Gray, new PdfSharp.Drawing.XPoint(30, 55));
+
+            int y = 80;
+            // Table headers
+            gfx.DrawString("Business Name", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(30, y));
+            gfx.DrawString("Category", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(160, y));
+            gfx.DrawString("City", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(260, y));
+            gfx.DrawString("Phone", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(320, y));
+            gfx.DrawString("Website", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(400, y));
+            gfx.DrawString("Opp. Score", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
+
+            gfx.DrawLine(PdfSharp.Drawing.XPens.Black, 30, y + 4, 560, y + 4);
+            y += 18;
+
+            foreach (var lead in leads)
+            {
+                var nameStr = lead.Business.Name.Length > 28 ? lead.Business.Name.Substring(0, 26) + ".." : lead.Business.Name;
+                var catStr = (lead.Business.Category ?? "").Length > 20 ? (lead.Business.Category ?? "").Substring(0, 18) + ".." : (lead.Business.Category ?? "");
+                var cityStr = lead.Business.City ?? "";
+                var phoneStr = lead.Business.Phone ?? "";
+                var webStr = (lead.Business.Website ?? "").Length > 24 ? (lead.Business.Website ?? "").Substring(0, 22) + ".." : (lead.Business.Website ?? "");
+                var scoreStr = (lead.Business.LeadScore?.FinalScore ?? 0).ToString("F0");
+
+                gfx.DrawString(nameStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(30, y));
+                gfx.DrawString(catStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(160, y));
+                gfx.DrawString(cityStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(260, y));
+                gfx.DrawString(phoneStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(320, y));
+                gfx.DrawString(webStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(400, y));
+                gfx.DrawString(scoreStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
+                
+                y += 14;
+                if (y > 800)
+                {
+                    page = document.AddPage();
+                    page.Size = PdfSharp.PageSize.A4;
+                    gfx = PdfSharp.Drawing.XGraphics.FromPdfPage(page);
+                    
+                    y = 40;
+                    gfx.DrawString("Local Lead AI - Outreach Leads Export Report (Cont.)", fontTitle, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(30, y));
+                    y = 70;
+                    gfx.DrawString("Business Name", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(30, y));
+                    gfx.DrawString("Category", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(160, y));
+                    gfx.DrawString("City", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(260, y));
+                    gfx.DrawString("Phone", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(320, y));
+                    gfx.DrawString("Website", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(400, y));
+                    gfx.DrawString("Opp. Score", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
+                    gfx.DrawLine(PdfSharp.Drawing.XPens.Black, 30, y + 4, 560, y + 4);
+                    y += 18;
+                }
+            }
+
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            return File(stream.ToArray(), "application/pdf", $"localleadai_leads_{DateTime.UtcNow:yyyyMMdd}.pdf");
         }
 
         // Default: CSV Exporter
         var csv = new StringBuilder();
-        csv.AppendLine("LeadId,BusinessName,Category,Rating,Phone,Website,Email,DetectedEmail,QualityScore,LeadScore,Status,Tags,CreatedDate");
+        csv.AppendLine("LeadId,BusinessName,Category,Subcategory,Address,Street,Area,City,District,State,Country,PostalCode,Phone,Website,Email,DetectedEmail,Rating,Reviews,Status,OpportunityScore,WebsiteQualityScore,Tags,CreatedDate");
         foreach (var lead in leads)
         {
             var rating = lead.Business.Rating;
+            var reviews = lead.Business.ReviewCount;
             var qualityScore = lead.Business.WebsiteAnalysis?.WebsiteQualityScore ?? 0;
             var leadScore = lead.Business.LeadScore?.FinalScore ?? 0;
             var email = lead.Business.Email ?? lead.Business.WebsiteAnalysis?.DetectedEmail ?? "";
 
             var businessName = $"\"{lead.Business.Name.Replace("\"", "\"\"")}\"";
             var category = lead.Business.Category ?? "";
+            var subcat = lead.Business.Subcategory ?? "";
+            var address = $"\"{lead.Business.Address?.Replace("\"", "\"\"") ?? ""}\"";
+            var street = $"\"{lead.Business.Street?.Replace("\"", "\"\"") ?? ""}\"";
+            var area = $"\"{lead.Business.Area?.Replace("\"", "\"\"") ?? ""}\"";
+            var city = lead.Business.City ?? "";
+            var district = lead.Business.District ?? "";
+            var state = lead.Business.State ?? "";
+            var country = lead.Business.Country ?? "";
+            var zip = lead.Business.PostalCode ?? "";
             var phone = lead.Business.Phone ?? "";
             var website = lead.Business.Website ?? "";
+            var status = lead.Business.BusinessStatus ?? "";
             var tags = lead.Tags ?? "";
 
-            csv.AppendLine($"{lead.Id},{businessName},{category},{rating},{phone},{website},{lead.Business.Email},{email},{qualityScore},{leadScore},{lead.Status},{tags},{lead.CreatedAt:yyyy-MM-dd}");
+            csv.AppendLine($"{lead.Id},{businessName},{category},{subcat},{address},{street},{area},{city},{district},{state},{country},{zip},{phone},{website},{lead.Business.Email},{email},{rating},{reviews},{status},{leadScore},{qualityScore},{tags},{lead.CreatedAt:yyyy-MM-dd}");
         }
 
         var csvBytes = Encoding.UTF8.GetBytes(csv.ToString());

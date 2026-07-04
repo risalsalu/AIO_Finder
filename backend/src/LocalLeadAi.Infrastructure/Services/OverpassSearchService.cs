@@ -161,8 +161,8 @@ out center;
                 }
 
                 // Extract tags
-                var phone = GetTagValue(tagsProp, "phone", "contact:phone");
-                var website = GetTagValue(tagsProp, "website", "contact:website");
+                var phone = GetTagValue(tagsProp, "phone", "contact:phone", "mobile", "contact:mobile");
+                var website = GetTagValue(tagsProp, "website", "contact:website", "url", "contact:url");
                 var email = GetTagValue(tagsProp, "email", "contact:email");
                 var openingHours = GetTagValue(tagsProp, "opening_hours");
                 var category = GetTagValue(tagsProp, "amenity", "shop", "tourism") ?? defaultCategory;
@@ -172,6 +172,10 @@ out center;
                 var houseNumber = GetTagValue(tagsProp, "addr:housenumber");
                 var city = GetTagValue(tagsProp, "addr:city");
                 var postcode = GetTagValue(tagsProp, "addr:postcode");
+                var district = GetTagValue(tagsProp, "addr:district", "addr:suburb");
+                var state = GetTagValue(tagsProp, "addr:state");
+                var country = GetTagValue(tagsProp, "addr:country");
+                var subcategory = GetTagValue(tagsProp, "shop", "amenity", "tourism");
 
                 string? address = null;
                 if (!string.IsNullOrEmpty(street))
@@ -183,6 +187,20 @@ out center;
                 else
                 {
                     address = GetTagValue(tagsProp, "addr:full");
+                }
+
+                if (string.IsNullOrEmpty(address))
+                {
+                    var parts = new List<string>();
+                    if (!string.IsNullOrEmpty(district)) parts.Add(district);
+                    if (!string.IsNullOrEmpty(city)) parts.Add(city);
+                    if (!string.IsNullOrEmpty(state)) parts.Add(state);
+                    if (!string.IsNullOrEmpty(country)) parts.Add(country);
+                    if (!string.IsNullOrEmpty(postcode)) parts.Add(postcode);
+                    if (parts.Count > 0)
+                    {
+                        address = string.Join(", ", parts);
+                    }
                 }
 
                 // Check tags for social URLs
@@ -213,7 +231,15 @@ out center;
                     GoogleMapsUrl = $"https://www.openstreetmap.org/{type}/{id}",
                     Category = category,
                     SocialLinks = socialLinks,
-                    BusinessStatus = "OPERATIONAL"
+                    BusinessStatus = "OPERATIONAL",
+                    
+                    Street = string.IsNullOrEmpty(street) ? null : $"{houseNumber} {street}".Trim(),
+                    City = city,
+                    District = district,
+                    State = state,
+                    Country = country,
+                    PostalCode = postcode,
+                    Subcategory = subcategory
                 });
             }
             catch

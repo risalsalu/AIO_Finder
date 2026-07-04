@@ -16,7 +16,8 @@ import {
   Locate,
   FileJson,
   FileSpreadsheet,
-  FileText
+  FileText,
+  MapPin
 } from 'lucide-react';
 
 // Leaflet Marker Icon override using CDN links
@@ -29,13 +30,11 @@ const DefaultIcon = L.icon({
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
-// Special marker for the GPS/Search Center to distinguish it from businesses
-const CenterIcon = L.icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
+const AnimatedPulseIcon = L.divIcon({
+  className: 'gps-pulse-marker',
+  html: '<div class="relative"><div class="absolute -top-3.5 -left-3.5 h-8 w-8 bg-rose-500 rounded-full animate-ping opacity-75"></div><div class="h-4 w-4 bg-rose-600 rounded-full border-2 border-white shadow-md relative z-10"></div></div>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8]
 });
 
 interface DiscoveredBusiness {
@@ -58,12 +57,17 @@ interface DiscoveredBusiness {
   distance: number;
 }
 
-// Sub-component to center map dynamically when coordinates change
-const ChangeMapView: React.FC<{ center: [number, number] }> = ({ center }) => {
+// Sub-component to center map dynamically when coordinates change and fit radius bounds
+const ChangeMapView: React.FC<{ center: [number, number]; radius: number }> = ({ center, radius }) => {
   const map = useMap();
   useEffect(() => {
+    if (!map) return;
     map.setView(center, map.getZoom());
-  }, [center, map]);
+    // Auto-fit to circle bounds so spatial coverage is fully visible
+    const circle = L.circle(center, { radius: radius * 1000 }).addTo(map);
+    map.fitBounds(circle.getBounds(), { padding: [10, 10] });
+    circle.remove();
+  }, [center, radius, map]);
   return null;
 };
 
@@ -135,8 +139,9 @@ const MarkerCluster: React.FC<{
             ${websiteHtml}
             ${ratingHtml}
           </div>
-          <div class="grid grid-cols-2 gap-1.5 pt-1.5 text-[10px] text-center font-bold" style="display:flex; gap:6px; margin: 6px 0; font-size:10px;">
+          <div class="grid grid-cols-3 gap-1 pt-1.5 text-[9px] text-center font-bold" style="display:flex; gap:4px; margin: 6px 0; font-size:9px;">
             <a href="https://www.google.com/maps/dir/?api=1&destination=${biz.latitude},${biz.longitude}" target="_blank" rel="noreferrer" style="flex:1; background:#f1f5f9; color:#1e293b; padding: 4px; border-radius:4px; text-decoration:none; text-align:center; font-weight:bold;">Directions</a>
+            <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${biz.latitude},${biz.longitude}" target="_blank" rel="noreferrer" style="flex:1; background:#f1f5f9; color:#1e293b; padding: 4px; border-radius:4px; text-decoration:none; text-align:center; font-weight:bold;">Street View</a>
             <a href="${biz.googleMapsUrl || `https://www.google.com/maps/place/?q=place_id:${biz.googlePlaceId}`}" target="_blank" rel="noreferrer" style="flex:1; background:#f1f5f9; color:#1e293b; padding: 4px; border-radius:4px; text-decoration:none; text-align:center; font-weight:bold;">Maps</a>
           </div>
           <div class="pt-1.5" style="margin-top:6px;">
@@ -182,13 +187,28 @@ const Search: React.FC = () => {
   const [category, setCategory] = useState('restaurant');
   const [customCategory, setCustomCategory] = useState('');
   const [isCustomCategory, setIsCustomCategory] = useState(false);
-  const [radius, setRadius] = useState(30); // Default 30 KM for Kochi District
-  const [lat, setLat] = useState(9.9816); // Default Kochi, Kerala, India
-  const [lng, setLng] = useState(76.2999);
-  const [isKochiPreset, setIsKochiPreset] = useState(true);
+  const [radius, setRadius] = useState(20); // Default radius updated to 20 KM
+  const [lat, setLat] = useState<number | null>(null); // No hardcoded fallback coordinates
+  const [lng, setLng] = useState<number | null>(null); // No hardcoded fallback coordinates
+  const [accuracy, setAccuracy] = useState<number | null>(null);
   const [loadingGps, setLoadingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'detecting' | 'success' | 'denied'>('idle');
   const [searchTriggered, setSearchTriggered] = useState(false);
+
+  // Address details metadata state
+  const [addressDetails, setAddressDetails] = useState<{
+    city?: string;
+    district?: string;
+    state?: string;
+    country?: string;
+    postalCode?: string;
+    timeZone?: string;
+  } | null>(null);
+
+  // Fallback Autocomplete suggestion inputs
+  const [locationQuery, setLocationQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Client-side filtering controls
   const [filterSearch, setFilterSearch] = useState('');
@@ -215,59 +235,144 @@ const Search: React.FC = () => {
     { value: 'custom', label: 'Other (Type Custom Category)' }
   ];
 
-  const radiusOptions = [1, 5, 10, 15, 25, 30, 50];
+  const radiusOptions = [5, 10, 15, 20, 25, 30, 50]; // Supported radius options
 
-  // Lock preset values when checkbox changes
-  useEffect(() => {
-    if (isKochiPreset) {
-      setLat(9.9816);
-      setLng(76.2999);
-      setRadius(30);
+  // Helper function to geocode details
+  const fetchGeocodeDetails = async (latitude: number, longitude: number, acc: number = 0) => {
+    try {
+      const res = await api.get(`/api/location/reverse-geocode`, {
+        params: { lat: latitude, lng: longitude, accuracy: acc }
+      });
+      if (res.data) {
+        setAddressDetails(res.data);
+      }
+    } catch (err) {
+      console.error("Geocoding failed", err);
     }
-  }, [isKochiPreset]);
+  };
 
-  // Geolocation handler
+  // Fallback IP Geolocation lookup
+  const fetchIpLocationFallback = async (autoSearch = false) => {
+    try {
+      const response = await fetch('https://ipapi.co/json/');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.latitude && data.longitude) {
+          setLat(data.latitude);
+          setLng(data.longitude);
+          setAccuracy(null);
+          setGpsStatus('success');
+          setAddressDetails({
+            city: data.city || '',
+            district: '',
+            state: data.region || '',
+            country: data.country_name || '',
+            postalCode: data.postal || '',
+            timeZone: data.timezone || ''
+          });
+          if (autoSearch) {
+            setSearchTriggered(true);
+          }
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("IP Geolocation fallback failed:", e);
+    }
+    setGpsStatus('denied');
+  };
+
+  // Real-time geolocation watchPosition engine
   const requestGpsLocation = (autoSearch = false) => {
-    if (isKochiPreset) return; // Skip GPS if locked to Kochi preset
     if (!navigator.geolocation) {
-      setGpsStatus('denied');
-      alert('Geolocation is not supported by your browser.');
+      fetchIpLocationFallback(autoSearch);
       return;
     }
     setLoadingGps(true);
     setGpsStatus('detecting');
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const currentLat = position.coords.latitude;
         const currentLng = position.coords.longitude;
+        const currentAcc = position.coords.accuracy;
+
         setLat(currentLat);
         setLng(currentLng);
+        setAccuracy(currentAcc);
         setLoadingGps(false);
         setGpsStatus('success');
+
+        fetchGeocodeDetails(currentLat, currentLng, currentAcc);
+
         if (autoSearch) {
           setSearchTriggered(true);
         }
       },
       (error) => {
-        console.error("GPS permission denied/failed", error);
+        console.error("GPS fetch error, trying IP fallback...", error);
         setLoadingGps(false);
-        setGpsStatus('denied');
-        if (!autoSearch) {
-          alert('GPS permission denied or location fetch failed. Please enter coordinates manually.');
-        }
+        fetchIpLocationFallback(autoSearch);
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
   };
 
-  // Auto-trigger Kochi search or GPS request on mount
+  // Watch position automatically for real-time tracking
   useEffect(() => {
-    if (isKochiPreset) {
-      setSearchTriggered(true);
-    } else {
-      requestGpsLocation(true);
+    if (!navigator.geolocation) {
+      fetchIpLocationFallback(true);
+      return;
     }
+
+    setGpsStatus('detecting');
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const currentLat = position.coords.latitude;
+        const currentLng = position.coords.longitude;
+        const currentAcc = position.coords.accuracy;
+
+        setLat(currentLat);
+        setLng(currentLng);
+        setAccuracy(currentAcc);
+        setGpsStatus('success');
+
+        fetchGeocodeDetails(currentLat, currentLng, currentAcc);
+        setSearchTriggered(true);
+      },
+      (error) => {
+        console.warn("watchPosition permission denied/timeout. Trying IP fallback...", error);
+        fetchIpLocationFallback(true);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
   }, []);
+
+  // Autocomplete suggestion fetch effect
+  useEffect(() => {
+    if (!locationQuery || locationQuery.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        const res = await api.get(`/api/location/search`, {
+          params: { query: locationQuery }
+        });
+        setSuggestions(res.data || []);
+        setShowSuggestions(true);
+      } catch (err) {
+        console.error("Autocomplete suggestions failed", err);
+      }
+    }, 450);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [locationQuery]);
 
   // Fetch already imported leads to prevent importing duplicates
   interface SearchLead {
@@ -320,17 +425,10 @@ const Search: React.FC = () => {
 
   // Re-run history logic
   const handleReRunHistory = (item: SearchHistoryItem) => {
-    const isKochi = item.latitude === 9.9816 && item.longitude === 76.2999 && item.radius === 30;
-    setIsKochiPreset(isKochi);
-    if (!isKochi) {
-      setLat(item.latitude);
-      setLng(item.longitude);
-      setRadius(item.radius);
-    } else {
-      setLat(9.9816);
-      setLng(76.2999);
-      setRadius(30);
-    }
+    setLat(item.latitude);
+    setLng(item.longitude);
+    setRadius(item.radius);
+    fetchGeocodeDetails(item.latitude, item.longitude);
     
     // Check if custom category or pre-defined
     const matchedCategory = categories.find(c => c.value === item.category);
@@ -369,7 +467,7 @@ const Search: React.FC = () => {
       });
       return res.data;
     },
-    enabled: searchTriggered && !!activeSearchCategory
+    enabled: searchTriggered && !!activeSearchCategory && lat !== null && lng !== null
   });
 
   // Re-fetch on manual search trigger
@@ -445,17 +543,39 @@ const Search: React.FC = () => {
 
   const exportToCSV = () => {
     if (!filteredBusinesses.length) return;
-    const headers = ['Name', 'Category', 'Distance (km)', 'Phone', 'Website', 'Rating', 'Reviews', 'Address', 'Status', 'Place ID'];
+    const headers = [
+      'Name', 'Category', 'Subcategory', 'Distance (km)', 'Phone', 'Email', 'Website', 
+      'Rating', 'Reviews', 'Address', 'Street', 'Area', 'City', 'District', 'State', 
+      'Country', 'Postal Code', 'Latitude', 'Longitude', 'Status', 'Opening Hours', 
+      'Google Maps Link', 'Photo URL', 'Price Level', 'Description', 'Accessibility Info', 'Place ID'
+    ];
     const rows = filteredBusinesses.map(b => [
       b.name,
       b.category,
+      b.subcategory || '',
       b.distance,
       b.phone || '',
+      b.email || '',
       b.website || '',
       b.rating,
       b.reviewCount,
       b.address || '',
+      b.street || '',
+      b.area || '',
+      b.city || '',
+      b.district || '',
+      b.state || '',
+      b.country || '',
+      b.postalCode || '',
+      b.latitude,
+      b.longitude,
       b.businessStatus || 'OPERATIONAL',
+      b.openingHours || '',
+      b.googleMapsUrl || '',
+      b.primaryPhotoUrl || '',
+      b.priceLevel || '',
+      b.description || '',
+      b.accessibilityInfo || '',
       b.googlePlaceId
     ]);
     const csvContent = "\ufeff" + [headers.join(','), ...rows.map(e => e.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))].join('\n');
@@ -464,17 +584,39 @@ const Search: React.FC = () => {
 
   const exportToExcel = () => {
     if (!filteredBusinesses.length) return;
-    const headers = ['Name', 'Category', 'Distance (km)', 'Phone', 'Website', 'Rating', 'Reviews', 'Address', 'Status', 'Place ID'];
+    const headers = [
+      'Name', 'Category', 'Subcategory', 'Distance (km)', 'Phone', 'Email', 'Website', 
+      'Rating', 'Reviews', 'Address', 'Street', 'Area', 'City', 'District', 'State', 
+      'Country', 'Postal Code', 'Latitude', 'Longitude', 'Status', 'Opening Hours', 
+      'Google Maps Link', 'Photo URL', 'Price Level', 'Description', 'Accessibility Info', 'Place ID'
+    ];
     const rows = filteredBusinesses.map(b => [
       b.name,
       b.category,
+      b.subcategory || '',
       b.distance,
       b.phone || '',
+      b.email || '',
       b.website || '',
       b.rating,
       b.reviewCount,
       b.address || '',
+      b.street || '',
+      b.area || '',
+      b.city || '',
+      b.district || '',
+      b.state || '',
+      b.country || '',
+      b.postalCode || '',
+      b.latitude,
+      b.longitude,
       b.businessStatus || 'OPERATIONAL',
+      b.openingHours || '',
+      b.googleMapsUrl || '',
+      b.primaryPhotoUrl || '',
+      b.priceLevel || '',
+      b.description || '',
+      b.accessibilityInfo || '',
       b.googlePlaceId
     ]);
     const tsvContent = "\ufeff" + [headers.join('\t'), ...rows.map(e => e.map(val => String(val).replace(/[\t\n\r]/g, " ")).join('\t'))].join('\n');
@@ -513,7 +655,7 @@ const Search: React.FC = () => {
         </head>
         <body>
           <h1>Local Business Discovery Report</h1>
-          <p>Generated: ${new Date().toLocaleString()} | Search parameters: Category <strong>"${activeSearchCategory}"</strong>, Center [${lat.toFixed(6)}, ${lng.toFixed(6)}], Radius <strong>${radius} km</strong> | Results Count: ${filteredBusinesses.length}</p>
+          <p>Generated: ${new Date().toLocaleString()} | Search parameters: Category <strong>"${activeSearchCategory}"</strong>, Center [${lat?.toFixed(6) ?? ''}, ${lng?.toFixed(6) ?? ''}], Radius <strong>${radius} km</strong> | Results Count: ${filteredBusinesses.length}</p>
           <table>
             <thead>
               <tr>
@@ -585,7 +727,7 @@ const Search: React.FC = () => {
           <span className="font-bold text-foreground capitalize">
             {gpsStatus === 'idle' && 'GPS Ready'}
             {gpsStatus === 'detecting' && 'Detecting GPS Location...'}
-            {gpsStatus === 'success' && `GPS Detected: ${lat.toFixed(4)}, ${lng.toFixed(4)}`}
+            {gpsStatus === 'success' && lat !== null && lng !== null && `GPS Detected: ${lat.toFixed(4)}, ${lng.toFixed(4)}`}
             {gpsStatus === 'denied' && 'GPS Access Denied (Manual Mode)'}
           </span>
           {gpsStatus !== 'detecting' && (
@@ -648,64 +790,95 @@ const Search: React.FC = () => {
                 </div>
               )}
 
-              {/* Preset Search Area */}
-              <div className="space-y-1 py-1">
-                <label className="flex items-center gap-2.5 cursor-pointer text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={isKochiPreset}
-                    onChange={(e) => setIsKochiPreset(e.target.checked)}
-                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                  />
-                  <span className="text-foreground">Kochi District Preset (30 KM)</span>
-                </label>
+              {/* Fallback Manual Location Autocomplete Search */}
+              <div className="space-y-1 relative">
+                <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Target Location (Manual Fallback)</label>
+                <input
+                  type="text"
+                  value={locationQuery}
+                  onChange={(e) => setLocationQuery(e.target.value)}
+                  placeholder="Type city, state, or postal code..."
+                  className="w-full px-3 py-2.5 bg-secondary/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-foreground"
+                />
+                {/* Autocomplete list */}
+                {showSuggestions && suggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 mt-1 bg-card border border-border rounded-xl shadow-lg z-50 max-h-48 overflow-y-auto divide-y divide-border/60 text-xs">
+                    {suggestions.map((sug, i) => (
+                      <div
+                        key={i}
+                        onClick={() => {
+                          setLat(sug.latitude);
+                          setLng(sug.longitude);
+                          setAccuracy(null); // Manual target overrides accuracy
+                          setLocationQuery(sug.displayName);
+                          setShowSuggestions(false);
+                          // Fetch geocode details for suggestions
+                          fetchGeocodeDetails(sug.latitude, sug.longitude);
+                        }}
+                        className="p-2.5 hover:bg-secondary/40 cursor-pointer text-foreground font-medium"
+                      >
+                        {sug.displayName}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Radius Dropdown */}
-              {!isKochiPreset && (
-                <div className="space-y-1">
-                  <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Search Radius</label>
-                  <select
-                    value={radius}
-                    onChange={(e) => setRadius(parseInt(e.target.value))}
-                    className="w-full px-3 py-2.5 bg-secondary/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-foreground"
-                  >
-                    {radiusOptions.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt} KM {opt === 30 ? '(Kochi Preset)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div className="space-y-1">
+                <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Search Radius</label>
+                <select
+                  value={radius}
+                  onChange={(e) => setRadius(parseInt(e.target.value))}
+                  className="w-full px-3 py-2.5 bg-secondary/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-foreground"
+                >
+                  {radiusOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt} KM
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               {/* Coordinates Grid */}
-              {!isKochiPreset && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Latitude</label>
-                    <input
-                      type="number"
-                      step="0.000001"
-                      value={lat}
-                      onChange={(e) => setLat(parseFloat(e.target.value))}
-                      className="w-full px-3 py-2 bg-secondary/50 border border-border rounded-xl focus:outline-none text-sm text-foreground"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Longitude</label>
-                    <input
-                      type="number"
-                      step="0.000001"
-                      value={lng}
-                      onChange={(e) => setLng(parseFloat(e.target.value))}
-                      className="w-full px-3 py-2 bg-secondary/50 border border-border rounded-xl focus:outline-none text-sm text-foreground"
-                      required
-                    />
-                  </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Latitude</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={lat ?? ''}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      const parsed = isNaN(val) ? null : val;
+                      setLat(parsed);
+                      if (parsed !== null && lng !== null) {
+                        fetchGeocodeDetails(parsed, lng);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-secondary/50 border border-border rounded-xl focus:outline-none text-sm text-foreground"
+                    required
+                  />
                 </div>
-              )}
+                <div className="space-y-1">
+                  <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Longitude</label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    value={lng ?? ''}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      const parsed = isNaN(val) ? null : val;
+                      setLng(parsed);
+                      if (lat !== null && parsed !== null) {
+                        fetchGeocodeDetails(lat, parsed);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-secondary/50 border border-border rounded-xl focus:outline-none text-sm text-foreground"
+                    required
+                  />
+                </div>
+              </div>
 
               {/* Action Buttons */}
               <button
@@ -717,6 +890,50 @@ const Search: React.FC = () => {
                 <span>{isFetching ? 'Searching APIs...' : 'Discover Businesses'}</span>
               </button>
             </form>
+          </div>
+
+          {/* GEOLOCATION & ADDRESS DETAILS METADATA */}
+          <div className="bg-card border border-border rounded-2xl shadow-sm p-6 space-y-4">
+            <h2 className="text-md font-bold tracking-tight text-foreground flex items-center gap-2 border-b border-border/80 pb-3">
+              <MapPin className="h-4.5 w-4.5 text-primary animate-pulse" />
+              <span>Target Location Metadata</span>
+            </h2>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">City</span>
+                <span className="text-foreground font-black truncate">{addressDetails?.city || 'Detecting...'}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">District</span>
+                <span className="text-foreground font-black truncate">{addressDetails?.district || 'Detecting...'}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">State</span>
+                <span className="text-foreground font-black truncate">{addressDetails?.state || 'Detecting...'}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">Country</span>
+                <span className="text-foreground font-black truncate">{addressDetails?.country || 'Detecting...'}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">Postal Code</span>
+                <span className="text-foreground font-black truncate">{addressDetails?.postalCode || 'Detecting...'}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">TimeZone</span>
+                <span className="text-foreground font-black truncate">{addressDetails?.timeZone || 'Detecting...'}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">Accuracy</span>
+                <span className="text-foreground font-black truncate">
+                  {accuracy ? `±${Math.round(accuracy)}m` : 'Manual Override'}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-muted-foreground font-semibold">Active Radius</span>
+                <span className="text-foreground font-black truncate">{radius} KM</span>
+              </div>
+            </div>
           </div>
 
           {/* REAL-TIME FILTER CONTROLS */}
@@ -890,49 +1107,64 @@ const Search: React.FC = () => {
             </div>
 
             <div className="flex-1 w-full z-0 relative">
-              <MapContainer
-                center={[lat, lng]}
-                zoom={12}
-                style={{ height: '100%', width: '100%' }}
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                <ChangeMapView center={[lat, lng]} />
-
-                {/* Radius Circle Indicator */}
-                <Circle
+              {lat !== null && lng !== null ? (
+                <MapContainer
                   center={[lat, lng]}
-                  radius={radius * 1000}
-                  pathOptions={{ 
-                    fillColor: 'var(--primary)', 
-                    fillOpacity: 0.08, 
-                    color: 'hsl(var(--primary))', 
-                    weight: 1.5,
-                    dashArray: '4, 4'
-                  }}
-                />
+                  zoom={12}
+                  style={{ height: '100%', width: '100%' }}
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
 
-                {/* Search Center coordinate marker (Red Icon) */}
-                <Marker position={[lat, lng]} icon={CenterIcon}>
-                  <Popup>
-                    <div className="p-1 font-sans text-xs">
-                      <span className="font-extrabold text-rose-500">Search Origin</span>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{lat.toFixed(6)}, {lng.toFixed(6)}</p>
-                    </div>
-                  </Popup>
-                </Marker>
+                  <ChangeMapView center={[lat, lng]} radius={radius} />
 
-                {/* Clustered Business Markers */}
-                <MarkerCluster
-                  businesses={filteredBusinesses}
-                  importedPlaceIds={importedPlaceIds}
-                  onImport={handleImport}
-                />
+                  {/* Radius Circle Indicator */}
+                  <Circle
+                    center={[lat, lng]}
+                    radius={radius * 1000}
+                    pathOptions={{ 
+                      fillColor: 'var(--primary)', 
+                      fillOpacity: 0.08, 
+                      color: 'hsl(var(--primary))', 
+                      weight: 1.5,
+                      dashArray: '4, 4'
+                    }}
+                  />
 
-              </MapContainer>
+                  {/* Search Center coordinate marker (Animated Pulse Icon) */}
+                  <Marker position={[lat, lng]} icon={AnimatedPulseIcon}>
+                    <Popup>
+                      <div className="p-1 font-sans text-xs">
+                        <span className="font-extrabold text-rose-500">Search Origin</span>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">{lat.toFixed(6)}, {lng.toFixed(6)}</p>
+                      </div>
+                    </Popup>
+                  </Marker>
+
+                  {/* Clustered Business Markers */}
+                  <MarkerCluster
+                    businesses={filteredBusinesses}
+                    importedPlaceIds={importedPlaceIds}
+                    onImport={handleImport}
+                  />
+
+                </MapContainer>
+              ) : (
+                <div className="h-full w-full flex flex-col items-center justify-center bg-secondary/20 text-muted-foreground p-6 text-center gap-3">
+                  <Compass className="h-10 w-10 text-rose-500 animate-bounce" />
+                  <div className="space-y-1">
+                    <span className="text-sm font-extrabold text-foreground">Location Access Required</span>
+                    <p className="text-xs max-w-sm">
+                      Please enable GPS/location services in your browser or search for a city/address using the manual lookup box to load the interactive map and discovery results.
+                    </p>
+                  </div>
+                  {gpsStatus === 'detecting' && (
+                    <span className="text-[11px] text-amber-500 animate-pulse font-bold">Attempting automated GPS/IP location lock...</span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

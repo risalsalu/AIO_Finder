@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<INearbySearchService, NearbySearchDispatcher>();
         services.AddHttpClient<IWebsiteAnalysisService, WebsiteAnalysisService>();
         services.AddScoped<ILeadRefreshService, LeadRefreshService>();
+        services.AddHttpClient<ILocationService, LocationService>();
 
         // 5. Redis Connection multiplexer (optional/graceful fallback if offline)
         var redisConnString = configuration["Redis:ConnectionString"];

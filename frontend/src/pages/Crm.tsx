@@ -64,7 +64,7 @@ interface TimelineItem {
 interface Lead {
   id: string;
   businessId: string;
-  status: number; // Enum: 1=New, 2=Contacted, 3=Interested, 4=Meeting, 5=Proposal, 6=Negotiation, 7=Won, 8=Lost
+  status: number; // Enum: 1=New, 2=Contacted, 3=Follow Up, 4=Meeting, 5=Proposal, 6=Negotiation, 7=Won, 8=Lost
   notes?: string;
   tags?: string;
   reminderDate?: string;
@@ -135,7 +135,7 @@ const Crm: React.FC = () => {
   const columns = [
     { id: 1, label: 'New Lead', color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' },
     { id: 2, label: 'Contacted', color: 'bg-blue-500/10 text-blue-400 border-blue-500/30' },
-    { id: 3, label: 'Interested', color: 'bg-sky-500/10 text-sky-400 border-sky-500/30' },
+    { id: 3, label: 'Follow Up', color: 'bg-sky-500/10 text-sky-400 border-sky-500/30' },
     { id: 4, label: 'Meeting Scheduled', color: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
     { id: 5, label: 'Proposal Sent', color: 'bg-pink-500/10 text-pink-400 border-pink-500/30' },
     { id: 6, label: 'Negotiation', color: 'bg-purple-500/10 text-purple-400 border-purple-500/30' },
@@ -237,7 +237,9 @@ const Crm: React.FC = () => {
             className="px-3 py-2 bg-secondary/50 border border-border rounded-xl text-sm focus:outline-none"
           >
             <option value="csv">CSV Dataset</option>
+            <option value="excel">Excel Document</option>
             <option value="json">JSON Dataset</option>
+            <option value="pdf">PDF Document</option>
           </select>
           <button
             onClick={handleExport}
