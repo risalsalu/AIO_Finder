@@ -50,11 +50,22 @@ interface DiscoveredBusiness {
   latitude: number;
   longitude: number;
   category: string;
+  subcategory?: string;
   googleMapsUrl?: string;
   businessStatus?: string;
   openingHours?: string;
   primaryPhotoUrl?: string;
   distance: number;
+  street?: string;
+  area?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+  country?: string;
+  postalCode?: string;
+  priceLevel?: string;
+  description?: string;
+  accessibilityInfo?: string;
 }
 
 // Sub-component to center map dynamically when coordinates change and fit radius bounds

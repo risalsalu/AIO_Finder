@@ -11,6 +11,8 @@ using LocalLeadAi.Domain.Entities;
 using LocalLeadAi.Domain.Interfaces;
 using System.Linq;
 
+using Microsoft.Extensions.Configuration;
+
 namespace LocalLeadAi.Api.Controllers;
 
 [Authorize]
@@ -20,11 +22,13 @@ public class SearchController : ControllerBase
 {
     private readonly INearbySearchService _nearbySearchService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IConfiguration _configuration;
 
-    public SearchController(INearbySearchService nearbySearchService, IUnitOfWork unitOfWork)
+    public SearchController(INearbySearchService nearbySearchService, IUnitOfWork unitOfWork, IConfiguration configuration)
     {
         _nearbySearchService = nearbySearchService;
         _unitOfWork = unitOfWork;
+        _configuration = configuration;
     }
 
     private struct SearchCell
@@ -127,7 +131,7 @@ public class SearchController : ControllerBase
                 // Populate fallback values for missing phone or address
                 foreach (var b in sortedCached)
                 {
-                    if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Phone number not available from provider";
+                    if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Not available from provider";
                     if (string.IsNullOrWhiteSpace(b.Address) || b.Address == "Address not listed") b.Address = "Address not available from provider";
                 }
 
@@ -153,8 +157,11 @@ public class SearchController : ControllerBase
         }
 
         // 2. Fetch businesses from provider (cache miss or expired)
-        // Divide search area into overlapping cells to maximize coverage and accuracy
-        var cells = GenerateSearchCells(latitude, longitude, radius);
+        // Divide search area into overlapping cells for Google Places to bypass the 60 results limit. For Overpass, 1 query is enough.
+        var isGoogle = !string.IsNullOrEmpty(_configuration["Google:ApiKey"]);
+        var cells = isGoogle
+            ? GenerateSearchCells(latitude, longitude, radius)
+            : new List<SearchCell> { new SearchCell { Latitude = latitude, Longitude = longitude, Radius = radius } };
         var allDiscovered = new List<Business>();
 
         foreach (var cell in cells)
@@ -231,43 +238,57 @@ public class SearchController : ControllerBase
             .ThenByDescending(b => b.Rating)
             .ToList();
 
-        // 3. Save search results to API Cache
-        var newCacheEntry = cacheEntry ?? new ApiCache { CacheKey = cacheKey };
-        var options = new JsonSerializerOptions
-        {
-            ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
-        };
-        newCacheEntry.ResponseJson = JsonSerializer.Serialize(results, options);
-        newCacheEntry.ExpiresAt = DateTime.UtcNow.AddDays(7); // Cache for 7 days
-
-        if (cacheEntry == null)
-        {
-            await _unitOfWork.ApiCaches.AddAsync(newCacheEntry);
-        }
-        await _unitOfWork.CompleteAsync();
-
         // Populate fallback values for missing phone or address
         foreach (var b in sortedResults)
         {
-            if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Phone number not available from provider";
+            if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Not available from provider";
             if (string.IsNullOrWhiteSpace(b.Address) || b.Address == "Address not listed") b.Address = "Address not available from provider";
         }
 
-        // Log search history for user
+        // Log search history for user first to avoid cache rollback failures
         var userId = GetCurrentUserId();
         if (userId.HasValue)
         {
-            var history = new SearchHistory
+            try
             {
-                Category = category,
-                Latitude = latitude,
-                Longitude = longitude,
-                Radius = radius,
-                ResultsCount = sortedResults.Count,
-                UserId = userId.Value
+                var history = new SearchHistory
+                {
+                    Category = category,
+                    Latitude = latitude,
+                    Longitude = longitude,
+                    Radius = radius,
+                    ResultsCount = sortedResults.Count,
+                    UserId = userId.Value
+                };
+                await _unitOfWork.SearchHistories.AddAsync(history);
+                await _unitOfWork.CompleteAsync();
+            }
+            catch
+            {
+                // Proceed if history log fails
+            }
+        }
+
+        // Save search results to API Cache (with try-catch to prevent concurrent unique index violation crashes)
+        try
+        {
+            var newCacheEntry = cacheEntry ?? new ApiCache { CacheKey = cacheKey };
+            var options = new JsonSerializerOptions
+            {
+                ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles
             };
-            await _unitOfWork.SearchHistories.AddAsync(history);
+            newCacheEntry.ResponseJson = JsonSerializer.Serialize(results, options);
+            newCacheEntry.ExpiresAt = DateTime.UtcNow.AddDays(7); // Cache for 7 days
+
+            if (cacheEntry == null)
+            {
+                await _unitOfWork.ApiCaches.AddAsync(newCacheEntry);
+            }
             await _unitOfWork.CompleteAsync();
+        }
+        catch
+        {
+            // Ignore cache write failures to ensure service availability
         }
 
         return Ok(sortedResults);

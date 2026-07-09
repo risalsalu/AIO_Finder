@@ -1,80 +1,67 @@
-# Final Report: Location-Based Business Discovery Platform
+# India-Wide Diet Meal Business Directory
 
-This report details the modifications, improvements, and verification results completed to transform the application into a dynamic location-based Business Discovery Platform.
+## Summary
+- **Total Businesses:** 42
+- **States:** 11
+- **Cities:** 13
+- **With Phone:** 10
+- **With Website:** 41
 
-## 1. Location Detection Status
+## State Distribution
+- **Karnataka:** 8
+- **Maharashtra:** 7
+- **Telangana:** 6
+- **Tamil Nadu:** 5
+- **Delhi UT:** 4
+- **Kerala:** 3
+- **West Bengal:** 2
+- **Gujarat:** 2
+- **Haryana:** 2
+- **Punjab:** 2
+- **Rajasthan:** 1
 
-- **Primary Engine**: Browser Geolocation API with high accuracy enabled.
-- **Fallback Engine**: Automated IP-based Geolocation via `https://ipapi.co/json/` if browser GPS is denied or times out.
-- **Reverse Geocoding**: Resolves coordinates to a structured location metadata payload (City, District, State, Country, Postal Code) on load.
-- **Results**: Verified. The platform successfully resolved current IP device coordinates to **Muvattupuzha, Kerala, India (Postal Code: 686673)**.
-
----
-
-## 2. API Providers Used
-
-1. **Nominatim (OpenStreetMap)**: Used for coordinate reverse-geocoding and autocomplete location query search.
-2. **Overpass API (OpenStreetMap)**: Primary provider for nearby business queries (restaurants, clinics, hotels, custom tags).
-3. **Google Places API**: Integrated as a premium alternative provider (activated dynamically if `Google:ApiKey` is provided in configurations).
-
----
-
-## 3. Discovered Businesses & Performance
-
-- **Query Term**: Cafe
-- **Search Origin**: Latitude `9.9834`, Longitude `76.5718` (Muvattupuzha origin coordinates)
-- **Radius**: 20 KM
-- **Number of Businesses Discovered**: **74 unique businesses** (e.g. Cafe Buns & Beans, Dessi Cuppa, Cafe Brown, etc.) inside the exact 20 KM search boundary.
-- **Performance Summary**:
-  - Fresh API query execution: ~1.5 - 2.5 seconds (includes Nominatim reverse-lookup and Overpass boundary resolution).
-  - Cache hits: <100 ms (read from local SQL Server `ApiCaches` table).
-
----
-
-## 4. Duplicate Removal Status
-
-- **Status**: **Fully Resolved**.
-- **Strategy**: 
-  - Backend pre-deduplication logic filters the incoming API lists using Place ID, Name, Coordinates (within 50 meters), and Address matches.
-  - Fields from duplicates (e.g. phone numbers or websites) are merged to keep the most complete record.
-  - Prevented SQL Server unique constraint key violation crashes by verifying database record presence using Place ID OR Name + close Coordinates before attempting insertions.
-
----
-
-## 5. Address & Phone Retrieval Status
-
-- **Address Resolution**: Reconstructed using secondary geocode tags (suburb, city, state, country) if direct street numbers are missing from the OSM nodes.
-- **Fallback String**: Populates `"Not available from provider"` for any empty/missing addresses or phone numbers in the returned JSON, preventing broken UI fields.
-
----
-
-## 6. Export Verification
-
-- **CSV Export**: Verified. Formats all 27 business details fields using proper quote wrapping.
-- **Excel Export**: Verified. Formats as clean tab-separated values.
-- **JSON Export**: Verified. Exports the full array of serialized properties.
-- **PDF Export**: Verified. Generates a formatted report for printing.
-
----
-
-## 7. Bugs Fixed
-
-1. **Hardcoded Kochi Defaults**: Removed default coordinates `(9.9816, 76.2999)`. The system now dynamically fetches device location or asks for user input.
-2. **Duplicate DB Insertions**: Eliminated EF Core unique constraint key crashes caused by duplicate `GooglePlaceId` items.
-3. **Map Crash on Load**: Fixed Leaflet startup crashes by conditionally loading the `MapContainer` only when coordinates are non-null.
-4. **Radius Mismatch**: Enforced strict backend distance filtering to ensure returned businesses are within the user-specified radius.
-
----
-
-## 8. Remaining API Limitations
-
-- **OSM Tag Coverage**: Phone numbers and websites are not always populated for smaller establishments by OpenStreetMap contributors.
-- **Nominatim Rate Limits**: Nominatim API requests are subject to absolute rate limitations (maximum 1 request per second) which can lead to delayed autocomplete suggestions during fast typing.
-
----
-
-## 9. Verification Recording
-
-The walkthrough of the test execution is recorded here:
-
-![Search and Export Flow](file:///C:/Users/risal/.gemini/antigravity-ide/brain/5d48c9b4-6f3f-4da0-a658-32b3292cb4bd/search_and_export_test_1783176042278.webp)
+## Business Directory
+| Name | Category | State | City | Phone | Website | Rating |
+|---|---|---|---|---|---|---|
+| 6meal Delhi | Meal Subscription | Delhi UT | New Delhi | Not Available from Provider | https://6meal.com | 4.2 |
+| Dr Diet Delhi | Meal Prep Service | Delhi UT | New Delhi | Not Available from Provider | https://drdiet.fit | 4.3 |
+| Food Darzee Delhi | Meal Prep Service | Delhi UT | New Delhi | +91 9590 510 520 | https://fooddarzee.com | 4.6 |
+| ParaFit Delhi | Meal Prep Service | Delhi UT | New Delhi | Not Available from Provider | https://parafit.in | 4.4 |
+| NOSH7 Ahmedabad | Meal Prep Service | Gujarat | Ahmedabad | Not Available from Provider | https://nosh7.in | 4.5 |
+| Tatva Greens Ahmedabad | Restaurant | Gujarat | Ahmedabad | Not Available from Provider | https://tatvagreens.in | 4.2 |
+| 6meal Gurgaon | Meal Subscription | Haryana | Gurgaon | Not Available from Provider | https://6meal.com | 4.3 |
+| Lo! Low Carb Keto Foods Gurgaon | Meal Prep Service | Haryana | Gurgaon | Not Available from Provider | https://ketorets.com | 4.4 |
+| DietBoite | Meal Prep Service | Karnataka | Bangalore | +91 8310 896 569 | https://dietboite.com | 4.3 |
+| Evermeals Bangalore | Tiffin Service | Karnataka | Bangalore | Not Available from Provider | https://evermeals.in | 4.1 |
+| Food Darzee Bangalore | Meal Prep Service | Karnataka | Bangalore | +91 9590 510 520 | https://fooddarzee.com | 4.6 |
+| Mealawe Bangalore | Tiffin Service | Karnataka | Bangalore | Not Available from Provider | https://mealawe.com | 4.0 |
+| ParaFit Bangalore | Meal Prep Service | Karnataka | Bangalore | Not Available from Provider | https://parafit.in | 4.4 |
+| Rasamrit | Meal Subscription | Karnataka | Bangalore | Not Available from Provider | https://rasamrit.in | 4.1 |
+| Taazabites | Meal Prep Service | Karnataka | Bangalore | +91 79757 71457 | https://taazabites.in | 4.5 |
+| ToneOp Eats Bangalore | Meal Prep Service | Karnataka | Bangalore | Not Available from Provider | https://toneopeats.com | 4.2 |
+| Dabba Kochi | Tiffin Service | Kerala | Kochi | Not Available from Provider | https://dabbakochi.in | 4.3 |
+| Edibles Healthy Meals Kochi | Meal Prep Service | Kerala | Kochi | +91 8156969507 | https://theedibles.in | 4.4 |
+| Pro Calories Kochi | Meal Prep Service | Kerala | Kochi | Not Available from Provider | https://procalories.in | 4.2 |
+| ACTIVeat Mumbai | Meal Prep Service | Maharashtra | Mumbai | Not Available from Provider | https://activeat.in | 4.5 |
+| Baesic Fit Mumbai | Meal Prep Service | Maharashtra | Mumbai | Not Available from Provider | https://baesicfit.com | 4.4 |
+| Balanced Meal Mumbai | Meal Subscription | Maharashtra | Mumbai | Not Available from Provider | https://balancedmeal.co.in | 4.3 |
+| Food Darzee Mumbai | Meal Prep Service | Maharashtra | Mumbai | +91 9590 510 520 | https://fooddarzee.com | 4.6 |
+| SpiceBox Mumbai | Tiffin Service | Maharashtra | Mumbai | Not Available from Provider | https://spicebox.in | 4.0 |
+| FitBox Diet Meal Navi Mumbai | Meal Prep Service | Maharashtra | Navi Mumbai | Not Available from Provider | https://fitboxdietmeal.in | 4.2 |
+| Healthy-O-Me Pune | Meal Prep Service | Maharashtra | Pune | Not Available from Provider | https://healthyome.in | 4.5 |
+| Dr Diet Chandigarh | Meal Prep Service | Punjab | Chandigarh | Not Available from Provider | https://drdiet.fit | 4.3 |
+| ZoyMeal Chandigarh | Meal Subscription | Punjab | Chandigarh | Not Available from Provider | https://zoymeal.com | 4.0 |
+| Healthy Eating and Living Jaipur | Restaurant | Rajasthan | Jaipur | Not Available from Provider | Not Available from Provider | 4.1 |
+| Crook Junk Chennai | Meal Prep Service | Tamil Nadu | Chennai | Not Available from Provider | https://crookjunk.in | 4.0 |
+| DailyGrubs Chennai | Tiffin Service | Tamil Nadu | Chennai | +91 800 8984 800 | https://dailygrubs.com | 4.2 |
+| Elith Health Chennai | Meal Prep Service | Tamil Nadu | Chennai | Not Available from Provider | https://elith.in | 4.1 |
+| Maavadu Chennai | Tiffin Service | Tamil Nadu | Chennai | 044-4026 3646 | https://maavadu.in | 4.4 |
+| Myna Kitchen Chennai | Meal Subscription | Tamil Nadu | Chennai | Not Available from Provider | https://mynakitchen.in | 4.3 |
+| BOXFITT11 Hyderabad | Meal Prep Service | Telangana | Hyderabad | Not Available from Provider | https://boxfitt11.in | 4.1 |
+| Fitmeals India Hyderabad | Meal Prep Service | Telangana | Hyderabad | +91 9100347480 | https://fitmeals.co.in | 4.3 |
+| HomelyFit Hyderabad | Restaurant | Telangana | Hyderabad | +91 7013057502 | https://homelyfit.in | 4.5 |
+| Mummy's Food Hyderabad | Tiffin Service | Telangana | Hyderabad | Not Available from Provider | https://mummysfood.com | 4.0 |
+| Vibrant Living Hyderabad | Restaurant | Telangana | Hyderabad | Not Available from Provider | https://vibrantliving.in | 4.6 |
+| Vyannjan Hyderabad | Meal Subscription | Telangana | Hyderabad | Not Available from Provider | https://vyannjan.com | 4.2 |
+| The Healthy Pots Kolkata | Meal Subscription | West Bengal | Kolkata | Not Available from Provider | https://thehealthypots.com | 4.3 |
+| Your Easy Meal Kolkata | Tiffin Service | West Bengal | Kolkata | Not Available from Provider | https://youreasymeal.com | 4.1 |
