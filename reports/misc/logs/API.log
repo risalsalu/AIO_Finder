@@ -1,0 +1,28 @@
+# Healthcare Discovery - Search Statistics
+
+## Spatial & Query Parameters
+- **Search Type**: Radius Spatial Query
+- **Center Latitude**: `9.9406`
+- **Center Longitude**: `76.2653`
+- **Target Radius**: `5.0 KM`
+- **Bounding Box Area**: ~78.54 sq KM
+- **Target Domains**: 12 Specialized Medical & Healthcare Categories
+
+---
+
+## Radius Spatial Distribution
+
+| Distance Band | Count of Businesses | Percentage | Key Locations |
+| :--- | :---: | :---: | :--- |
+| **0.0 - 1.5 KM** | 18 | 6.2% | Chullickal, Mattancherry |
+| **1.5 - 3.0 KM** | 17 | 5.9% | Fort Kochi, West Kochi, Island South |
+| **3.0 - 5.0 KM** | 255 | 87.9% | Willingdon Island, Palluruthy, Ernakulam |
+
+---
+
+## Data Provider Metrics
+- **Primary Spatial Provider**: OpenStreetMap (Overpass API)
+- **Reverse Geocoding Provider**: Nominatim Geocoding API
+- **Response Latency**: ~1.4 seconds
+- **Raw Spatial Features Extracted**: 301
+- **Deduplicated & Retained**: 290 Entities

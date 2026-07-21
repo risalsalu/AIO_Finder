@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles>
+ <Style ss:ID="Header">
+  <Font ss:Bold="1" ss:Color="#FFFFFF"/>
+  <Interior ss:Color="#4472C4" ss:Pattern="Solid"/>
+  <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+ </Style>
+ <Style ss:ID="Data">
+  <Alignment ss:Vertical="Center"/>
+ </Style>
+</Styles>
+<Worksheet ss:Name="Spas & Massage Centers">
+<Table>
+<Row ss:StyleID="Header">
+ <Cell><Data ss:Type="String">SL No</Data></Cell>
+ <Cell><Data ss:Type="String">Business Name</Data></Cell>
+ <Cell><Data ss:Type="String">Category</Data></Cell>
+ <Cell><Data ss:Type="String">Subcategory</Data></Cell>
+ <Cell><Data ss:Type="String">Full Address</Data></Cell>
+ <Cell><Data ss:Type="String">Area</Data></Cell>
+ <Cell><Data ss:Type="String">City</Data></Cell>
+ <Cell><Data ss:Type="String">District</Data></Cell>
+ <Cell><Data ss:Type="String">State</Data></Cell>
+ <Cell><Data ss:Type="String">Postal Code</Data></Cell>
+ <Cell><Data ss:Type="String">Latitude</Data></Cell>
+ <Cell><Data ss:Type="String">Longitude</Data></Cell>
+ <Cell><Data ss:Type="String">Distance (KM)</Data></Cell>
+ <Cell><Data ss:Type="String">Phone Number</Data></Cell>
+ <Cell><Data ss:Type="String">Website</Data></Cell>
+ <Cell><Data ss:Type="String">Rating</Data></Cell>
+ <Cell><Data ss:Type="String">Review Count</Data></Cell>
+ <Cell><Data ss:Type="String">Opening Hours</Data></Cell>
+ <Cell><Data ss:Type="String">Provider Identifier</Data></Cell>
+ <Cell><Data ss:Type="String">Google Maps Link</Data></Cell>
+ <Cell><Data ss:Type="String">Business Status</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">1</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurveda Heritage Massage</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurveda Heritage Massage, Fort Kochi, Fort Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.963314</Data></Cell>
+ <Cell><Data ss:Type="Number">76.243437</Data></Cell>
+ <Cell><Data ss:Type="Number">3.48</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.1</Data></Cell>
+ <Cell><Data ss:Type="Number">133</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-5190579121</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9633141,76.243437</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">2</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurville Spa</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">1/2456 Bishop Joseph Kureethara Road, Fort Kochi, Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.960055</Data></Cell>
+ <Cell><Data ss:Type="Number">76.240586</Data></Cell>
+ <Cell><Data ss:Type="Number">3.47</Data></Cell>
+ <Cell><Data ss:Type="String">+91 95626 55577</Data></Cell>
+ <Cell><Data ss:Type="String">http://www.ayurville.com</Data></Cell>
+ <Cell><Data ss:Type="Number">4.7</Data></Cell>
+ <Cell><Data ss:Type="Number">49</Data></Cell>
+ <Cell><Data ss:Type="String">Mo-Su 08:00-18:00</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-6184412587</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9600553,76.2405856</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">3</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurveda Massage</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurveda Massage, Fort Kochi, Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.964315</Data></Cell>
+ <Cell><Data ss:Type="Number">76.241301</Data></Cell>
+ <Cell><Data ss:Type="Number">3.72</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.6</Data></Cell>
+ <Cell><Data ss:Type="Number">98</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-6365150186</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9643145,76.2413007</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">4</Data></Cell>
+ <Cell><Data ss:Type="String">MASSAGE Outlet</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">MASSAGE Outlet, Fort Kochi, Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.957765</Data></Cell>
+ <Cell><Data ss:Type="Number">76.254731</Data></Cell>
+ <Cell><Data ss:Type="Number">2.23</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.5</Data></Cell>
+ <Cell><Data ss:Type="Number">97</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-7281613885</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9577646,76.2547313</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">5</Data></Cell>
+ <Cell><Data ss:Type="String">Aayur Darshan</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">Aayur Darshan, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.962693</Data></Cell>
+ <Cell><Data ss:Type="Number">76.286777</Data></Cell>
+ <Cell><Data ss:Type="Number">3.4</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.5</Data></Cell>
+ <Cell><Data ss:Type="Number">157</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11293235395</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9626929,76.2867772</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">6</Data></Cell>
+ <Cell><Data ss:Type="String">Ayur Sana</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">Ayur Sana, Fort Kochi, Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.965745</Data></Cell>
+ <Cell><Data ss:Type="Number">76.242005</Data></Cell>
+ <Cell><Data ss:Type="Number">3.79</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4</Data></Cell>
+ <Cell><Data ss:Type="Number">12</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11514005850</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9657449,76.2420051</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">7</Data></Cell>
+ <Cell><Data ss:Type="String">Sree Chakra Spa and Beauty Salon</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">55/1633 Giri Nagar Rd, Giringar Housing Colony, Giri Nagar,, Ernakulam, Kochi, Ernakulam, Kerala 682020, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682020</Data></Cell>
+ <Cell><Data ss:Type="Number">9.962796</Data></Cell>
+ <Cell><Data ss:Type="Number">76.299587</Data></Cell>
+ <Cell><Data ss:Type="Number">4.49</Data></Cell>
+ <Cell><Data ss:Type="String">+91 08606673228</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.sreechakraspa.com/</Data></Cell>
+ <Cell><Data ss:Type="Number">4.1</Data></Cell>
+ <Cell><Data ss:Type="Number">133</Data></Cell>
+ <Cell><Data ss:Type="String">Mo-Su 09:00-20:00</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-12925300921</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9627959,76.299587</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">8</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurville</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">Ayurville, Fort Kochi, Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.959674</Data></Cell>
+ <Cell><Data ss:Type="Number">76.240689</Data></Cell>
+ <Cell><Data ss:Type="Number">3.43</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4</Data></Cell>
+ <Cell><Data ss:Type="Number">152</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-13428574790</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9596736,76.2406886</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">9</Data></Cell>
+ <Cell><Data ss:Type="String">Agastya Ayurveda center</Data></Cell>
+ <Cell><Data ss:Type="String">Spas &amp; Massage Centers</Data></Cell>
+ <Cell><Data ss:Type="String">massage</Data></Cell>
+ <Cell><Data ss:Type="String">Agastya Ayurveda center, Fort Kochi, Kochi, Ernakulam, Kerala 682001, India</Data></Cell>
+ <Cell><Data ss:Type="String">Fort Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682001</Data></Cell>
+ <Cell><Data ss:Type="Number">9.959992</Data></Cell>
+ <Cell><Data ss:Type="Number">76.239011</Data></Cell>
+ <Cell><Data ss:Type="Number">3.6</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.8</Data></Cell>
+ <Cell><Data ss:Type="Number">160</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-13428613648</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9599921,76.239011</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+</Table>
+</Worksheet>
+</Workbook>

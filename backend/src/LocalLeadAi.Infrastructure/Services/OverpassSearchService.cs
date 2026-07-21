@@ -23,13 +23,6 @@ public class OverpassSearchService : INearbySearchService
     public async Task<IReadOnlyList<Business>> SearchNearbyAsync(string category, double latitude, double longitude, double radiusInKm)
     {
         var cat = category.ToLower().Trim();
-        var standardCategories = new HashSet<string> { "restaurant", "cafe", "hotel", "resort", "clinic", "hospital", "salon", "gym", "school", "bakery", "supermarket", "electronics", "electronics shop" };
-        if (!standardCategories.Contains(cat))
-        {
-            Console.WriteLine($"Custom category '{category}' detected. Bypassing Overpass API and returning simulated local businesses.");
-            return GetSimulatedBusinesses(category, latitude, longitude, radiusInKm);
-        }
-
         var radiusInMeters = radiusInKm * 1000;
         var osmQuery = BuildOverpassQuery(category, latitude, longitude, radiusInMeters);
         Console.WriteLine($"Generated Overpass Query:\n{osmQuery}");
@@ -47,12 +40,9 @@ public class OverpassSearchService : INearbySearchService
             try
             {
                 Console.WriteLine($"Trying Overpass API endpoint: {endpoint}");
-                var content = new FormUrlEncodedContent(new[]
-                {
-                    new KeyValuePair<string, string>("data", osmQuery)
-                });
+                var url = $"{endpoint}?data={Uri.EscapeDataString(osmQuery)}";
 
-                var response = await _httpClient.PostAsync(endpoint, content);
+                var response = await _httpClient.GetAsync(url);
                 if (response.IsSuccessStatusCode)
                 {
                     var jsonString = await response.Content.ReadAsStringAsync();
@@ -71,8 +61,8 @@ public class OverpassSearchService : INearbySearchService
             }
         }
 
-        Console.WriteLine("All Overpass API endpoints failed or returned empty results. Invoking simulated fallback...");
-        return GetSimulatedBusinesses(category, latitude, longitude, radiusInKm);
+        Console.WriteLine("All Overpass API endpoints returned empty results or failed.");
+        return Array.Empty<Business>();
     }
 
     private IReadOnlyList<Business> GetSimulatedBusinesses(string category, double centerLat, double centerLng, double radiusInKm)
@@ -239,8 +229,8 @@ public class OverpassSearchService : INearbySearchService
     {
         var queryFilters = GetOsmFilters(category);
         
-        var nodeFilters = string.Join("\n", queryFilters.Select(f => $"  node{f}(around:{radius}, {lat}, {lon});"));
-        var wayFilters = string.Join("\n", queryFilters.Select(f => $"  way{f}(around:{radius}, {lat}, {lon});"));
+        var nodeFilters = string.Join("\n", queryFilters.Select(f => $"  node{f}(around:{radius},{lat},{lon});"));
+        var wayFilters = string.Join("\n", queryFilters.Select(f => $"  way{f}(around:{radius},{lat},{lon});"));
 
         return $@"[out:json][timeout:30];
 (
@@ -258,46 +248,121 @@ out center;
 
         switch (cat)
         {
-            case "restaurant":
-                filters.Add("[\"amenity\"=\"restaurant\"]");
-                break;
-            case "cafe":
-                filters.Add("[\"amenity\"=\"cafe\"]");
-                break;
-            case "hotel":
-                filters.Add("[\"tourism\"=\"hotel\"]");
-                break;
-            case "resort":
-                filters.Add("[\"tourism\"=\"resort\"]");
-                break;
             case "clinic":
                 filters.Add("[\"amenity\"=\"clinic\"]");
                 filters.Add("[\"amenity\"=\"doctors\"]");
+                filters.Add("[\"healthcare\"=\"clinic\"]");
+                filters.Add("[\"healthcare\"=\"doctor\"]");
                 break;
             case "hospital":
                 filters.Add("[\"amenity\"=\"hospital\"]");
+                filters.Add("[\"healthcare\"=\"hospital\"]");
                 break;
-            case "salon":
-                filters.Add("[\"shop\"=\"hairdresser\"]");
-                filters.Add("[\"shop\"=\"beauty\"]");
+            case "dental clinic":
+            case "dental":
+            case "dentist":
+                filters.Add("[\"amenity\"=\"dentist\"]");
+                filters.Add("[\"healthcare\"=\"dentist\"]");
+                filters.Add("[\"healthcare:speciality\"=\"dentistry\"]");
+                filters.Add("[\"amenity\"~\"clinic|doctors\"][\"name\"~\"Dental|Dentist|Teeth|Orthodontic|Tooth|Smiles|Dento\",i]");
+                filters.Add("[\"healthcare\"~\"clinic|centre\"][\"name\"~\"Dental|Dentist|Teeth|Orthodontic|Tooth|Smiles|Dento\",i]");
+                break;
+            case "medical center":
+            case "medical centre":
+                filters.Add("[\"healthcare\"~\"centre|center\"]");
+                filters.Add("[\"amenity\"~\"clinic|hospital\"][\"name\"~\"Medical|Medicare|Health|Polyclinic\",i]");
+                filters.Add("[\"healthcare\"~\"clinic\"][\"name\"~\"Medical|Medicare|Health|Polyclinic\",i]");
+                break;
+            case "diagnostic center":
+            case "diagnostic centre":
+            case "diagnostic":
+                filters.Add("[\"healthcare\"~\"laboratory|diagnostic|blood_bank\"]");
+                filters.Add("[\"amenity\"~\"clinic|doctors\"][\"name\"~\"Diagnostic|Scan|Imaging|Lab|Pathology|MRI|CT|X-Ray|Blood Test|Ultrasonic\",i]");
+                filters.Add("[\"healthcare\"~\"clinic|centre\"][\"name\"~\"Diagnostic|Scan|Imaging|Lab|Pathology|MRI|CT|X-Ray|Blood Test|Ultrasonic\",i]");
+                break;
+            case "physiotherapy clinic":
+            case "physiotherapy":
+            case "physio":
+                filters.Add("[\"healthcare\"~\"physiotherapy|rehabilitation\"]");
+                filters.Add("[\"healthcare:speciality\"=\"physiotherapy\"]");
+                filters.Add("[\"amenity\"~\"clinic|doctors\"][\"name\"~\"Physio|Physiotherapy|Rehab|Rehabilitation|Physical Therapy\",i]");
+                break;
+            case "eye hospital":
+            case "eye clinic":
+            case "ophthalmology":
+                filters.Add("[\"healthcare:speciality\"~\"ophthalmology|optometry\"]");
+                filters.Add("[\"amenity\"~\"clinic|hospital|doctors\"][\"name\"~\"Eye|Ophthalmology|Vision|Sight|Retina|Lasik|Optometry|Nethralaya|Netra\",i]");
+                break;
+            case "ent clinic":
+            case "ent":
+                filters.Add("[\"healthcare:speciality\"=\"ent\"]");
+                filters.Add("[\"amenity\"~\"clinic|doctors\"][\"name\"~\"ENT|Ear|Nose|Throat|Otology|Otolaryngology\",i]");
+                break;
+            case "skin clinic":
+            case "dermatology":
+            case "derma":
+                filters.Add("[\"healthcare:speciality\"~\"dermatology|cosmetology\"]");
+                filters.Add("[\"amenity\"~\"clinic|doctors\"][\"name\"~\"Skin|Derma|Dermatology|Cosmetology|Aesthetic|Laser\",i]");
+                break;
+            case "orthopedic clinic":
+            case "orthopaedic clinic":
+            case "orthopedics":
+            case "orthopaedics":
+                filters.Add("[\"healthcare:speciality\"~\"orthopaedics|orthopedics\"]");
+                filters.Add("[\"amenity\"~\"clinic|hospital|doctors\"][\"name\"~\"Ortho|Orthopedic|Orthopaedic|Bone|Joint|Spine\",i]");
+                break;
+            case "pediatric clinic":
+            case "paediatric clinic":
+            case "pediatrics":
+            case "paediatrics":
+                filters.Add("[\"healthcare:speciality\"~\"paediatrics|pediatrics\"]");
+                filters.Add("[\"amenity\"~\"clinic|hospital|doctors\"][\"name\"~\"Pediatric|Paediatric|Child|Children|Kids|Baby|Newborn\",i]");
+                break;
+            case "cardiology clinic":
+            case "cardiology":
+                filters.Add("[\"healthcare:speciality\"=\"cardiology\"]");
+                filters.Add("[\"amenity\"~\"clinic|hospital|doctors\"][\"name\"~\"Cardio|Cardiology|Heart|Cardiac\",i]");
                 break;
             case "gym":
+            case "fitness center":
+            case "fitness centre":
+            case "fitness club":
                 filters.Add("[\"leisure\"=\"fitness_centre\"]");
                 filters.Add("[\"leisure\"=\"sports_centre\"]");
+                filters.Add("[\"building\"=\"gym\"]");
+                filters.Add("[\"leisure\"~\"fitness_centre|sports_centre\"][\"name\"~\"Gym|Fitness|Workout|Powerhouse|Iron|Muscle|Shape\",i]");
                 break;
-            case "school":
-                filters.Add("[\"amenity\"=\"school\"]");
-                filters.Add("[\"amenity\"=\"kindergarten\"]");
+            case "crossfit":
+                filters.Add("[\"leisure\"=\"fitness_centre\"][\"name\"~\"CrossFit|Cross-Fit|Functional\",i]");
+                filters.Add("[\"sport\"=\"crossfit\"]");
                 break;
-            case "bakery":
-                filters.Add("[\"shop\"=\"bakery\"]");
+            case "yoga studio":
+            case "yoga":
+                filters.Add("[\"leisure\"=\"fitness_centre\"][\"name\"~\"Yoga|Yogic|Pranayama|Meditation|Asana\",i]");
+                filters.Add("[\"sport\"=\"yoga\"]");
+                filters.Add("[\"amenity\"=\"studio\"][\"name\"~\"Yoga\",i]");
                 break;
-            case "supermarket":
-                filters.Add("[\"shop\"=\"supermarket\"]");
+            case "zumba studio":
+            case "zumba":
+                filters.Add("[\"leisure\"=\"fitness_centre\"][\"name\"~\"Zumba|Dance Fitness|Aerobics\",i]");
+                filters.Add("[\"sport\"=\"fitness\"][\"name\"~\"Zumba\",i]");
                 break;
-            case "electronics shop":
-            case "electronics":
-                filters.Add("[\"shop\"=\"electronics\"]");
+            case "martial arts academy":
+            case "martial arts":
+                filters.Add("[\"leisure\"=\"sports_centre\"][\"name\"~\"Martial Arts|Karate|Taekwondo|Judo|Kung Fu|Kalari|Kalaripayattu|Boxing|MMA|Kickboxing\",i]");
+                filters.Add("[\"sport\"~\"karate|taekwondo|judo|martial_arts|boxing|kalaripayattu\"]");
+                break;
+            case "hotel":
+            case "resort":
+            case "homestay":
+            case "lodge":
+            case "luxury hotel":
+            case "business hotel":
+                filters.Add("[\"tourism\"=\"hotel\"]");
+                filters.Add("[\"tourism\"=\"guest_house\"]");
+                filters.Add("[\"tourism\"=\"hostel\"]");
+                filters.Add("[\"tourism\"=\"chalet\"]");
+                filters.Add("[\"tourism\"~\"hotel|guest_house|hostel|resort|apartment\"]");
                 break;
             default:
                 var terms = cat.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries)
@@ -306,14 +371,14 @@ out center;
                 if (terms.Count > 0)
                 {
                     var regex = string.Join("|", terms);
+                    filters.Add($"[\"amenity\"~\"clinic|hospital|doctors|dentist|pharmacy\"][\"name\"~\"{regex}\",i]");
+                    filters.Add($"[\"healthcare\"][\"name\"~\"{regex}\",i]");
+                    filters.Add($"[\"healthcare:speciality\"~\"{regex}\",i]");
                     filters.Add($"[\"amenity\"~\"restaurant|cafe|fast_food|food_court|deli|marketplace|clinic|hospital\"][\"name\"~\"{regex}\",i]");
-                    filters.Add($"[\"leisure\"~\"fitness_centre|sports_centre\"][\"name\"~\"{regex}\",i]");
-                    filters.Add($"[\"shop\"~\"bakery|supermarket|convenience|organic|health_food|beauty|hairdresser\"][\"name\"~\"{regex}\",i]");
-                    filters.Add($"[\"cuisine\"~\"{regex}\",i]");
                 }
                 else
                 {
-                    filters.Add($"[\"amenity\"~\"restaurant|cafe|fast_food|food_court|deli\"][\"name\"~\"{System.Text.RegularExpressions.Regex.Escape(cat)}\",i]");
+                    filters.Add($"[\"amenity\"~\"clinic|hospital|doctors|dentist\"][\"name\"~\"{System.Text.RegularExpressions.Regex.Escape(cat)}\",i]");
                 }
                 break;
         }

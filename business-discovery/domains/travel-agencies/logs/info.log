@@ -1,0 +1,10 @@
+[2026-07-21T11:25:50.588Z] [INFO] Initializing discovery pipeline for: Travel Agencies & Tourism
+[2026-07-21T11:25:50.590Z] [INFO] Querying OpenStreetMap Overpass API...
+[2026-07-21T11:26:16.721Z] [INFO] Successfully fetched 64 elements from https://z.overpass-api.de/api/interpreter
+[2026-07-21T11:26:16.722Z] [INFO] Retrieved 64 raw spatial elements.
+[2026-07-21T11:26:16.723Z] [INFO] Extracted 64 raw matches within radius.
+[2026-07-21T11:26:16.729Z] [INFO] Deduplication finished. Merged 5 duplicates.
+[2026-07-21T11:26:16.755Z] [INFO] Successfully populated cleaned datasets to data/.
+[2026-07-21T11:26:16.759Z] [INFO] Successfully generated multi-format file exports to exports/.
+[2026-07-21T11:26:16.762Z] [INFO] Successfully generated domain reports to reports/.
+[2026-07-21T11:26:16.762Z] [INFO] Discovery and processing pipeline complete!

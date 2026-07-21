@@ -1,0 +1,17 @@
+{
+  "name": "business-discovery-platform",
+  "version": "1.0.0",
+  "description": "Modular, domain-based business discovery and data engineering platform.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [
+    "scraper",
+    "openstreetmap",
+    "overpass",
+    "gis"
+  ],
+  "author": "Antigravity",
+  "license": "ISC"
+}

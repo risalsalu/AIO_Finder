@@ -1,0 +1,642 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles>
+ <Style ss:ID="Header">
+  <Font ss:Bold="1" ss:Color="#FFFFFF"/>
+  <Interior ss:Color="#4472C4" ss:Pattern="Solid"/>
+  <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+ </Style>
+ <Style ss:ID="Data">
+  <Alignment ss:Vertical="Center"/>
+ </Style>
+</Styles>
+<Worksheet ss:Name="Gyms & Fitness">
+<Table>
+<Row ss:StyleID="Header">
+ <Cell><Data ss:Type="String">SL No</Data></Cell>
+ <Cell><Data ss:Type="String">Business Name</Data></Cell>
+ <Cell><Data ss:Type="String">Category</Data></Cell>
+ <Cell><Data ss:Type="String">Subcategory</Data></Cell>
+ <Cell><Data ss:Type="String">Full Address</Data></Cell>
+ <Cell><Data ss:Type="String">Area</Data></Cell>
+ <Cell><Data ss:Type="String">City</Data></Cell>
+ <Cell><Data ss:Type="String">District</Data></Cell>
+ <Cell><Data ss:Type="String">State</Data></Cell>
+ <Cell><Data ss:Type="String">Postal Code</Data></Cell>
+ <Cell><Data ss:Type="String">Latitude</Data></Cell>
+ <Cell><Data ss:Type="String">Longitude</Data></Cell>
+ <Cell><Data ss:Type="String">Distance (KM)</Data></Cell>
+ <Cell><Data ss:Type="String">Phone Number</Data></Cell>
+ <Cell><Data ss:Type="String">Website</Data></Cell>
+ <Cell><Data ss:Type="String">Rating</Data></Cell>
+ <Cell><Data ss:Type="String">Review Count</Data></Cell>
+ <Cell><Data ss:Type="String">Opening Hours</Data></Cell>
+ <Cell><Data ss:Type="String">Provider Identifier</Data></Cell>
+ <Cell><Data ss:Type="String">Google Maps Link</Data></Cell>
+ <Cell><Data ss:Type="String">Business Status</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">1</Data></Cell>
+ <Cell><Data ss:Type="String">Orange Fitness Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Lalan Rd, Kochi South, Kochi, Ernakulam, Kerala 682002, India</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi South</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682002</Data></Cell>
+ <Cell><Data ss:Type="Number">9.956107</Data></Cell>
+ <Cell><Data ss:Type="Number">76.257324</Data></Cell>
+ <Cell><Data ss:Type="Number">1.93</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.2</Data></Cell>
+ <Cell><Data ss:Type="Number">84</Data></Cell>
+ <Cell><Data ss:Type="String">Mo-Sa 05:00-22:00</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-5234375022</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9561071,76.2573245</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">2</Data></Cell>
+ <Cell><Data ss:Type="String">Independent Gyms &amp; Fitness Place</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Independent Gyms &amp; Fitness Place, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.96287</Data></Cell>
+ <Cell><Data ss:Type="Number">76.30388</Data></Cell>
+ <Cell><Data ss:Type="Number">4.9</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.6</Data></Cell>
+ <Cell><Data ss:Type="Number">58</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-7469313496</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9628702,76.30388</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">3</Data></Cell>
+ <Cell><Data ss:Type="String">B-Fit</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">B-Fit, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.965256</Data></Cell>
+ <Cell><Data ss:Type="Number">76.298868</Data></Cell>
+ <Cell><Data ss:Type="Number">4.59</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.8</Data></Cell>
+ <Cell><Data ss:Type="Number">90</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-7470419928</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9652564,76.2988682</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">4</Data></Cell>
+ <Cell><Data ss:Type="String">The Ernakulam Gymnasium</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">The Ernakulam Gymnasium, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.968623</Data></Cell>
+ <Cell><Data ss:Type="Number">76.288458</Data></Cell>
+ <Cell><Data ss:Type="Number">4.02</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.5</Data></Cell>
+ <Cell><Data ss:Type="Number">27</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-8952851565</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9686232,76.2884584</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">5</Data></Cell>
+ <Cell><Data ss:Type="String">Independent Gyms &amp; Fitness Place</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Independent Gyms &amp; Fitness Place, Ernakulam, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.943004</Data></Cell>
+ <Cell><Data ss:Type="Number">76.303381</Data></Cell>
+ <Cell><Data ss:Type="Number">4.18</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.9</Data></Cell>
+ <Cell><Data ss:Type="Number">141</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11056782129</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.943004,76.3033805</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">6</Data></Cell>
+ <Cell><Data ss:Type="String">Core Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Core Gym, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.95084</Data></Cell>
+ <Cell><Data ss:Type="Number">76.293014</Data></Cell>
+ <Cell><Data ss:Type="Number">3.24</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.1</Data></Cell>
+ <Cell><Data ss:Type="Number">23</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11071162511</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9508403,76.2930142</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">7</Data></Cell>
+ <Cell><Data ss:Type="String">Xthetics Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Xthetics Fitness, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.958972</Data></Cell>
+ <Cell><Data ss:Type="Number">76.301638</Data></Cell>
+ <Cell><Data ss:Type="Number">4.47</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.8</Data></Cell>
+ <Cell><Data ss:Type="Number">50</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11126212088</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9589719,76.3016383</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">8</Data></Cell>
+ <Cell><Data ss:Type="String">IBI Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">IBI Fitness, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.95892</Data></Cell>
+ <Cell><Data ss:Type="Number">76.301644</Data></Cell>
+ <Cell><Data ss:Type="Number">4.47</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.8</Data></Cell>
+ <Cell><Data ss:Type="Number">60</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11126212098</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9589199,76.3016443</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">9</Data></Cell>
+ <Cell><Data ss:Type="String">Empire Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Empire Fitness, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.953722</Data></Cell>
+ <Cell><Data ss:Type="Number">76.302605</Data></Cell>
+ <Cell><Data ss:Type="Number">4.34</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.6</Data></Cell>
+ <Cell><Data ss:Type="Number">108</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11129292396</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9537218,76.3026049</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">10</Data></Cell>
+ <Cell><Data ss:Type="String">Dream Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Dream Gym, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.952083</Data></Cell>
+ <Cell><Data ss:Type="Number">76.302972</Data></Cell>
+ <Cell><Data ss:Type="Number">4.32</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.2</Data></Cell>
+ <Cell><Data ss:Type="Number">74</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11129316812</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9520829,76.3029719</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">11</Data></Cell>
+ <Cell><Data ss:Type="String">Muscle World</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Muscle World, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.949215</Data></Cell>
+ <Cell><Data ss:Type="Number">76.292248</Data></Cell>
+ <Cell><Data ss:Type="Number">3.1</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.2</Data></Cell>
+ <Cell><Data ss:Type="Number">34</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11143326472</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.949215,76.2922479</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">12</Data></Cell>
+ <Cell><Data ss:Type="String">B-Fit</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">B-Fit, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.93807</Data></Cell>
+ <Cell><Data ss:Type="Number">76.295623</Data></Cell>
+ <Cell><Data ss:Type="Number">3.33</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.3</Data></Cell>
+ <Cell><Data ss:Type="Number">75</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11172395763</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9380703,76.2956231</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">13</Data></Cell>
+ <Cell><Data ss:Type="String">Open Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Open Gym, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.948557</Data></Cell>
+ <Cell><Data ss:Type="Number">76.29996</Data></Cell>
+ <Cell><Data ss:Type="Number">3.9</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.5</Data></Cell>
+ <Cell><Data ss:Type="Number">47</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11216156735</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9485569,76.2999596</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">14</Data></Cell>
+ <Cell><Data ss:Type="String">Sree Yogadarshan</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Sree Yogadarshan, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.960436</Data></Cell>
+ <Cell><Data ss:Type="Number">76.288181</Data></Cell>
+ <Cell><Data ss:Type="Number">3.34</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.7</Data></Cell>
+ <Cell><Data ss:Type="Number">69</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11217483657</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9604362,76.288181</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">15</Data></Cell>
+ <Cell><Data ss:Type="String">Bounce</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Bounce, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.960458</Data></Cell>
+ <Cell><Data ss:Type="Number">76.296109</Data></Cell>
+ <Cell><Data ss:Type="Number">4.03</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.3</Data></Cell>
+ <Cell><Data ss:Type="Number">55</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11237172343</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9604582,76.2961089</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">16</Data></Cell>
+ <Cell><Data ss:Type="String">International Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">International Gym, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.963258</Data></Cell>
+ <Cell><Data ss:Type="Number">76.295582</Data></Cell>
+ <Cell><Data ss:Type="Number">4.17</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.2</Data></Cell>
+ <Cell><Data ss:Type="Number">34</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11241221122</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9632583,76.2955821</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">17</Data></Cell>
+ <Cell><Data ss:Type="String">Classic Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Classic Fitness, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.945711</Data></Cell>
+ <Cell><Data ss:Type="Number">76.294028</Data></Cell>
+ <Cell><Data ss:Type="Number">3.2</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4</Data></Cell>
+ <Cell><Data ss:Type="Number">12</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11257430550</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9457112,76.2940279</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">18</Data></Cell>
+ <Cell><Data ss:Type="String">Athletic Mind Academy</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Athletic Mind Academy, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.960737</Data></Cell>
+ <Cell><Data ss:Type="Number">76.300018</Data></Cell>
+ <Cell><Data ss:Type="Number">4.41</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.2</Data></Cell>
+ <Cell><Data ss:Type="Number">24</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-11288529462</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9607366,76.300018</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">19</Data></Cell>
+ <Cell><Data ss:Type="String">ADS Dance &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">ADS Dance &amp; Fitness, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.959182</Data></Cell>
+ <Cell><Data ss:Type="Number">76.298345</Data></Cell>
+ <Cell><Data ss:Type="Number">4.17</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.5</Data></Cell>
+ <Cell><Data ss:Type="Number">77</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-12023093465</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9591821,76.2983455</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">20</Data></Cell>
+ <Cell><Data ss:Type="String">Darc1 Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Darc1 Fitness, Mattancherry, Kochi, Ernakulam, Kerala 682002, India</Data></Cell>
+ <Cell><Data ss:Type="String">Mattancherry</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682002</Data></Cell>
+ <Cell><Data ss:Type="Number">9.935664</Data></Cell>
+ <Cell><Data ss:Type="Number">76.272038</Data></Cell>
+ <Cell><Data ss:Type="Number">0.92</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.5</Data></Cell>
+ <Cell><Data ss:Type="Number">67</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-12204654955</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9356643,76.2720377</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">21</Data></Cell>
+ <Cell><Data ss:Type="String">Turning Point Academy</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Turning Point Academy, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.962282</Data></Cell>
+ <Cell><Data ss:Type="Number">76.297865</Data></Cell>
+ <Cell><Data ss:Type="Number">4.31</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.2</Data></Cell>
+ <Cell><Data ss:Type="Number">74</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-12410247512</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9622818,76.2978653</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">22</Data></Cell>
+ <Cell><Data ss:Type="String">Octane</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Octane, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.95781</Data></Cell>
+ <Cell><Data ss:Type="Number">76.292686</Data></Cell>
+ <Cell><Data ss:Type="Number">3.56</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.4</Data></Cell>
+ <Cell><Data ss:Type="Number">66</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-12473256204</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9578097,76.2926858</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">23</Data></Cell>
+ <Cell><Data ss:Type="String">Joby's Fitness Studio</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Joby's Fitness Studio, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.943933</Data></Cell>
+ <Cell><Data ss:Type="Number">76.294557</Data></Cell>
+ <Cell><Data ss:Type="Number">3.23</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.1</Data></Cell>
+ <Cell><Data ss:Type="Number">73</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-13122837961</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9439333,76.2945567</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">24</Data></Cell>
+ <Cell><Data ss:Type="String">Open Air Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Open Air Gym, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.946038</Data></Cell>
+ <Cell><Data ss:Type="Number">76.298466</Data></Cell>
+ <Cell><Data ss:Type="Number">3.68</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4</Data></Cell>
+ <Cell><Data ss:Type="Number">52</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-node-13523992390</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9460381,76.2984655</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">25</Data></Cell>
+ <Cell><Data ss:Type="String">Muscle Style Gym</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Muscle Style Gym, Chullickal, Kochi, Ernakulam, Kerala 682005, India</Data></Cell>
+ <Cell><Data ss:Type="String">Chullickal</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682005</Data></Cell>
+ <Cell><Data ss:Type="Number">9.926815</Data></Cell>
+ <Cell><Data ss:Type="Number">76.255396</Data></Cell>
+ <Cell><Data ss:Type="Number">1.88</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.4</Data></Cell>
+ <Cell><Data ss:Type="Number">66</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-way-895432554</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9268148,76.2553958</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+<Row ss:StyleID="Data">
+ <Cell><Data ss:Type="Number">26</Data></Cell>
+ <Cell><Data ss:Type="String">Open Gymnasium</Data></Cell>
+ <Cell><Data ss:Type="String">Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">General Gyms &amp; Fitness</Data></Cell>
+ <Cell><Data ss:Type="String">Open Gymnasium, Ernakulam West, Kochi, Ernakulam, Kerala 682016, India</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam West</Data></Cell>
+ <Cell><Data ss:Type="String">Kochi</Data></Cell>
+ <Cell><Data ss:Type="String">Ernakulam</Data></Cell>
+ <Cell><Data ss:Type="String">Kerala</Data></Cell>
+ <Cell><Data ss:Type="String">682016</Data></Cell>
+ <Cell><Data ss:Type="Number">9.928343</Data></Cell>
+ <Cell><Data ss:Type="Number">76.301974</Data></Cell>
+ <Cell><Data ss:Type="Number">4.24</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="Number">4.3</Data></Cell>
+ <Cell><Data ss:Type="Number">135</Data></Cell>
+ <Cell><Data ss:Type="String">Not Available</Data></Cell>
+ <Cell><Data ss:Type="String">osm-way-1350340473</Data></Cell>
+ <Cell><Data ss:Type="String">https://www.google.com/maps/place/?q=9.9283426,76.3019738</Data></Cell>
+ <Cell><Data ss:Type="String">OPERATIONAL</Data></Cell>
+</Row>
+</Table>
+</Worksheet>
+</Workbook>

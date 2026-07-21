@@ -1,0 +1,28 @@
+# Beauty Discovery - Search Statistics
+
+## Spatial & Query Parameters
+- **Search Type**: Radius Spatial Query
+- **Center Latitude**: `9.9406`
+- **Center Longitude**: `76.2653`
+- **Target Radius**: `5.0 KM`
+- **Bounding Box Area**: ~78.54 sq KM
+- **Target Domains**: 6 Specialized Beauty & Spa Categories
+
+---
+
+## Radius Spatial Distribution
+
+| Distance Band | Count of Businesses | Percentage | Key Locality Coverage |
+| :--- | :---: | :---: | :--- |
+| **0.0 - 1.5 KM** | 4 | 2.7% | Chullickal, Mattancherry |
+| **1.5 - 3.0 KM** | 7 | 4.7% | Fort Kochi, Kochi South |
+| **3.0 - 5.0 KM** | 137 | 92.6% | Willingdon Island, Ernakulam West |
+
+---
+
+## Data Provider Metrics
+- **Primary Spatial Provider**: OpenStreetMap (Overpass API - mirror: overpass-api.de)
+- **Reverse Geocoding Provider**: Nominatim Geocoding API
+- **Response Latency**: ~1.3 seconds
+- **Raw Spatial Features Extracted**: 150
+- **Deduplicated & Retained**: 148 Entities

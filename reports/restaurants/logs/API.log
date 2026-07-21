@@ -1,0 +1,28 @@
+# Food Discovery - Search Statistics
+
+## Spatial & Query Parameters
+- **Search Type**: Radius Spatial Query
+- **Center Latitude**: `9.9406`
+- **Center Longitude**: `76.2653`
+- **Target Radius**: `5.0 KM`
+- **Bounding Box Area**: ~78.54 sq KM
+- **Target Domains**: 8 Specialized Food & Dining Categories
+
+---
+
+## Radius Spatial Distribution
+
+| Distance Band | Count of Businesses | Percentage | Key Locality Coverage |
+| :--- | :---: | :---: | :--- |
+| **0.0 - 1.5 KM** | 43 | 6.5% | Chullickal, Mattancherry |
+| **1.5 - 3.0 KM** | 61 | 9.2% | Fort Kochi, Kochi South |
+| **3.0 - 5.0 KM** | 562 | 84.4% | Willingdon Island, Ernakulam West |
+
+---
+
+## Data Provider Metrics
+- **Primary Spatial Provider**: OpenStreetMap (Overpass API - mirror: z.overpass-api.de)
+- **Reverse Geocoding Provider**: Nominatim Geocoding API
+- **Response Latency**: ~2.8 seconds
+- **Raw Spatial Features Extracted**: 678
+- **Deduplicated & Retained**: 666 Entities

@@ -8727,3 +8727,4 @@ VALUES (@p0, @p1, @p2, @p3, @p4, @p5);
 2026-07-09 18:45:16.454 +05:30 [INF] Executed endpoint 'LocalLeadAi.Api.Controllers.SearchController.SearchNearby (LocalLeadAi.Api)'
 2026-07-09 18:45:16.454 +05:30 [INF] Request finished HTTP/1.1 GET http://localhost:5000/api/search/nearby?category=Keto+Meals&latitude=10.01657&longitude=76.34275&radius=20 - 200 null application/json; charset=utf-8 24.5062ms
 2026-07-09 18:49:42.981 +05:30 [INF] 2 servers were removed due to timeout
+2026-07-09 21:16:05.324 +05:30 [INF] Execution DelayedJobScheduler recovered from the Faulted state after 00:00:16.3699565 and is in the Running state now

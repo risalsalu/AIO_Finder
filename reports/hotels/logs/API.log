@@ -1,0 +1,28 @@
+# Hotel Discovery - Search Statistics
+
+## Spatial & Query Parameters
+- **Search Type**: Radius Spatial Query
+- **Center Latitude**: `9.9406`
+- **Center Longitude**: `76.2653`
+- **Target Radius**: `5.0 KM`
+- **Bounding Box Area**: ~78.54 sq KM
+- **Target Domains**: 6 Specialized Hotels & Lodging Categories
+
+---
+
+## Radius Spatial Distribution
+
+| Distance Band | Count of Businesses | Percentage | Key Locality Coverage |
+| :--- | :---: | :---: | :--- |
+| **0.0 - 1.5 KM** | 19 | 4.4% | Chullickal, Mattancherry |
+| **1.5 - 3.0 KM** | 22 | 5.1% | Fort Kochi, Kochi South |
+| **3.0 - 5.0 KM** | 392 | 90.5% | Willingdon Island, Ernakulam West |
+
+---
+
+## Data Provider Metrics
+- **Primary Spatial Provider**: OpenStreetMap (Overpass API - mirror: overpass-api.de)
+- **Reverse Geocoding Provider**: Nominatim Geocoding API
+- **Response Latency**: ~1.1 seconds
+- **Raw Spatial Features Extracted**: 445
+- **Deduplicated & Retained**: 433 Entities

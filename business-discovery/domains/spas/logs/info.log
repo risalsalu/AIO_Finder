@@ -1,0 +1,21 @@
+[2026-07-21T11:29:41.615Z] [INFO] Initializing discovery pipeline for: Spas & Massage Centers
+[2026-07-21T11:29:41.617Z] [INFO] Querying OpenStreetMap Overpass API...
+[2026-07-21T11:29:59.355Z] [INFO] Successfully fetched 9 elements from https://lz4.overpass-api.de/api/interpreter
+[2026-07-21T11:29:59.355Z] [INFO] Retrieved 9 raw spatial elements.
+[2026-07-21T11:29:59.356Z] [INFO] Extracted 9 raw matches within radius.
+[2026-07-21T11:29:59.357Z] [INFO] Deduplication finished. Merged 0 duplicates.
+[2026-07-21T11:29:59.366Z] [INFO] Successfully populated cleaned datasets to data/.
+[2026-07-21T11:29:59.369Z] [INFO] Successfully generated multi-format file exports to exports/.
+[2026-07-21T11:29:59.382Z] [INFO] Successfully generated domain reports to reports/.
+[2026-07-21T11:29:59.383Z] [INFO] Discovery and processing pipeline complete!
+[2026-07-21T11:30:25.551Z] [INFO] Initializing discovery pipeline for: Spas & Massage Centers
+[2026-07-21T11:30:25.552Z] [INFO] Querying OpenStreetMap Overpass API...
+[2026-07-21T11:31:05.423Z] [INFO] All mirrors failed in attempt 1. Waiting 4 seconds before next attempt...
+[2026-07-21T11:31:13.323Z] [INFO] Successfully fetched 9 elements from https://overpass-api.de/api/interpreter
+[2026-07-21T11:31:13.324Z] [INFO] Retrieved 9 raw spatial elements.
+[2026-07-21T11:31:13.324Z] [INFO] Extracted 9 raw matches within radius.
+[2026-07-21T11:31:13.325Z] [INFO] Deduplication finished. Merged 0 duplicates.
+[2026-07-21T11:31:13.331Z] [INFO] Successfully populated cleaned datasets to data/.
+[2026-07-21T11:31:13.333Z] [INFO] Successfully generated multi-format file exports to exports/.
+[2026-07-21T11:31:13.346Z] [INFO] Successfully generated domain reports to reports/.
+[2026-07-21T11:31:13.346Z] [INFO] Discovery and processing pipeline complete!

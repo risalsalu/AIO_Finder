@@ -1,0 +1,4 @@
+[2026-07-21T11:29:56.626Z] [ERROR] Mirror https://overpass-api.de/api/interpreter failed or timed out: This operation was aborted
+[2026-07-21T11:30:44.213Z] [ERROR] Mirror https://lz4.overpass-api.de/api/interpreter returned status 504
+[2026-07-21T11:30:56.215Z] [ERROR] Mirror https://z.overpass-api.de/api/interpreter returned status 504
+[2026-07-21T11:31:03.921Z] [ERROR] Mirror https://overpass.kumi.systems/api/interpreter returned status 404

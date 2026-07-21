@@ -1,0 +1,10 @@
+[2026-07-21T11:25:10.631Z] [INFO] Initializing discovery pipeline for: Gyms & Fitness
+[2026-07-21T11:25:10.633Z] [INFO] Querying OpenStreetMap Overpass API...
+[2026-07-21T11:25:22.032Z] [INFO] Successfully fetched 26 elements from https://lz4.overpass-api.de/api/interpreter
+[2026-07-21T11:25:22.033Z] [INFO] Retrieved 26 raw spatial elements.
+[2026-07-21T11:25:22.034Z] [INFO] Extracted 26 raw matches within radius.
+[2026-07-21T11:25:22.035Z] [INFO] Deduplication finished. Merged 0 duplicates.
+[2026-07-21T11:25:22.051Z] [INFO] Successfully populated cleaned datasets to data/.
+[2026-07-21T11:25:22.054Z] [INFO] Successfully generated multi-format file exports to exports/.
+[2026-07-21T11:25:22.057Z] [INFO] Successfully generated domain reports to reports/.
+[2026-07-21T11:25:22.058Z] [INFO] Discovery and processing pipeline complete!
