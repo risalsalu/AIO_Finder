@@ -29,5 +29,5 @@ jobs:
       - run: npm --prefix frontend run lint
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend test
-      - run: npm --prefix business-discovery ci
+      - run: npm --prefix business-discovery install
       - run: npm --prefix business-discovery test
