@@ -35,6 +35,7 @@ public class JwtProvider : IJwtProvider
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim("credentialVersion", GetCredentialStamp(user)),
             new Claim("firstName", user.FirstName),
             new Claim("lastName", user.LastName)
         };
@@ -64,8 +65,10 @@ public class JwtProvider : IJwtProvider
 
         var tokenValidationParameters = new TokenValidationParameters
         {
-            ValidateAudience = false,
-            ValidateIssuer = false,
+            ValidateAudience = true,
+            ValidateIssuer = true,
+            ValidIssuer = _configuration["Jwt:Issuer"] ?? "LocalLeadAi",
+            ValidAudience = _configuration["Jwt:Audience"] ?? "LocalLeadAi",
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
             ValidateLifetime = false // Here we explicitly don't validate lifetime because token is expected to be expired
@@ -82,4 +85,7 @@ public class JwtProvider : IJwtProvider
 
         return principal;
     }
+
+    public static string GetCredentialStamp(User user) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(user.PasswordHash)));
 }

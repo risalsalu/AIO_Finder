@@ -46,7 +46,7 @@ const ForgotPassword: React.FC = () => {
           </div>
           <h2 className="text-3xl font-extrabold tracking-tight">Reset Password</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            We will email you a link to reset your password
+            Request a single-use password reset token
           </p>
         </div>
 
@@ -65,7 +65,7 @@ const ForgotPassword: React.FC = () => {
               <CheckCircle className="h-10 w-10 shrink-0" />
               <span className="font-semibold text-lg">Reset Link Triggered!</span>
               <p className="text-xs text-muted-foreground">
-                We've simulated a password reset request. In development, you can see the reset token in the Web API console log. Use the token to reset your password.
+                If the account exists and reset delivery is configured, recovery instructions will be available. For local development, check the private .local-mail folder in the API directory.
               </p>
             </div>
             <Link

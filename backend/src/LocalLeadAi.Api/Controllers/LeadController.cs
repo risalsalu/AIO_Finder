@@ -44,13 +44,13 @@ public class LeadController : ControllerBase
         }
 
         // Check if lead already exists
-        var existing = await _unitOfWork.Leads.GetAsync(l => l.BusinessId == request.BusinessId);
+        var currentUserId = GetCurrentUserId();
+        if (!currentUserId.HasValue) return Unauthorized();
+        var existing = await _unitOfWork.Leads.GetAsync(l => l.BusinessId == request.BusinessId && l.AssignedUserId == currentUserId);
         if (existing.Count > 0)
         {
             return BadRequest("A lead for this business already exists in the CRM.");
         }
-
-        var currentUserId = GetCurrentUserId();
 
         var lead = new Lead
         {
@@ -87,17 +87,23 @@ public class LeadController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
+        if (page < 1 || pageSize < 1 || pageSize > 1000) return BadRequest("Invalid pagination.");
+        if (!User.IsInRole("Admin"))
+        {
+            if (!GetCurrentUserId().HasValue) return Unauthorized();
+            assignedUserId = GetCurrentUserId();
+        }
         var skip = (page - 1) * pageSize;
         var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(status, assignedUserId, tag, skip, pageSize);
         var totalCount = await _unitOfWork.Leads.GetLeadsCountAsync(status, assignedUserId, tag);
 
-        Response.Headers.Add("X-Pagination", JsonSerializer.Serialize(new
+        Response.Headers["X-Pagination"] = JsonSerializer.Serialize(new
         {
             totalCount,
             page,
             pageSize,
             totalPages = (int)System.Math.Ceiling((double)totalCount / pageSize)
-        }));
+        });
 
         return Ok(leads);
     }
@@ -106,9 +112,11 @@ public class LeadController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetDashboardSummary()
     {
-        var statusCounts = await _unitOfWork.Leads.GetLeadCountByStatusAsync();
-        var totalBusinesses = await _unitOfWork.Businesses.ListAllAsync();
-        var allLeads = await _unitOfWork.Leads.ListAllAsync();
+        if (!GetCurrentUserId().HasValue) return Unauthorized();
+        var isAdmin = User.IsInRole("Admin");
+        var userId = GetCurrentUserId();
+        var allLeads = await _unitOfWork.Leads.GetAsync(l => isAdmin || l.AssignedUserId == userId);
+        var statusCounts = Enum.GetValues<LeadStatus>().ToDictionary(status => status, status => allLeads.Count(l => l.Status == status));
 
         // Compute dashboard metrics
         int totalLeadsCount = allLeads.Count;
@@ -123,7 +131,7 @@ public class LeadController : ControllerBase
 
         return Ok(new
         {
-            totalBusinesses = totalBusinesses.Count,
+            totalBusinesses = allLeads.Select(l => l.BusinessId).Distinct().Count(),
             totalLeads = totalLeadsCount,
             newLeads,
             contacted,
@@ -141,7 +149,7 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> GetLeadById(Guid id)
     {
         var lead = await _unitOfWork.Leads.GetWithDetailsAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
@@ -154,7 +162,7 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateLeadStatusRequest request)
     {
         var lead = await _unitOfWork.Leads.GetByIdAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
@@ -183,7 +191,7 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> UpdateNotes(Guid id, [FromBody] UpdateLeadNotesRequest request)
     {
         var lead = await _unitOfWork.Leads.GetByIdAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
@@ -210,7 +218,7 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> UpdateTags(Guid id, [FromBody] UpdateLeadTagsRequest request)
     {
         var lead = await _unitOfWork.Leads.GetByIdAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
@@ -227,12 +235,18 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> SetReminder(Guid id, [FromBody] SetReminderRequest request)
     {
         var lead = await _unitOfWork.Leads.GetByIdAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
 
-        lead.ReminderDate = request.ReminderDate;
+        // PostgreSQL timestamptz requires UTC; JSON with an explicit offset can
+        // deserialize as Local even when this host's timezone itself is UTC.
+        lead.ReminderDate = request.ReminderDate is { } reminder
+            ? reminder.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(reminder, DateTimeKind.Utc)
+                : reminder.ToUniversalTime()
+            : null;
         lead.UpdatedAt = DateTime.UtcNow;
 
         var details = request.ReminderDate.HasValue 
@@ -253,16 +267,19 @@ public class LeadController : ControllerBase
         return Ok(new { message = "Reminder date updated." });
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id}/assign")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> AssignUser(Guid id, [FromBody] AssignUserRequest request)
     {
         var lead = await _unitOfWork.Leads.GetByIdAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
 
+        if (request.AssignedUserId.HasValue && await _unitOfWork.Users.GetByIdAsync(request.AssignedUserId.Value) == null)
+            return BadRequest("Assigned user not found.");
         lead.AssignedUserId = request.AssignedUserId;
         lead.UpdatedAt = DateTime.UtcNow;
 
@@ -292,10 +309,13 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> TriggerAnalysis(Guid id)
     {
         var lead = await _unitOfWork.Leads.GetWithDetailsAsync(id);
-        if (lead == null)
+        if (lead == null || !CanAccessLead(lead))
         {
             return NotFound("Lead not found.");
         }
+
+        if (lead.Business.IsDemo)
+            return BadRequest(new { message = "This is a demo fixture. Live audits require a real business website." });
 
         // Trigger analysis
         _backgroundJobs.Enqueue<IWebsiteAnalysisService>(x => x.AnalyzeWebsiteAsync(lead.BusinessId));
@@ -317,7 +337,8 @@ public class LeadController : ControllerBase
     [HttpGet("export")]
     public async Task<IActionResult> ExportLeads([FromQuery] string format = "csv")
     {
-        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, null, null, 0, 1000);
+        if (!GetCurrentUserId().HasValue) return Unauthorized();
+        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, User.IsInRole("Admin") ? null : GetCurrentUserId(), null, 0, 1000);
 
         if (format.ToLower() == "json")
         {
@@ -466,6 +487,9 @@ public class LeadController : ControllerBase
         var csvBytes = Encoding.UTF8.GetBytes(csv.ToString());
         return File(csvBytes, "text/csv", $"localleadai_leads_{DateTime.UtcNow:yyyyMMdd}.csv");
     }
+
+    private bool CanAccessLead(Lead lead) => User.IsInRole("Admin") ||
+        (GetCurrentUserId().HasValue && lead.AssignedUserId == GetCurrentUserId());
 
     private Guid? GetCurrentUserId()
     {

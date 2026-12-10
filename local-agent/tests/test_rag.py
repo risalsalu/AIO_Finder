@@ -1,0 +1,91 @@
+from uuid import uuid4
+
+import pytest
+from unittest.mock import MagicMock
+from fastapi.testclient import TestClient
+
+from agent.app import create_app
+from agent.rag import Document, Generated, RagLimit, RagRequest, RagService, RagUnavailable, retrieve
+
+
+def service(monkeypatch, tmp_path, generate=None):
+    monkeypatch.setenv("RAG_ENABLED", "true")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-a-real-credential")
+    monkeypatch.setenv("RAG_USAGE_PATH", str(tmp_path / "usage.sqlite3"))
+    return RagService(generate)
+
+
+def test_bm25_selects_matching_evidence_without_unrelated_sources():
+    chosen = Document(id=uuid4(), title="Cafe", text="Website HTTPS audit opportunity score 80")
+    other = Document(id=uuid4(), title="Florist", text="Flower delivery and bouquet stock")
+    assert retrieve("HTTPS website", [other, chosen]) == [chosen]
+    assert retrieve("unicorn spaceship", [chosen]) == []
+
+
+def test_grounded_answer_citations_and_no_audit_mutation(monkeypatch, tmp_path):
+    document = Document(id=uuid4(), title="Cafe", text="Saved website score 80; PageSpeed not measured")
+    rag = service(monkeypatch, tmp_path, lambda question, documents: Generated(
+        answer=f"The saved score is 80 [{documents[0].id}].", citations=[documents[0].id], recommendations=["Review the saved audit."]))
+    result = rag.answer(RagRequest(question="Summarize the saved score", documents=[document]))
+    assert result.sources[0].id == document.id
+    assert document.text.endswith("not measured")
+    assert result.mode == "local-bm25-gemini"
+
+
+def test_unknown_or_missing_inline_citations_rejected(monkeypatch, tmp_path):
+    doc = Document(id=uuid4(), title="Cafe", text="Website score 80")
+    rag = service(monkeypatch, tmp_path, lambda *args: Generated(answer="Uncited assertion", citations=[uuid4()]))
+    with pytest.raises(RagUnavailable):
+        rag.answer(RagRequest(question="Website score?", documents=[doc]))
+
+
+def test_no_match_never_calls_google(monkeypatch, tmp_path):
+    def unexpected(*args):
+        pytest.fail("Unmatched question was sent to Google")
+    rag = service(monkeypatch, tmp_path, unexpected)
+    result = rag.answer(RagRequest(question="Spaceship engines", documents=[Document(id=uuid4(), title="Cafe", text="Website audit")]))
+    assert result.sources == [] and result.model is None
+
+
+def test_persistent_daily_budget_survives_service_restart(monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_DAILY_REQUEST_LIMIT", "1")
+    doc = Document(id=uuid4(), title="Cafe", text="Website score 80")
+    generate = lambda question, docs: Generated(answer=f"Saved score [{docs[0].id}]", citations=[docs[0].id])
+    service(monkeypatch, tmp_path, generate).answer(RagRequest(question="Website score", documents=[doc]))
+    with pytest.raises(RagLimit):
+        service(monkeypatch, tmp_path, generate).answer(RagRequest(question="Website score", documents=[doc]))
+
+
+def test_provider_errors_are_sanitized_and_slots_released(monkeypatch, tmp_path):
+    def fail(*args):
+        raise RuntimeError("secret key must never be returned")
+    rag = service(monkeypatch, tmp_path, fail)
+    with pytest.raises(RagUnavailable) as result:
+        rag.answer(RagRequest(question="Website score", documents=[Document(id=uuid4(), title="Cafe", text="Website score 80")]))
+    assert "secret" not in str(result.value)
+    assert rag.slot.acquire(blocking=False)
+
+
+def test_rag_endpoints_require_service_auth_and_report_configuration(monkeypatch, tmp_path):
+    service(monkeypatch, tmp_path)
+    key = "s" * 40
+    client = TestClient(create_app(key), base_url="http://127.0.0.1")
+    assert client.get("/v1/rag/status").status_code == 401
+    response = client.get("/v1/rag/status", headers={"Authorization": "Bearer " + key})
+    assert response.json()["configured"]
+    assert "test-key" not in response.text
+    assert client.post("/v1/rag/answer", json={"question": "Hello", "documents": []}).status_code == 401
+
+
+def test_official_sdk_receives_json_schema_not_legacy_openapi_schema(monkeypatch, tmp_path):
+    from google import genai
+    doc = Document(id=uuid4(), title="Synthetic", text="Saved website score 80")
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.models.generate_content.return_value.text = Generated(answer=f"Saved score [{doc.id}]", citations=[doc.id]).model_dump_json(by_alias=True)
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: client)
+    rag = service(monkeypatch, tmp_path)
+    assert rag._gemini("Website score?", [doc]).citations == [doc.id]
+    config = client.models.generate_content.call_args.kwargs["config"]
+    assert config.response_json_schema["type"] == "object"
+    assert config.response_schema is None

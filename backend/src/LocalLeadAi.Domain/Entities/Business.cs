@@ -34,6 +34,9 @@ public class Business : BaseEntity
 
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public double Distance { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool IsDemo => DemoBusinesses.IsUnchangedFixture(this);
     
     public WebsiteAnalysis? WebsiteAnalysis { get; set; }
     public LeadScore? LeadScore { get; set; }

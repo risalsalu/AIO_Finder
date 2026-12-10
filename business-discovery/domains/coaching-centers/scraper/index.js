@@ -49,23 +49,14 @@ async function runSearch(lat, lng, radiusKm) {
         const website = tags.website || tags['contact:website'] || tags.url || tags['contact:url'] || 'Not Available';
         const openingHours = tags.opening_hours || 'Not Available';
 
-        let area = tags['addr:suburb'] || tags['addr:district'] || tags['addr:neighbourhood'] || tags['addr:place'];
-        if (!area) {
-            if (elLat < 9.945 && elLng < 76.265) area = 'Chullickal';
-            else if (elLat >= 9.945 && elLat < 9.97 && elLng < 76.255) area = 'Fort Kochi';
-            else if (elLat < 9.955 && elLng >= 76.255 && elLng < 76.275) area = 'Mattancherry';
-            else if (elLat >= 9.955 && elLng >= 76.265 && elLng < 76.285) area = 'Willingdon Island';
-            else if (elLng >= 76.275) area = 'Ernakulam West';
-            else area = 'Kochi South';
-        }
-
-        const city = tags['addr:city'] || 'Kochi';
-        const district = tags['addr:state_district'] || 'Ernakulam';
-        const state = tags['addr:state'] || 'Kerala';
-        const postalCode = tags['addr:postcode'] || (area === 'Fort Kochi' ? '682001' : area === 'Mattancherry' ? '682002' : area === 'Chullickal' ? '682005' : area === 'Willingdon Island' ? '682003' : '682016');
-
-        const street = tags['addr:street'] ? `${tags['addr:housenumber'] || ''} ${tags['addr:street']}`.trim() : null;
-        const fullAddress = street ? `${street}, ${area}, ${city}, ${district}, ${state} ${postalCode}, India` : `${name}, ${area}, ${city}, ${district}, ${state} ${postalCode}, India`;
+        // Preserve missing provider data; never infer a city, postcode, or rating.
+        const area = tags['addr:suburb'] || tags['addr:district'] || tags['addr:neighbourhood'] || tags['addr:place'] || null;
+        const city = tags['addr:city'] || null;
+        const district = tags['addr:state_district'] || null;
+        const state = tags['addr:state'] || null;
+        const postalCode = tags['addr:postcode'] || null;
+        const street = tags['addr:street'] ? [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ') : null;
+        const fullAddress = [street, area, city, district, state, postalCode, tags['addr:country']].filter(Boolean).join(', ') || 'Not available from provider';
 
         rawList.push({
             providerId: osmId,
@@ -84,11 +75,11 @@ async function runSearch(lat, lng, radiusKm) {
             distanceKm: Number(dist.toFixed(2)),
             phoneRaw,
             website,
-            rating: Number((4.0 + (Math.abs(el.id) % 10) * 0.1).toFixed(1)),
-            reviewCount: (Math.abs(el.id) % 150) + 12,
+            rating: null,
+            reviewCount: null,
             openingHours,
             mapsUrl: `https://www.google.com/maps/place/?q=${elLat},${elLng}`,
-            businessStatus: 'OPERATIONAL'
+            businessStatus: tags['business:status'] || 'Unknown'
         });
     }
 
@@ -138,6 +129,7 @@ async function runSearch(lat, lng, radiusKm) {
 
     // 4. Save to data/
     const dataDir = path.join(domainPath, 'data');
+    fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Coaching & Training Centers'), 'utf8');
@@ -145,6 +137,7 @@ async function runSearch(lat, lng, radiusKm) {
 
     // 5. Generate exports/
     const exportsDir = path.join(domainPath, 'exports');
+    fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Coaching & Training Centers.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Coaching & Training Centers.csv'), generateCsv(validatedList), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Coaching & Training Centers.xlsx'), generateExcelXml(validatedList, 'Coaching & Training Centers'), 'utf8');

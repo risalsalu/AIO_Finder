@@ -4,6 +4,7 @@
     <Project Path="src/LocalLeadAi.Application/LocalLeadAi.Application.csproj" />
     <Project Path="src/LocalLeadAi.Domain/LocalLeadAi.Domain.csproj" />
     <Project Path="src/LocalLeadAi.Infrastructure/LocalLeadAi.Infrastructure.csproj" />
+    <Project Path="src/LocalLeadAi.Migrations.Postgres/LocalLeadAi.Migrations.Postgres.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LocalLeadAi.IntegrationTests/LocalLeadAi.IntegrationTests.csproj" />

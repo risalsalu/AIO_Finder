@@ -10,6 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.8" />
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
@@ -21,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\LocalLeadAi.Api\LocalLeadAi.Api.csproj" />
     <ProjectReference Include="..\..\src\LocalLeadAi.Application\LocalLeadAi.Application.csproj" />
     <ProjectReference Include="..\..\src\LocalLeadAi.Domain\LocalLeadAi.Domain.csproj" />
   </ItemGroup>

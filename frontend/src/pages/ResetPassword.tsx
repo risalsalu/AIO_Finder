@@ -55,7 +55,7 @@ const ResetPassword: React.FC = () => {
           </div>
           <h2 className="text-3xl font-extrabold tracking-tight">Set New Password</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Input the reset token from the console log
+            Enter your single-use password reset token
           </p>
         </div>
 
@@ -105,7 +105,7 @@ const ResetPassword: React.FC = () => {
                   type="text"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  placeholder="RESET-TOKEN-123-ABC"
+                  placeholder="Enter your reset token"
                   className="w-full pl-9 pr-3 py-2.5 bg-secondary/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground transition-all duration-200"
                   required
                 />

@@ -41,6 +41,7 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Token).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.IsRevoked).IsConcurrencyToken();
             entity.HasOne(e => e.User)
                   .WithMany(u => u.RefreshTokens)
                   .HasForeignKey(e => e.UserId)

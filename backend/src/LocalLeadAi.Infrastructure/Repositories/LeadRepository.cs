@@ -42,6 +42,8 @@ public class LeadRepository : Repository<Lead>, ILeadRepository
         var query = _context.Leads
             .Include(l => l.Business)
                 .ThenInclude(b => b.LeadScore)
+            .Include(l => l.Business)
+                .ThenInclude(b => b.WebsiteAnalysis)
             .Include(l => l.AssignedUser)
             .AsQueryable();
 

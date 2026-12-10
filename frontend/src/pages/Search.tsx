@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/axios';
+import { escapeHtml, safeHttpUrl } from '../lib/html';
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
@@ -93,13 +94,21 @@ const MarkerCluster: React.FC<{
     if (!map || !businesses || businesses.length === 0) return;
 
     // Create the cluster group
-    const markerClusterGroup = (L as any).markerClusterGroup({
+    const markerClusterGroup = L.markerClusterGroup({
       showCoverageOnHover: false,
       zoomToBoundsOnClick: true,
       maxClusterRadius: 40
     });
 
-    businesses.forEach((biz) => {
+    businesses.forEach((business) => {
+      const biz = {
+        ...business,
+        name: escapeHtml(business.name), address: escapeHtml(business.address),
+        phone: escapeHtml(business.phone),
+        website: escapeHtml(safeHttpUrl(business.website)),
+        primaryPhotoUrl: escapeHtml(safeHttpUrl(business.primaryPhotoUrl)),
+        googleMapsUrl: escapeHtml(safeHttpUrl(business.googleMapsUrl)),
+      };
       const isImported = importedPlaceIds.has(biz.googlePlaceId);
 
       // Create a popup DOM container
@@ -126,7 +135,7 @@ const MarkerCluster: React.FC<{
         ratingHtml = `<div class="flex items-center gap-1" style="display:flex; align-items:center; gap:4px; color:#f59e0b; font-weight:bold;">★ <span>${biz.rating} (${biz.reviewCount})</span></div>`;
       }
 
-      let actionButtonHtml = '';
+      let actionButtonHtml: string;
       if (isImported) {
         actionButtonHtml = `<div class="w-full text-center py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-lg font-bold text-[10px]" style="width:100%; text-align:center; padding:6px 0; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.2); color:#10b981; border-radius:6px; font-weight:bold; font-size:10px;">✓ In CRM</div>`;
       } else {
@@ -218,7 +227,7 @@ const Search: React.FC = () => {
 
   // Fallback Autocomplete suggestion inputs
   const [locationQuery, setLocationQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [suggestions, setSuggestions] = useState<Array<{ displayName: string; latitude: number; longitude: number }>>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Client-side filtering controls
@@ -332,11 +341,9 @@ const Search: React.FC = () => {
   // Watch position automatically for real-time tracking
   useEffect(() => {
     if (!navigator.geolocation) {
-      fetchIpLocationFallback(true);
-      return;
+      const fallback = setTimeout(() => { void fetchIpLocationFallback(true); }, 0);
+      return () => clearTimeout(fallback);
     }
-
-    setGpsStatus('detecting');
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
         const currentLat = position.coords.latitude;
@@ -366,8 +373,8 @@ const Search: React.FC = () => {
   // Autocomplete suggestion fetch effect
   useEffect(() => {
     if (!locationQuery || locationQuery.length < 3) {
-      setSuggestions([]);
-      return;
+      const clear = setTimeout(() => setSuggestions([]), 0);
+      return () => clearTimeout(clear);
     }
 
     const delayDebounceFn = setTimeout(async () => {
@@ -666,7 +673,7 @@ const Search: React.FC = () => {
         </head>
         <body>
           <h1>Local Business Discovery Report</h1>
-          <p>Generated: ${new Date().toLocaleString()} | Search parameters: Category <strong>"${activeSearchCategory}"</strong>, Center [${lat?.toFixed(6) ?? ''}, ${lng?.toFixed(6) ?? ''}], Radius <strong>${radius} km</strong> | Results Count: ${filteredBusinesses.length}</p>
+          <p>Generated: ${new Date().toLocaleString()} | Search parameters: Category <strong>"${escapeHtml(activeSearchCategory)}"</strong>, Center [${lat?.toFixed(6) ?? ''}, ${lng?.toFixed(6) ?? ''}], Radius <strong>${radius} km</strong> | Results Count: ${filteredBusinesses.length}</p>
           <table>
             <thead>
               <tr>
@@ -684,17 +691,17 @@ const Search: React.FC = () => {
             <tbody>
               ${filteredBusinesses.map(b => `
                 <tr>
-                  <td><strong>${b.name}</strong></td>
-                  <td>${b.category}</td>
+                  <td><strong>${escapeHtml(b.name)}</strong></td>
+                  <td>${escapeHtml(b.category)}</td>
                   <td>${b.distance} km</td>
-                  <td>${b.phone || '-'}</td>
-                  <td>${b.website || '-'}</td>
+                  <td>${escapeHtml(b.phone || '-')}</td>
+                  <td>${escapeHtml(b.website || '-')}</td>
                   <td>${b.rating > 0 ? b.rating : '-'}</td>
                   <td>${b.reviewCount || '-'}</td>
-                  <td>${b.address || '-'}</td>
+                  <td>${escapeHtml(b.address || '-')}</td>
                   <td>
                     <span class="badge ${b.businessStatus?.toLowerCase() === 'operational' ? 'operational' : 'closed'}">
-                      ${b.businessStatus || 'operational'}
+                      ${escapeHtml(b.businessStatus || 'Unknown')}
                     </span>
                   </td>
                 </tr>

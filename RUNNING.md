@@ -1,5 +1,42 @@
 # Local Lead AI: Run & Login Instructions
 
+## Security and verification updates
+
+- Public registrations always receive the User role. Users can access only their assigned leads; admins can access all leads and reassign them.
+- The accounts listed below and sample businesses are seeded only in Development. Sample records are demo fixtures, not verified directory data.
+- Production requires `Jwt__Secret` containing at least 32 bytes. The bundled signing key is development-only. Existing sessions must log in again after this update.
+- Password recovery uses random, hashed, single-use tokens expiring after 15 minutes. In Development, delivery writes a JSON message under `backend/src/LocalLeadAi.Api/.local-mail/`. This private, gitignored mailbox is never served through the API or exposed in admin logs. Copy the token into the reset form. Production recovery issues no tokens until an `IPasswordResetDelivery` implementation is configured.
+- Password recovery revokes refresh tokens and invalidates earlier access tokens. Concurrent reset attempts are protected by optimistic concurrency.
+- Current discovery scrapers preserve missing addresses, ratings, and review counts. Standard Overpass categories use provider tags, Google provider errors trigger fallback, and total search-provider failures return HTTP 503 without writing an empty cache entry. Previously generated datasets and reports may contain invented values and must be regenerated before use. They have not been rewritten or independently verified.
+- The API's PDF export uses installed Windows fonts. Other operating systems require a PDFsharp font resolver.
+
+### Checks
+
+```powershell
+dotnet restore backend/LocalLeadAi.slnx --configfile backend/NuGet.Config
+dotnet build backend/LocalLeadAi.slnx --no-restore
+dotnet test backend/tests/LocalLeadAi.UnitTests/LocalLeadAi.UnitTests.csproj --no-restore
+# Optional live-provider checks (requires public API access):
+dotnet test backend/tests/LocalLeadAi.IntegrationTests/LocalLeadAi.IntegrationTests.csproj --no-restore
+# Requires PowerShell 7 and a running SQL Server LocalDB instance:
+./backend/scripts/SmokeTest.ps1
+npm --prefix frontend install
+npm --prefix frontend run lint
+npm --prefix frontend run build
+npm --prefix frontend test
+npm --prefix business-discovery test
+```
+
+The smoke test starts the built API on localhost:5088, creates and removes its own temporary database, and verifies authentication, cached discovery, CRM operations, Hangfire auditing, exports, isolation, and recovery. Provider data is a controlled fixture; the smoke test does not establish Google Places or Overpass availability. Logs go to the gitignored `.smoke/` directory. Frontend helper tests require Node.js 22.18+ (verified on Node.js 24).
+
+### Local Python agent direction
+
+The local FastAPI agent is implemented. Run `./Start-Local.ps1` from the repository root to start it and the .NET backend with a shared generated service credential. The agent runs website audits; .NET retains authentication, ownership checks, Hangfire, and persistence. The Admin page shows the agent connection status. See [local-agent/README.md](local-agent/README.md) for setup, configuration, the contract, and the real two-service smoke test. Ordinary backend startup keeps the built-in analyzer unless `LocalAgent__Enabled=true` and a service key are configured.
+
+Remaining issues from the analysis: the proximity-only deduplication rule can merge nearby shops, and legacy Node XML workbook exports use an `.xlsx` extension.
+
+Verification on 2026-12-09: backend build, frontend build/lint, 18 backend regression tests, 37 scraper tests, two frontend HTML-safety tests, and the isolated HTTP smoke flow passed. Live reverse geocoding passed. Live Overpass checks failed with non-JSON responses, gateway errors, and timeouts; live business discovery remains dependent on provider availability. Google Places was exercised with a stubbed provider, not a live billed request. The browser UI was not manually exercised.
+
 This guide provides step-by-step instructions to get the **Local Lead AI** application up and running locally, and details the pre-configured credentials you can use to log in.
 
 ---

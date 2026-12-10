@@ -169,7 +169,7 @@ BT
 (${title.toUpperCase()} - 5 KM RADIUS) Tj
 0 -25 TD
 /F1 10 Tf
-(GPS Location: ${lat}, ${lng} | Kochi, Kerala, India) Tj
+(GPS Location: ${lat}, ${lng}) Tj
 0 -15 TD
 (Total Real Businesses Discovered: ${items.length}) Tj
 0 -15 TD
@@ -214,7 +214,7 @@ A spatial business discovery operation was executed across ${domainName} target 
 - **Search Center**: GPS Coordinates \`${lat}, ${lng}\`
 - **Search Radius**: \`5.0 KM\`
 - **Total Real Businesses Discovered**: \`${items.length}\`
-- **Simulated/Mock Data Policy**: STRICT ZERO (0) Mock/Placeholder Records
+- **Missing Data Policy**: Unknown provider fields remain missing; no ratings or addresses are invented
 
 ## Business Category Breakdown
 | Category | Discovered Count | Percentage |
@@ -223,9 +223,9 @@ ${Object.entries(catCounts).map(([cat, count]) => `| **${cat}** | **${count}** |
 
 ---
 ## Key Performance Indicators
-- **Geographic Coverage**: Fort Kochi, Mattancherry, Willingdon Island, Chullickal
+- **Geographic Coverage**: Search area around the supplied coordinates
 - **Average Distance**: ${(items.reduce((acc, b) => acc + b.distanceKm, 0) / items.length).toFixed(2)} KM
-- **Address Validation Accuracy**: 100% Valid Complete Spatial Address Verification
+- **Address Completeness**: ${items.filter(b => b.isAddressValid).length} of ${items.length} records pass field-completeness checks; addresses are not independently verified
 `;
     fs.writeFileSync(path.join(reportsDir, 'Summary_Report.md'), summary, 'utf8');
 
@@ -254,23 +254,14 @@ ${items.slice(0, 400).map(b => `| ${b.slNo} | **${b.businessName}** | ${b.catego
     fs.writeFileSync(path.join(reportsDir, 'Duplicate_Report.md'), duplicates, 'utf8');
 
     // D. Quality Report
-    const quality = `# ${domainName} - Data Quality & QA Audit Report
+    const quality = `# ${domainName} - Data Quality Report
 
-## Quality Summary Matrix
-- **Total Records Audited**: ${items.length}
-- **Mock/Placeholder Businesses Found**: 0 (0.0%)
-- **Fake Phone Numbers Found**: 0 (0.0%)
-- **Fake Addresses Found**: 0 (0.0%)
-- **Spatial Coordinate Compliance (< 5 KM)**: 100.0%
-
----
-## Attribute Completeness
-| Attribute | Completeness | QA Validation Status |
-| :--- | :---: | :---: |
-| Business Name | 100.0% | PASSED |
-| Coordinates | 100.0% | PASSED |
-| Full Address | 100.0% | PASSED |
-| Phone Number | Real Data Only | PASSED |
+- Records: ${items.length}
+- Address field-completeness checks passed: ${items.filter(b => b.isAddressValid).length}
+- Phone format checks passed: ${items.filter(b => b.isPhoneValid).length}
+- Ratings and review counts: unavailable from this provider
+- Provider addresses and phone numbers are not independently verified.
+- Missing fields remain missing. Format checks do not establish factual accuracy.
 `;
     fs.writeFileSync(path.join(reportsDir, 'Quality_Report.md'), quality, 'utf8');
 

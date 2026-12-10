@@ -1,0 +1,114 @@
+name: aio-finder
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=60, -c, work_mem=2MB, -c, maintenance_work_mem=32MB]
+    environment:
+      POSTGRES_USER: aio_admin
+      POSTGRES_DB: aio_finder
+      POSTGRES_PASSWORD: ${SQL_SA_PASSWORD:?Set database admin password}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+    mem_limit: 384m
+    memswap_limit: 768m
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./init-postgres.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U aio_admin -d aio_finder']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+  api:
+    image: aio-finder-api:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DbProvider: PostgreSQL
+      ConnectionStrings__DefaultConnection: Host=db;Database=aio_finder;Username=aio_app;Password=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD};Maximum Pool Size=20
+      Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET}
+      Redis__ConnectionString: ''
+      LocalAgent__Enabled: 'true'
+      LocalAgent__BaseUrl: http://127.0.0.1:8001/
+      LocalAgent__ApiKey: ${LOCAL_AGENT_API_KEY:?Set LOCAL_AGENT_API_KEY}
+      Hangfire__WorkerCount: '1'
+      Database__AutoMigrate: 'false'
+      Google__ApiKey: ${GOOGLE_PLACES_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 384m
+    memswap_limit: 768m
+    volumes:
+      - api-logs:/app/logs
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/health/ready']
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    logging: *logging
+  agent:
+    image: aio-finder-agent:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.agent
+    network_mode: service:api
+    depends_on: [api]
+    restart: unless-stopped
+    environment:
+      LOCAL_AGENT_API_KEY: ${LOCAL_AGENT_API_KEY:?Set LOCAL_AGENT_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      RAG_ENABLED: ${RAG_ENABLED:-false}
+      GEMINI_DAILY_REQUEST_LIMIT: ${GEMINI_DAILY_REQUEST_LIMIT:-20}
+      RAG_USAGE_PATH: /data/rag-usage.sqlite3
+    volumes:
+      - rag-usage:/data
+    mem_limit: 128m
+    memswap_limit: 256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+  web:
+    image: aio-finder-web:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    ports:
+      - '${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 64m
+    logging: *logging
+  scraper:
+    image: aio-finder-scraper:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.scraper
+    profiles: [tools]
+    mem_limit: 256m
+    volumes:
+      - ./state/reports:/reports
+    logging: *logging
+volumes:
+  pg-data:
+  api-logs:
+  rag-usage:

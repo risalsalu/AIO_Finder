@@ -1,0 +1,108 @@
+name: aio-finder
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD}
+      SQLCMDPASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      MSSQL_MEMORY_LIMIT_MB: '2048'
+    mem_limit: 2g
+    memswap_limit: 4g
+    volumes:
+      - sql-data:/var/opt/mssql
+      - ./state/backups:/var/opt/mssql/backup
+      - ./init.sql:/init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1" -o /dev/null']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+  api:
+    image: aio-finder-api:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DbProvider: SqlServer
+      ConnectionStrings__DefaultConnection: Server=db;Database=aio_finder;User Id=aio_app;Password=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET}
+      Redis__ConnectionString: ''
+      LocalAgent__Enabled: 'true'
+      LocalAgent__BaseUrl: http://127.0.0.1:8001/
+      LocalAgent__ApiKey: ${LOCAL_AGENT_API_KEY:?Set LOCAL_AGENT_API_KEY}
+      Hangfire__WorkerCount: '1'
+      Database__AutoMigrate: 'false'
+      Google__ApiKey: ${GOOGLE_PLACES_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 384m
+    memswap_limit: 768m
+    volumes:
+      - api-logs:/app/logs
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/health/ready']
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    logging: *logging
+  agent:
+    image: aio-finder-agent:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.agent
+    network_mode: service:api
+    depends_on: [api]
+    restart: unless-stopped
+    environment:
+      LOCAL_AGENT_API_KEY: ${LOCAL_AGENT_API_KEY:?Set LOCAL_AGENT_API_KEY}
+    mem_limit: 128m
+    memswap_limit: 256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+  web:
+    image: aio-finder-web:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    ports:
+      - '${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 64m
+    logging: *logging
+  scraper:
+    image: aio-finder-scraper:${RELEASE:-initial}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.scraper
+    profiles: [tools]
+    mem_limit: 256m
+    volumes:
+      - ./state/reports:/reports
+    logging: *logging
+volumes:
+  sql-data:
+  api-logs:

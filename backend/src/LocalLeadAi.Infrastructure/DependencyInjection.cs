@@ -31,7 +31,7 @@ public static class DependencyInjection
         {
             services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(connectionString,
-                    o => o.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
+                    o => o.MigrationsAssembly("LocalLeadAi.Migrations.Postgres")));
         }
 
         // 2. Repositories & Unit of Work
@@ -45,8 +45,15 @@ public static class DependencyInjection
         services.AddHttpClient<OverpassSearchService>();
         services.AddHttpClient<GooglePlacesSearchService>();
         services.AddScoped<INearbySearchService, NearbySearchDispatcher>();
-        services.AddHttpClient<IWebsiteAnalysisService, WebsiteAnalysisService>();
+        services.AddOptions<LocalAgentOptions>().Bind(configuration.GetSection("LocalAgent"))
+            .Validate(options => options.IsValid(), "LocalAgent requires a loopback HTTP URL, a 32-character service key, and a timeout of 1-60 seconds.")
+            .ValidateOnStart();
+        services.AddHttpClient<WebsiteAnalysisService>();
+        services.AddHttpClient<LocalAgentClient>().ConfigurePrimaryHttpMessageHandler(() =>
+            new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false, MaxResponseHeadersLength = 32 });
+        services.AddScoped<IWebsiteAnalysisService, AgentWebsiteAnalysisService>();
         services.AddScoped<ILeadRefreshService, LeadRefreshService>();
+        if (!string.IsNullOrWhiteSpace(configuration["PasswordReset:Smtp:Host"]) && !string.IsNullOrWhiteSpace(configuration["PasswordReset:Smtp:From"])) { services.AddScoped<IPasswordResetDelivery, SmtpPasswordResetDelivery>(); } else { services.AddScoped<IPasswordResetDelivery, LocalPasswordResetDelivery>(); }
         services.AddHttpClient<ILocationService, LocationService>();
 
         // 5. Redis Connection multiplexer (optional/graceful fallback if offline)
@@ -84,7 +91,8 @@ public static class DependencyInjection
             }
         });
 
-        services.AddHangfireServer();
+        services.AddHangfireServer(options =>
+            options.WorkerCount = Math.Clamp(configuration.GetValue<int?>("Hangfire:WorkerCount") ?? 2, 1, 4));
 
         return services;
     }

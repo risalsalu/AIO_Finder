@@ -1,0 +1,138 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using LocalLeadAi.Domain.Entities;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
+
+namespace LocalLeadAi.Infrastructure.Services;
+
+public sealed record AgentScore(double FinalScore, Dictionary<string, double> ScoringDetails, DateTime CalculatedAt);
+public sealed record AgentAuditResult(Guid BusinessId, WebsiteAnalysis Analysis, AgentScore LeadScore, string Mode);
+public sealed record AgentStatus(bool Enabled, bool Available, string? Mode = null);
+public sealed record AgentRagDocument(Guid Id, string Title, string Text);
+public sealed record AgentRagSource(Guid Id, string Title, string Excerpt);
+public sealed record AgentRagAnswer(string Answer, string[] Recommendations, string? OutreachDraft, AgentRagSource[] Sources, string? Model, string Mode = "local-bm25-gemini");
+public sealed record AgentRagStatus(bool Enabled, bool Configured, string? Model = null, string? Retrieval = null, int DailyRequestLimit = 0, bool Available = false);
+public sealed class AgentRagException(int statusCode, string message) : Exception(message)
+{
+    public int StatusCode { get; } = statusCode;
+}
+
+public sealed class LocalAgentClient
+{
+    private readonly HttpClient _http;
+    private readonly LocalAgentOptions _options;
+    private readonly IConfiguration _configuration;
+
+    public LocalAgentClient(HttpClient http, IOptions<LocalAgentOptions> options, IConfiguration configuration)
+    {
+        _http = http;
+        _options = options.Value;
+        _configuration = configuration;
+        if (!_options.IsValid()) throw new InvalidOperationException("Invalid local agent configuration.");
+        if (_options.Enabled)
+        {
+            _http.BaseAddress = new Uri(_options.BaseUrl);
+            _http.Timeout = TimeSpan.FromSeconds(_options.TimeoutSeconds);
+            _http.MaxResponseContentBufferSize = 65536;
+            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        }
+    }
+
+    public async Task<AgentAuditResult> AuditAsync(Business business, CancellationToken cancellationToken = default)
+    {
+        if (!_options.Enabled) throw new InvalidOperationException("Local agent is disabled.");
+        using var response = await _http.PostAsJsonAsync("v1/audits/website", new
+        {
+            businessId = business.Id, website = business.Website, phone = business.Phone, rating = business.Rating,
+            weights = new
+            {
+                noWebsite = _configuration.GetValue("ScoringWeights:NoWebsite", 30.0),
+                noHttps = _configuration.GetValue("ScoringWeights:NoHttps", 15.0),
+                noResponsive = _configuration.GetValue("ScoringWeights:NoResponsive", 15.0),
+                missingContact = _configuration.GetValue("ScoringWeights:MissingContact", 20.0),
+                noSocial = _configuration.GetValue("ScoringWeights:NoSocial", 10.0),
+                lowRating = _configuration.GetValue("ScoringWeights:LowRating", 10.0),
+            },
+        }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<AgentAuditResult>(cancellationToken: cancellationToken)
+            ?? throw new JsonException("Local agent returned no audit.");
+        if (result.BusinessId != business.Id || result.Mode != "deterministic" || result.Analysis == null || result.LeadScore == null ||
+            !ValidScore(result.Analysis.WebsiteQualityScore) || !ValidScore(result.LeadScore.FinalScore) ||
+            (result.Analysis.PageSpeedScore.HasValue && !ValidScore(result.Analysis.PageSpeedScore.Value)) ||
+            result.LeadScore.ScoringDetails == null || result.LeadScore.ScoringDetails.Any(p => !double.IsFinite(p.Value) || p.Value < 0) ||
+            result.Analysis.AnalyzedAt == default || result.LeadScore.CalculatedAt == default)
+            throw new JsonException("Local agent returned an invalid or mismatched audit.");
+        return result;
+    }
+
+    public async Task<AgentStatus> GetStatusAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_options.Enabled) return new(false, false);
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(2));
+            using var response = await _http.GetAsync("v1/capabilities", timeout.Token);
+            if (!response.IsSuccessStatusCode) return new(true, false);
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+            var root = body.RootElement;
+            var available = root.TryGetProperty("contractVersion", out var version) && version.GetInt32() == 1 &&
+                root.TryGetProperty("mode", out var mode) && mode.GetString() == "deterministic" &&
+                root.TryGetProperty("tools", out var tools) && tools.EnumerateArray().Any(t => t.GetString() == "website_audit");
+            return new(true, available, available ? "deterministic" : null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException or FormatException)
+        {
+            return new(true, false);
+        }
+    }
+
+    public async Task<AgentRagStatus> GetRagStatusAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_options.Enabled) return new(false, false);
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(2));
+            var status = await _http.GetFromJsonAsync<AgentRagStatus>("v1/rag/status", timeout.Token);
+            return status == null ? new(true, false) : status with { Available = true };
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            return new(true, false);
+        }
+    }
+
+    public async Task<AgentRagAnswer> AskRagAsync(string question, List<AgentRagDocument> documents, CancellationToken cancellationToken = default)
+    {
+        if (!_options.Enabled) throw new AgentRagException(503, "Local agent is disabled.");
+        // Respect the agent's 16 KiB input limit even when JSON escapes Unicode.
+        while (documents.Count > 0 && JsonSerializer.SerializeToUtf8Bytes(new { question, documents }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Length > 15000)
+            documents.RemoveAt(documents.Count - 1);
+        if (documents.Count == 0) throw new AgentRagException(400, "Question and evidence exceed the safe input limit.");
+        try
+        {
+            using var response = await _http.PostAsJsonAsync("v1/rag/answer", new { question, documents }, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new AgentRagException(response.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? 429 : 503,
+                    response.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? "AI request limit reached or assistant busy. Try again later." : "Gemini is unavailable. Check the configured key, model and quota.");
+            var result = await response.Content.ReadFromJsonAsync<AgentRagAnswer>(cancellationToken: cancellationToken)
+                ?? throw new JsonException("Missing assistant answer.");
+            var allowed = documents.Select(document => document.Id).ToHashSet();
+            if (result.Mode != "local-bm25-gemini" || string.IsNullOrWhiteSpace(result.Answer) || result.Answer.Length > 5000 ||
+                result.Sources == null || result.Sources.Length > 5 || result.Sources.Any(source => !allowed.Contains(source.Id)) ||
+                result.Recommendations == null || result.Recommendations.Length > 5 || result.OutreachDraft?.Length > 1600)
+                throw new JsonException("Invalid assistant evidence.");
+            return result;
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            throw new AgentRagException(503, "AI assistant did not return a valid response. No CRM data was changed.");
+        }
+    }
+
+    private static bool ValidScore(double value) => double.IsFinite(value) && value is >= 0 and <= 100;
+}

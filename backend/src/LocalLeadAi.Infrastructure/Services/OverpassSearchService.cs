@@ -17,7 +17,7 @@ public class OverpassSearchService : INearbySearchService
     {
         _httpClient = httpClient;
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "LocalLeadAi/1.0 (contact@localleadai.com)");
-        _httpClient.Timeout = TimeSpan.FromSeconds(15);
+        _httpClient.Timeout = TimeSpan.FromSeconds(35);
     }
 
     public async Task<IReadOnlyList<Business>> SearchNearbyAsync(string category, double latitude, double longitude, double radiusInKm)
@@ -29,10 +29,10 @@ public class OverpassSearchService : INearbySearchService
 
         var endpoints = new[]
         {
-            "https://overpass.osm.ch/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter",
-            "https://lz4.overpass-api.de/api/interpreter",
-            "https://overpass-api.de/api/interpreter"
+            // Public instances documented for application use. The main .de
+            // instance now discourages/prohibits commercial application traffic.
+            "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"
         };
 
         foreach (var endpoint in endpoints)
@@ -47,11 +47,8 @@ public class OverpassSearchService : INearbySearchService
                 {
                     var jsonString = await response.Content.ReadAsStringAsync();
                     var results = ParseOverpassResponse(jsonString, category);
-                    if (results.Count > 0)
-                    {
-                        Console.WriteLine($"Overpass Search succeeded with endpoint: {endpoint}. Found {results.Count} results.");
-                        return results;
-                    }
+                    Console.WriteLine($"Overpass Search succeeded with endpoint: {endpoint}. Found {results.Count} results.");
+                    return results;
                 }
                 Console.WriteLine($"Endpoint {endpoint} returned status: {response.StatusCode}");
             }
@@ -62,175 +59,16 @@ public class OverpassSearchService : INearbySearchService
         }
 
         Console.WriteLine("All Overpass API endpoints returned empty results or failed.");
-        return Array.Empty<Business>();
-    }
-
-    private IReadOnlyList<Business> GetSimulatedBusinesses(string category, double centerLat, double centerLng, double radiusInKm)
-    {
-        var allSimulated = new List<Business>
-        {
-            new Business
-            {
-                Name = "Diet & Calorie Kitchen Kochi",
-                Latitude = 10.0125,
-                Longitude = 76.3385,
-                Phone = "+91 98765 43210",
-                Website = "http://dietcaloriekitchen.com",
-                Address = "Civil Line Rd, Kakkanad, Kochi, Kerala 682030",
-                Rating = 4.5,
-                ReviewCount = 120,
-                Subcategory = "Healthy, Diet",
-                GooglePlaceId = "mock_diet_calorie_kitchen",
-                Category = "Restaurant"
-            },
-            new Business
-            {
-                Name = "FitFeast Meal Subscriptions",
-                Latitude = 10.0210,
-                Longitude = 76.3480,
-                Phone = "+91 98765 43211",
-                Website = "http://fitfeastkochi.in",
-                Address = "Vazhakkala, Kakkanad, Kochi, Kerala 682021",
-                Rating = 4.2,
-                ReviewCount = 85,
-                Subcategory = "Healthy, Diet, Meal Prep",
-                GooglePlaceId = "mock_fitfeast_meals",
-                Category = "Restaurant"
-            },
-            new Business
-            {
-                Name = "Keto & Protein Meals Kochi",
-                Latitude = 10.0050,
-                Longitude = 76.3290,
-                Phone = "+91 98765 43212",
-                Website = "",
-                Address = "Palarivattom, Kochi, Kerala 682025",
-                Rating = 4.6,
-                ReviewCount = 64,
-                Subcategory = "Keto, Protein, Healthy",
-                GooglePlaceId = "mock_keto_protein_meals",
-                Category = "Restaurant"
-            },
-            new Business
-            {
-                Name = "Healthy Tiffin Services Kakkanad",
-                Latitude = 10.0195,
-                Longitude = 76.3550,
-                Phone = "+91 98765 43213",
-                Website = "http://healthytiffinkakkanad.com",
-                Address = "Infopark Expressway, Kakkanad, Kochi, Kerala 682030",
-                Rating = 4.0,
-                ReviewCount = 45,
-                Subcategory = "Tiffin, Healthy, Indian",
-                GooglePlaceId = "mock_healthy_tiffin",
-                Category = "Restaurant"
-            },
-            new Business
-            {
-                Name = "Nutri-Meal Delivery Kochi",
-                Latitude = 10.0350,
-                Longitude = 76.3620,
-                Phone = "+91 98765 43214",
-                Website = "http://nutrimealdelivery.com",
-                Address = "Edachira, Kakkanad, Kochi, Kerala 682030",
-                Rating = 4.4,
-                ReviewCount = 110,
-                Subcategory = "Nutrition, Meal Delivery, Healthy",
-                GooglePlaceId = "mock_nutri_meal",
-                Category = "Restaurant"
-            },
-            new Business
-            {
-                Name = "Calorie Counter Healthy Cafe",
-                Latitude = 10.0150,
-                Longitude = 76.3400,
-                Phone = "+91 98765 43215",
-                Website = "",
-                Address = "Seaport - Airport Rd, Kakkanad, Kochi, Kerala 682037",
-                Rating = 4.3,
-                ReviewCount = 210,
-                Subcategory = "Cafe, Calorie Counter, Healthy",
-                GooglePlaceId = "mock_calorie_counter",
-                Category = "Cafe"
-            },
-            new Business
-            {
-                Name = "WeightLoss Meal Prep Co.",
-                Latitude = 10.0110,
-                Longitude = 76.3450,
-                Phone = "+91 98765 43216",
-                Website = "http://weightlossmealprep.in",
-                Address = "Thrikkakara, Kakkanad, Kochi, Kerala 682021",
-                Rating = 4.1,
-                ReviewCount = 38,
-                Subcategory = "Weight Loss, Healthy, Meal Prep",
-                GooglePlaceId = "mock_weightloss_meal",
-                Category = "Restaurant"
-            },
-            new Business
-            {
-                Name = "The Organic Food Lab",
-                Latitude = 10.0175,
-                Longitude = 76.3350,
-                Phone = "+91 98765 43217",
-                Website = "http://organicfoodlab.com",
-                Address = "Kakkanad West, Kochi, Kerala 682030",
-                Rating = 4.7,
-                ReviewCount = 155,
-                Subcategory = "Organic, Healthy, Food",
-                GooglePlaceId = "mock_organic_food_lab",
-                Category = "Restaurant"
-            }
-        };
-
-        var matched = new List<Business>();
-        var catLower = category.ToLower();
-        var terms = catLower.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
-
-        foreach (var b in allSimulated)
-        {
-            // Calculate distance to center using Haversine
-            double d = CalculateHaversineDistance(centerLat, centerLng, b.Latitude, b.Longitude);
-            if (d <= radiusInKm)
-            {
-                b.Distance = d;
-                
-                // Match criteria: category is a broad match, or any split term matches name, subcategory, address or category
-                bool isMatch = terms.Length == 0 || terms.Any(t => 
-                    (b.Name ?? "").ToLower().Contains(t) || 
-                    (b.Subcategory ?? "").ToLower().Contains(t) || 
-                    (b.Address ?? "").ToLower().Contains(t) ||
-                    (b.Category ?? "").ToLower().Contains(t)
-                );
-
-                if (isMatch)
-                {
-                    matched.Add(b);
-                }
-            }
-        }
-
-        return matched;
-    }
-
-    private double CalculateHaversineDistance(double lat1, double lon1, double lat2, double lon2)
-    {
-        var R = 6371.0; // Earth radius in km
-        var dLat = (lat2 - lat1) * Math.PI / 180.0;
-        var dLon = (lon2 - lon1) * Math.PI / 180.0;
-        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-                Math.Cos(lat1 * Math.PI / 180.0) * Math.Cos(lat2 * Math.PI / 180.0) *
-                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-        return R * c;
+        throw new HttpRequestException("All Overpass providers are currently unavailable.");
     }
 
     private string BuildOverpassQuery(string category, double lat, double lon, double radius)
     {
         var queryFilters = GetOsmFilters(category);
         
-        var nodeFilters = string.Join("\n", queryFilters.Select(f => $"  node{f}(around:{radius},{lat},{lon});"));
-        var wayFilters = string.Join("\n", queryFilters.Select(f => $"  way{f}(around:{radius},{lat},{lon});"));
+        var area = FormattableString.Invariant($"(around:{radius},{lat},{lon});");
+        var nodeFilters = string.Join("\n", queryFilters.Select(f => $"  node{f}{area}"));
+        var wayFilters = string.Join("\n", queryFilters.Select(f => $"  way{f}{area}"));
 
         return $@"[out:json][timeout:30];
 (
@@ -248,6 +86,39 @@ out center;
 
         switch (cat)
         {
+            case "cafe":
+            case "restaurant":
+            case "pharmacy":
+            case "school":
+                filters.Add($"[\"amenity\"=\"{cat}\"]");
+                break;
+            case "bakery":
+            case "supermarket":
+            case "electronics":
+                filters.Add($"[\"shop\"=\"{cat}\"]");
+                break;
+            case "travel_agency":
+                filters.Add("[\"shop\"=\"travel_agency\"]");
+                filters.Add("[\"office\"=\"travel_agent\"]");
+                break;
+            case "salon":
+            case "beauty salon":
+            case "hairdresser":
+                filters.Add("[\"shop\"~\"^(hairdresser|beauty)$\"]");
+                break;
+            case "wholesale":
+                filters.Add("[\"shop\"~\"^(wholesale|trade)$\"]");
+                break;
+            case "coaching":
+                filters.Add("[\"amenity\"=\"training\"]");
+                filters.Add("[\"education\"=\"training\"]");
+                filters.Add("[\"office\"=\"tutoring\"]");
+                filters.Add("[\"amenity\"~\"school|college\"][\"name\"~\"Coaching|Tuition|Academy\",i]");
+                break;
+            case "logistics":
+                filters.Add("[\"office\"=\"logistics\"]");
+                filters.Add("[\"office\"][\"name\"~\"Logistics|Freight|Cargo\",i]");
+                break;
             case "clinic":
                 filters.Add("[\"amenity\"=\"clinic\"]");
                 filters.Add("[\"amenity\"=\"doctors\"]");
@@ -370,11 +241,11 @@ out center;
                                .ToList();
                 if (terms.Count > 0)
                 {
-                    var regex = string.Join("|", terms);
-                    filters.Add($"[\"amenity\"~\"clinic|hospital|doctors|dentist|pharmacy\"][\"name\"~\"{regex}\",i]");
-                    filters.Add($"[\"healthcare\"][\"name\"~\"{regex}\",i]");
-                    filters.Add($"[\"healthcare:speciality\"~\"{regex}\",i]");
-                    filters.Add($"[\"amenity\"~\"restaurant|cafe|fast_food|food_court|deli|marketplace|clinic|hospital\"][\"name\"~\"{regex}\",i]");
+                    var regex = JsonSerializer.Serialize(string.Join("|", terms));
+                    filters.Add($"[\"amenity\"~\"clinic|hospital|doctors|dentist|pharmacy\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"healthcare\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"healthcare:speciality\"~{regex},i]");
+                    filters.Add($"[\"amenity\"~\"restaurant|cafe|fast_food|food_court|deli|marketplace|clinic|hospital\"][\"name\"~{regex},i]");
                 }
                 else
                 {
@@ -498,7 +369,7 @@ out center;
                     GoogleMapsUrl = $"https://www.openstreetmap.org/{type}/{id}",
                     Category = category,
                     SocialLinks = socialLinks,
-                    BusinessStatus = "OPERATIONAL",
+                    BusinessStatus = null, // Listing existence does not verify operating status.
                     
                     Street = string.IsNullOrEmpty(street) ? null : $"{houseNumber} {street}".Trim(),
                     City = city,

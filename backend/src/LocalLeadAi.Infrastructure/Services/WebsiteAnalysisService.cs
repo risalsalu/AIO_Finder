@@ -11,6 +11,7 @@ using HtmlAgilityPack;
 using LocalLeadAi.Application.Interfaces;
 using LocalLeadAi.Domain.Entities;
 using LocalLeadAi.Domain.Interfaces;
+using LocalLeadAi.Infrastructure.Data;
 
 namespace LocalLeadAi.Infrastructure.Services;
 
@@ -44,6 +45,12 @@ public class WebsiteAnalysisService : IWebsiteAnalysisService
         if (business == null)
         {
             _logger.LogWarning("Business {BusinessId} not found for analysis", businessId);
+            return;
+        }
+
+        if (DemoBusinesses.IsUnchangedFixture(business))
+        {
+            _logger.LogInformation("Skipping live audit of unchanged demo fixture {BusinessId}", businessId);
             return;
         }
 

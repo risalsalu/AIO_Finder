@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -17,17 +19,19 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtProvider _jwtProvider;
     private readonly ILogger<AuthService> _logger;
+    private readonly IPasswordResetDelivery _resetDelivery;
 
     public AuthService(
         IUnitOfWork unitOfWork,
         IPasswordHasher passwordHasher,
         IJwtProvider jwtProvider,
-        ILogger<AuthService> logger)
+        ILogger<AuthService> logger, IPasswordResetDelivery resetDelivery)
     {
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
         _jwtProvider = jwtProvider;
         _logger = logger;
+        _resetDelivery = resetDelivery;
     }
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
@@ -37,9 +41,8 @@ public class AuthService : IAuthService
             throw new ArgumentException("A user with this email address already exists.");
         }
 
-        // Set role to Admin if it's the first registered user, otherwise standard User
-        var allUsers = await _unitOfWork.Users.ListAllAsync();
-        var role = allUsers.Count == 0 ? UserRole.Admin : UserRole.User;
+        // Public registration must never grant administrator access.
+        var role = UserRole.User;
 
         var user = new User
         {
@@ -142,8 +145,13 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("User not found.");
         }
 
+        // A password recovery or role change must invalidate old access tokens too.
+        if (principal.FindFirst("credentialVersion")?.Value !=
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(user.PasswordHash))))
+            throw new UnauthorizedAccessException("Session is no longer valid.");
+
         var savedRefreshToken = user.RefreshTokens.FirstOrDefault(t => t.Token == request.RefreshToken);
-        if (savedRefreshToken == null || !savedRefreshToken.IsActive)
+        if (savedRefreshToken == null || !savedRefreshToken.IsActive || savedRefreshToken.Token.StartsWith("reset:"))
         {
             throw new UnauthorizedAccessException("Invalid or expired refresh token.");
         }
@@ -199,37 +207,45 @@ public class AuthService : IAuthService
 
     public async Task<bool> ForgotPasswordAsync(ForgotPasswordRequest request)
     {
-        var user = await _unitOfWork.Users.GetByEmailAsync(request.Email);
-        if (user == null)
-        {
-            // For security, don't reveal that the user does not exist
-            return true;
-        }
+        // Keep the response identical for unknown accounts and unavailable delivery.
+        if (!_resetDelivery.IsAvailable) return true;
+        var user = await _unitOfWork.Users.GetWithRefreshTokensAsync(request.Email);
+        if (user == null) return true;
 
-        // In a real application, send an email. For now, log the simulated action
-        _logger.LogInformation($"[SIMULATION] Password reset requested for {request.Email}. Reset token: 'RESET-TOKEN-123-ABC'");
-        await Task.CompletedTask;
+        foreach (var old in user.RefreshTokens.Where(t => t.Token.StartsWith("reset:") && t.IsActive))
+            old.IsRevoked = true;
+
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        user.RefreshTokens.Add(new RefreshToken
+        {
+            Id = Guid.Empty,
+            UserId = user.Id,
+            Token = HashResetToken(token),
+            ExpiresAt = DateTime.UtcNow.AddMinutes(15)
+        });
+        await _unitOfWork.CompleteAsync();
+        await _resetDelivery.SendAsync(user.Email, token);
         return true;
     }
 
     public async Task<bool> ResetPasswordAsync(ResetPasswordRequest request)
     {
-        var user = await _unitOfWork.Users.GetByEmailAsync(request.Email);
-        if (user == null)
-        {
-            throw new KeyNotFoundException("User not found.");
-        }
-
-        if (request.Token != "RESET-TOKEN-123-ABC")
-        {
-            throw new ArgumentException("Invalid reset token.");
-        }
+        var user = await _unitOfWork.Users.GetWithRefreshTokensAsync(request.Email);
+        var digest = HashResetToken(request.Token);
+        var token = user?.RefreshTokens.FirstOrDefault(t => t.Token == digest && t.IsActive);
+        if (user == null || token == null)
+            throw new ArgumentException("Invalid or expired reset token.");
 
         user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
         user.UpdatedAt = DateTime.UtcNow;
+        // Revoke all refresh and reset tokens after recovery.
+        foreach (var existing in user.RefreshTokens) existing.IsRevoked = true;
         await _unitOfWork.CompleteAsync();
         return true;
     }
+
+    private static string HashResetToken(string token) =>
+        "reset:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     public async Task<UserProfileResponse> GetProfileAsync(Guid userId)
     {

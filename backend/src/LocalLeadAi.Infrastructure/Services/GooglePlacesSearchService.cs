@@ -104,7 +104,7 @@ public class GooglePlacesSearchService : INearbySearchService
         catch (Exception ex)
         {
             Console.WriteLine($"Google Places API Exception: {ex.Message}");
-            return Array.Empty<Business>();
+            throw;
         }
     }
 
@@ -118,6 +118,10 @@ public class GooglePlacesSearchService : INearbySearchService
     {
         var businesses = new List<Business>();
         using var doc = JsonDocument.Parse(jsonString);
+
+        if (doc.RootElement.TryGetProperty("status", out var providerStatus) &&
+            providerStatus.GetString() is not ("OK" or "ZERO_RESULTS"))
+            throw new HttpRequestException($"Google Places returned {providerStatus.GetString()}.");
 
         if (!doc.RootElement.TryGetProperty("results", out var resultsProp) || resultsProp.ValueKind != JsonValueKind.Array)
         {

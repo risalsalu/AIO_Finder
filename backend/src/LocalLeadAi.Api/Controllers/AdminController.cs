@@ -11,6 +11,7 @@ using LocalLeadAi.Domain.Interfaces;
 using StackExchange.Redis;
 using Hangfire;
 using LocalLeadAi.Application.Interfaces;
+using LocalLeadAi.Infrastructure.Services;
 
 namespace LocalLeadAi.Api.Controllers;
 
@@ -22,12 +23,14 @@ public class AdminController : ControllerBase
     private readonly IUnitOfWork _unitOfWork;
     private readonly IConnectionMultiplexer? _redis;
     private readonly IBackgroundJobClient _backgroundJobs;
+    private readonly LocalAgentClient _agent;
 
-    public AdminController(IUnitOfWork unitOfWork, IServiceProvider serviceProvider, IBackgroundJobClient backgroundJobs)
+    public AdminController(IUnitOfWork unitOfWork, IServiceProvider serviceProvider, IBackgroundJobClient backgroundJobs, LocalAgentClient agent)
     {
         _unitOfWork = unitOfWork;
         _redis = (IConnectionMultiplexer?)serviceProvider.GetService(typeof(IConnectionMultiplexer));
         _backgroundJobs = backgroundJobs;
+        _agent = agent;
     }
 
     [HttpGet("users")]
@@ -104,6 +107,7 @@ public class AdminController : ControllerBase
             database = dbHealthy ? "Healthy" : "Unreachable",
             redis = redisHealthy ? "Healthy" : "Offline / Unused",
             hangfire = "Active",
+            localAgent = await _agent.GetStatusAsync(HttpContext.RequestAborted),
             systemTime = DateTime.UtcNow
         });
     }

@@ -18,7 +18,7 @@ namespace LocalLeadAi.Api.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class SearchController : ControllerBase
+public partial class SearchController : ControllerBase
 {
     private readonly INearbySearchService _nearbySearchService;
     private readonly IUnitOfWork _unitOfWork;
@@ -83,19 +83,21 @@ public class SearchController : ControllerBase
         [FromQuery] string category, 
         [FromQuery] double latitude, 
         [FromQuery] double longitude, 
-        [FromQuery] double radius = 20.0) // Default radius updated to 20 KM
+        [FromQuery] double radius = 20.0,
+        [FromQuery] bool refresh = false)
     {
-        if (string.IsNullOrWhiteSpace(category))
+        if (!GetCurrentUserId().HasValue) return Unauthorized();
+        if (string.IsNullOrWhiteSpace(category) || category.Length > 100)
         {
             return BadRequest("Category is required.");
         }
 
-        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
+        if (!double.IsFinite(latitude) || !double.IsFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
         {
             return BadRequest("Invalid latitude or longitude coordinates.");
         }
 
-        if (radius <= 0 || radius > 100)
+        if (!double.IsFinite(radius) || radius < 0.1 || radius > 100)
         {
             return BadRequest("Radius must be between 0.1 and 100 KM.");
         }
@@ -105,7 +107,7 @@ public class SearchController : ControllerBase
         var cached = await _unitOfWork.ApiCaches.GetAsync(c => c.CacheKey == cacheKey);
         var cacheEntry = cached.FirstOrDefault();
 
-        if (cacheEntry != null && cacheEntry.ExpiresAt > DateTime.UtcNow)
+        if (!refresh && cacheEntry != null && cacheEntry.ExpiresAt > DateTime.UtcNow)
         {
             var serializeOptions = new JsonSerializerOptions
             {
@@ -131,7 +133,7 @@ public class SearchController : ControllerBase
                 // Populate fallback values for missing phone or address
                 foreach (var b in sortedCached)
                 {
-                    if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Not available from provider";
+                    // Missing phone remains unknown; display fallbacks belong in the UI.
                     if (string.IsNullOrWhiteSpace(b.Address) || b.Address == "Address not listed") b.Address = "Address not available from provider";
                 }
 
@@ -152,6 +154,8 @@ public class SearchController : ControllerBase
                     await _unitOfWork.CompleteAsync();
                 }
 
+                Response.Headers["X-Discovery-Cache"] = "true";
+                Response.Headers["X-Discovery-Observed-At"] = (cacheEntry.UpdatedAt ?? cacheEntry.CreatedAt).ToString("O");
                 return Ok(sortedCached);
             }
         }
@@ -163,6 +167,7 @@ public class SearchController : ControllerBase
             ? GenerateSearchCells(latitude, longitude, radius)
             : new List<SearchCell> { new SearchCell { Latitude = latitude, Longitude = longitude, Radius = radius } };
         var allDiscovered = new List<Business>();
+        var successfulCells = 0;
 
         foreach (var cell in cells)
         {
@@ -170,12 +175,17 @@ public class SearchController : ControllerBase
             {
                 var cellDiscovered = await _nearbySearchService.SearchNearbyAsync(category, cell.Latitude, cell.Longitude, cell.Radius);
                 allDiscovered.AddRange(cellDiscovered);
+                successfulCells++;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Search failed for cell at [{cell.Latitude:F4}, {cell.Longitude:F4}]: {ex.Message}");
             }
         }
+
+        if (successfulCells == 0)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Business search providers are currently unavailable. Please try again later." });
         
         // Deduplicate the consolidated list retrieved from all search cells
         var uniqueDiscovered = Deduplicate(allDiscovered);
@@ -241,7 +251,7 @@ public class SearchController : ControllerBase
         // Populate fallback values for missing phone or address
         foreach (var b in sortedResults)
         {
-            if (string.IsNullOrWhiteSpace(b.Phone)) b.Phone = "Not available from provider";
+            // Missing phone remains unknown; display fallbacks belong in the UI.
             if (string.IsNullOrWhiteSpace(b.Address) || b.Address == "Address not listed") b.Address = "Address not available from provider";
         }
 
@@ -279,6 +289,7 @@ public class SearchController : ControllerBase
             };
             newCacheEntry.ResponseJson = JsonSerializer.Serialize(results, options);
             newCacheEntry.ExpiresAt = DateTime.UtcNow.AddDays(7); // Cache for 7 days
+            newCacheEntry.UpdatedAt = DateTime.UtcNow;
 
             if (cacheEntry == null)
             {
@@ -291,6 +302,8 @@ public class SearchController : ControllerBase
             // Ignore cache write failures to ensure service availability
         }
 
+        Response.Headers["X-Discovery-Cache"] = "false";
+        Response.Headers["X-Discovery-Observed-At"] = DateTime.UtcNow.ToString("O");
         return Ok(sortedResults);
     }
 
@@ -335,26 +348,8 @@ public class SearchController : ControllerBase
                     }
                 }
 
-                // 4. Same Coordinates and Address (within 50m)
-                if (!string.IsNullOrEmpty(addrB) && addrB == addrU)
-                {
-                    var dist = CalculateHaversineDistance(b.Latitude, b.Longitude, u.Latitude, u.Longitude);
-                    if (dist < 0.05)
-                    {
-                        isDuplicate = true;
-                        MergeBusinesses(u, b);
-                        break;
-                    }
-                }
-
-                // 5. Extremely close Coordinates (within 10m)
-                var coordDist = CalculateHaversineDistance(b.Latitude, b.Longitude, u.Latitude, u.Longitude);
-                if (coordDist < 0.01)
-                {
-                    isDuplicate = true;
-                    MergeBusinesses(u, b);
-                    break;
-                }
+                // Nearby shops can share a building, address or coordinates.
+                // Proximity alone is not evidence of duplicate identity.
             }
 
             if (!isDuplicate)

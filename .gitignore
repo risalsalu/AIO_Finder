@@ -6,6 +6,16 @@ obj/
 dist/
 build/
 node_modules/
+.local-mail/
+.npm-cache/
+.nuget/
+.dotnet-home/
+.smoke/
+.venv/
+__pycache__/
+.pytest_cache/
+.local-agent/
+/backend/src/LocalLeadAi.Api/logs/
 
 # IDE files
 .vs/
@@ -33,3 +43,7 @@ $RECYCLE.BIN/
 pgdata/
 redisdata/
 docker-volumes/
+deploy/state/
+deploy/.release*
+deploy/*.tar.gz
+deploy/.*.lock

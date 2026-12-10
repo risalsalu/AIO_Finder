@@ -1,6 +1,10 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { timelineText } from '../lib/discovery';
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/axios';
+import { safeHttpUrl } from '../lib/html';
+import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Tag,
@@ -18,6 +22,7 @@ import {
 } from 'lucide-react';
 
 interface Business {
+  isDemo?: boolean;
   id: string;
   googlePlaceId: string;
   name: string;
@@ -35,7 +40,7 @@ interface Business {
     hasSsl: boolean;
     mobileFriendly: boolean;
     responsive: boolean;
-    pageSpeedScore?: number;
+    pageSpeedScore?: number | null;
     contactFormUrl?: string;
     detectedEmail?: string;
     whatsAppNumber?: string;
@@ -84,8 +89,10 @@ interface CrmUser {
 
 const Crm: React.FC = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
-  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(() => searchParams.get('lead'));
   const [editingNotes, setEditingNotes] = useState('');
   const [editingTags, setEditingTags] = useState('');
   const [editingReminder, setEditingReminder] = useState('');
@@ -128,7 +135,8 @@ const Crm: React.FC = () => {
       const res = await api.get('/api/admin/users');
       return res.data;
     },
-    retry: false // Will gracefully skip if user is not Admin
+    enabled: user?.role === 'Admin',
+    retry: false
   });
 
   // Pipeline status definitions
@@ -184,6 +192,7 @@ const Crm: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace'] });
       if (selectedLeadId) refetchActiveLead();
     }
   });
@@ -211,8 +220,20 @@ const Crm: React.FC = () => {
     }
   });
 
-  const handleExport = () => {
-    window.open(`${api.defaults.baseURL}/api/lead/export?format=${exportFormat}`, '_blank');
+  const handleExport = async () => {
+    try {
+      const response = await api.get('/api/lead/export', { params: { format: exportFormat }, responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'localleadai_leads.' + (exportFormat === 'excel' ? 'xlsx' : exportFormat);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      alert('Could not export leads. Please try again.');
+    }
   };
 
   const getOpportunityColor = (score: number) => {
@@ -226,8 +247,8 @@ const Crm: React.FC = () => {
       {/* Exporter & Actions Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-card text-card-foreground border border-border p-5 rounded-2xl shadow-sm">
         <div className="space-y-1">
-          <h2 className="text-lg font-bold tracking-tight text-foreground">Outreach Pipeline Boards</h2>
-          <p className="text-xs text-muted-foreground">Drag columns or select cards to inspect technical audit values</p>
+          <h2 className="text-lg font-bold tracking-tight text-foreground">Company Sales Pipeline</h2>
+          <p className="text-xs text-muted-foreground">Manage deals, follow-ups and account activity</p>
         </div>
 
         <div className="flex items-center space-x-3">
@@ -251,6 +272,7 @@ const Crm: React.FC = () => {
         </div>
       </div>
 
+      <Link to="/prospects" className="text-sm font-semibold text-primary">Find prospects by service and record sales evidence →</Link>
       {/* Horizontally Scrollable Kanban columns */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden flex space-x-6 pb-4 pt-2">
         {isLoading ? (
@@ -298,7 +320,7 @@ const Crm: React.FC = () => {
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
                             {/* Deficiency / Opportunity score */}
                             <div className={`px-2 py-0.5 border rounded text-[10px] font-bold ${getOpportunityColor(leadValScore)}`}>
-                              Opportunity Score: {leadValScore}
+                              {lead.business.leadScore ? `Website gap: ${leadValScore}` : 'Audit pending'}
                             </div>
                             
                             {/* Reminder indicator */}
@@ -328,10 +350,11 @@ const Crm: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-card border border-border w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-8 relative flex flex-col justify-between"
+              className="bg-card border border-border w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-4 sm:p-8 [overflow-wrap:anywhere] relative flex flex-col justify-between"
             >
               {/* Close Button */}
               <button
+                aria-label="Close account details"
                 onClick={() => setSelectedLeadId(null)}
                 className="absolute top-6 right-6 p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-all duration-200"
               >
@@ -347,6 +370,9 @@ const Crm: React.FC = () => {
                   <h3 className="text-2xl font-bold tracking-tight text-foreground pt-2">
                     {activeLead.business.name}
                   </h3>
+                    {activeLead.business.isDemo && (
+                      <p className="text-xs text-amber-500">Demo data — audit results are examples. Live website audits are disabled for this fixture.</p>
+                    )}
                   <p className="text-xs text-muted-foreground flex items-center space-x-1">
                     <MapPin className="h-4 w-4 text-primary shrink-0" />
                     <span>{activeLead.business.address}</span>
@@ -359,11 +385,11 @@ const Crm: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
                         <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                          AI Website Presence Audit
+                          Saved Website Audit
                         </h4>
                         <button
                           onClick={() => reauditMutation.mutate(activeLead.id)}
-                          disabled={reauditMutation.isPending}
+                          disabled={reauditMutation.isPending || activeLead.business.isDemo}
                           className="flex items-center space-x-1.5 px-3 py-1 bg-secondary text-foreground hover:bg-secondary/80 border border-border rounded-lg text-xs font-bold transition-all"
                         >
                           <RefreshCw className={`h-3.5 w-3.5 ${reauditMutation.isPending ? 'animate-spin' : ''}`} />
@@ -372,7 +398,7 @@ const Crm: React.FC = () => {
                       </div>
 
                       {/* Technical audit results list */}
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="border border-border p-4 rounded-xl space-y-2">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Technical Health</span>
                           <div className="space-y-1.5 text-xs font-semibold">
@@ -382,7 +408,7 @@ const Crm: React.FC = () => {
                               ) : (
                                 <AlertTriangle className="h-4.5 w-4.5 text-rose-500" />
                               )}
-                              <span>HTTPS Secure: {activeLead.business.websiteAnalysis?.hasHttps ? 'Yes' : 'No'}</span>
+                              <span>HTTPS: {!activeLead.business.website || !activeLead.business.websiteAnalysis ? 'Not measured' : activeLead.business.websiteAnalysis.hasHttps ? 'Detected' : 'Not detected'}</span>
                             </div>
                             <div className="flex items-center space-x-2">
                               {activeLead.business.websiteAnalysis?.responsive ? (
@@ -390,11 +416,11 @@ const Crm: React.FC = () => {
                               ) : (
                                 <AlertTriangle className="h-4.5 w-4.5 text-rose-500" />
                               )}
-                              <span>Mobile Responsive: {activeLead.business.websiteAnalysis?.responsive ? 'Yes' : 'No'}</span>
+                              <span>Viewport signal: {!activeLead.business.website || !activeLead.business.websiteAnalysis ? 'Not measured' : activeLead.business.websiteAnalysis.mobileFriendly ? 'Detected' : 'Not detected'}</span>
                             </div>
                             <div className="flex items-center space-x-2 text-muted-foreground">
                               <HelpCircle className="h-4.5 w-4.5 text-indigo-400" />
-                              <span>Stack: {activeLead.business.websiteAnalysis?.detectedTechStack || 'Vanilla'}</span>
+                              <span>Stack: {activeLead.business.websiteAnalysis?.detectedTechStack || 'Not detected'}</span>
                             </div>
                           </div>
                         </div>
@@ -408,8 +434,8 @@ const Crm: React.FC = () => {
                             <div className="text-foreground">
                               Phone: <span className="text-muted-foreground font-medium">{activeLead.business.phone || 'Missing'}</span>
                             </div>
-                            {activeLead.business.websiteAnalysis?.contactFormUrl && (
-                              <a href={activeLead.business.websiteAnalysis.contactFormUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center space-x-1">
+                            {safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl) && (
+                              <a href={safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center space-x-1">
                                 <span>Contact Page URL</span>
                                 <ExternalLink className="h-3 w-3" />
                               </a>
@@ -435,7 +461,7 @@ const Crm: React.FC = () => {
                                 <span className="font-bold text-primary uppercase tracking-wide text-[9px] bg-primary/10 border border-primary/20 px-1 py-0.2 rounded mr-1">
                                   {log.actionType}
                                 </span>
-                                <span className="text-foreground font-semibold">{log.details}</span>
+                                <span className="text-foreground font-semibold">{timelineText(log.actionType, log.details)}</span>
                               </div>
                               <span className="text-[10px] text-muted-foreground shrink-0 pl-4">
                                 {new Date(log.createdAt).toLocaleDateString()}

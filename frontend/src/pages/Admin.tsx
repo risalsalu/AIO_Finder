@@ -21,6 +21,7 @@ interface UserInfo {
 }
 
 interface HealthData {
+  localAgent?: { enabled: boolean; available: boolean; mode?: string };
   database: string;
   redis: string;
   hangfire: string;
@@ -168,6 +169,16 @@ const Admin: React.FC = () => {
           </div>
           <p className="text-xs text-muted-foreground">Listening for website audits and email reminder schedules</p>
         </div>
+      </div>
+
+      <div className="bg-card text-card-foreground border border-border p-6 rounded-2xl shadow-sm">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Local Python Agent</h3>
+        <p className="text-lg font-bold mt-2">
+          {!health ? 'Checking connection...' : !health.localAgent?.enabled ? 'Disabled' : health.localAgent.available ? 'Connected' : 'Unavailable'}
+        </p>
+        <p className="text-xs text-muted-foreground mt-2">
+          {health?.localAgent?.enabled ? 'Website audits run through the local agent. Failed jobs retry automatically.' : 'Website audits use the built-in analyzer.'}
+        </p>
       </div>
 
       {/* AUTOMATION REFRESH PANEL */}

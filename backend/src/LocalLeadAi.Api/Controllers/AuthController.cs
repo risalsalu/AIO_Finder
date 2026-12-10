@@ -61,7 +61,7 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
         await _authService.ForgotPasswordAsync(request);
-        return Ok(new { message = "If the email is registered, a password reset link has been simulated in logs." });
+        return Ok(new { message = "If the account exists and recovery delivery is configured, reset instructions will be sent." });
     }
 
     [HttpPost("reset-password")]

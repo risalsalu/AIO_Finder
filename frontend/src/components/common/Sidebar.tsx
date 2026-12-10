@@ -1,54 +1,43 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { workspaceSections } from '../../lib/navigation';
 import { 
   LayoutDashboard, 
-  Map, 
-  Layers, 
   LogOut, 
   Moon, 
   Sun,
-  ShieldCheck,
-  User
+  User,
 } from 'lucide-react';
 
 const Sidebar: React.FC = () => {
   const { user, logout, theme, toggleTheme } = useAuth();
 
-  const links = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/search', label: 'Nearby Search', icon: Map },
-    { to: '/crm', label: 'CRM Pipeline', icon: Layers },
-  ];
-
-  // If user is Admin, show Admin Center
-  if (user?.role === 'Admin') {
-    links.push({ to: '/admin', label: 'Admin Center', icon: ShieldCheck });
-  }
-
   return (
-    <aside className="w-64 bg-card text-card-foreground border-r border-border flex flex-col justify-between h-screen sticky top-0 font-sans shadow-md">
-      <div>
+    <aside className="hidden md:flex shrink-0 w-64 bg-card text-card-foreground border-r border-border flex-col justify-between h-screen sticky top-0 font-sans shadow-md">
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* Logo */}
         <div className="p-6 border-b border-border flex items-center space-x-2">
           <div className="bg-primary text-primary-foreground p-2 rounded-xl shadow-lg shadow-primary/30">
             <LayoutDashboard className="h-6 w-6 animate-pulse-slow" />
           </div>
           <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-primary to-indigo-500 bg-clip-text text-transparent">
-            Local Lead AI
+            AIO Finder
           </span>
         </div>
 
         {/* Navigation Links */}
-        <nav className="p-4 space-y-1">
-          {links.map((link) => {
+        <nav aria-label="Workspace navigation" className="min-h-0 flex-1 overflow-y-auto p-3 space-y-5">
+          {workspaceSections.filter(section => !section.adminOnly || user?.role === 'Admin').map(section => <section key={section.label}>
+            <h2 className="px-4 pb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{section.label}</h2>
+          {section.links.map((link) => {
             const Icon = link.icon;
             return (
               <NavLink
                 key={link.to}
                 to={link.to}
                 className={({ isActive }) =>
-                  `flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group font-medium ${
+                  `flex items-center space-x-3 px-4 py-2.5 rounded-xl transition-all duration-200 group text-sm font-medium ${
                     isActive
                       ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]'
                       : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
@@ -59,7 +48,7 @@ const Sidebar: React.FC = () => {
                 <span>{link.label}</span>
               </NavLink>
             );
-          })}
+          })}</section>)}
         </nav>
       </div>
 

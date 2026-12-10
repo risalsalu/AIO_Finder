@@ -1,0 +1,269 @@
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Hangfire;
+using LocalLeadAi.Api.Controllers;
+using LocalLeadAi.Application.DTOs.Auth;
+using LocalLeadAi.Application.DTOs.Lead;
+using LocalLeadAi.Application.Interfaces;
+using LocalLeadAi.Application.Services;
+using LocalLeadAi.Domain.Entities;
+using LocalLeadAi.Domain.Enums;
+using LocalLeadAi.Infrastructure.Data;
+using LocalLeadAi.Infrastructure.Repositories;
+using LocalLeadAi.Infrastructure.Security;
+using LocalLeadAi.Infrastructure.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Configuration;
+using Moq;
+
+namespace LocalLeadAi.UnitTests;
+
+public class SecurityFlowTests
+{
+    private static AppDbContext CreateDb() => new(new DbContextOptionsBuilder<AppDbContext>()
+        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+    private sealed class Mailbox : IPasswordResetDelivery
+    {
+        public bool IsAvailable { get; set; } = true;
+        public string Token { get; private set; } = "";
+        public Task SendAsync(string email, string token) { Token = token; return Task.CompletedTask; }
+    }
+
+    private static AuthService Auth(AppDbContext db, Mailbox mail) => new(new UnitOfWork(db),
+        new PasswordHasher(), Mock.Of<IJwtProvider>(), NullLogger<AuthService>.Instance, mail);
+
+    [Fact]
+    public async Task PasswordRecoveryRejectsStaticExpiredWrongAccountAndReusedTokens()
+    {
+        using var db = CreateDb();
+        var user = new User { Email = "owner@example.test", FirstName = "Owner", LastName = "Test", PasswordHash = "old" };
+        var other = new User { Email = "other@example.test", FirstName = "Other", LastName = "Test", PasswordHash = "other" };
+        user.RefreshTokens.Add(new RefreshToken { UserId = user.Id, Token = "session", ExpiresAt = DateTime.UtcNow.AddDays(1) });
+        db.Users.AddRange(user, other);
+        await db.SaveChangesAsync();
+        var mail = new Mailbox();
+        var service = Auth(db, mail);
+        ResetPasswordRequest Request(string token, string? email = null) => new()
+        { Email = email ?? user.Email, Token = token, NewPassword = "NewSecurePassword123!" };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ResetPasswordAsync(Request("RESET-TOKEN-123-ABC")));
+        await service.ForgotPasswordAsync(new() { Email = user.Email });
+        var firstToken = mail.Token;
+        Assert.Equal(64, firstToken.Length);
+        Assert.DoesNotContain(user.RefreshTokens, t => t.Token == firstToken);
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ResetPasswordAsync(Request(firstToken, other.Email)));
+        var recovery = user.RefreshTokens.Single(t => t.Token.StartsWith("reset:"));
+        recovery.ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ResetPasswordAsync(Request(firstToken)));
+
+        await service.ForgotPasswordAsync(new() { Email = user.Email });
+        Assert.NotEqual(firstToken, mail.Token);
+        await service.ResetPasswordAsync(Request(mail.Token));
+        Assert.True(new PasswordHasher().VerifyPassword("NewSecurePassword123!", user.PasswordHash));
+        Assert.All(user.RefreshTokens, t => Assert.True(t.IsRevoked));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ResetPasswordAsync(Request(mail.Token)));
+    }
+
+    [Fact]
+    public async Task UnavailableRecoveryDeliveryDoesNotIssueTokens()
+    {
+        using var db = CreateDb();
+        Assert.True(await Auth(db, new Mailbox { IsAvailable = false }).ForgotPasswordAsync(new() { Email = "any@example.test" }));
+        Assert.Empty(db.RefreshTokens);
+    }
+
+    [Fact]
+    public void EntityGraphsDoNotSerializeCredentialsOrUserCollections()
+    {
+        var user = new User { Email = "owner@example.test", PasswordHash = "secret-password-hash" };
+        user.RefreshTokens.Add(new() { Token = "secret-refresh-token", User = user });
+        var lead = new Lead { AssignedUser = user, Business = new Business { Name = "Example" } };
+        user.AssignedLeads.Add(lead);
+        var json = JsonSerializer.Serialize(lead, new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.IgnoreCycles });
+        Assert.DoesNotContain("secret-password-hash", json);
+        Assert.DoesNotContain("secret-refresh-token", json);
+        Assert.DoesNotContain("PasswordHash", json);
+        Assert.DoesNotContain("RefreshTokens", json);
+        Assert.DoesNotContain("AssignedLeads", json);
+    }
+
+    private static LeadController Controller(AppDbContext db, Guid userId, bool admin = false)
+    {
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, admin ? "Admin" : "User") };
+        return new(new UnitOfWork(db), Mock.Of<IBackgroundJobClient>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext
+            { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) } }
+        };
+    }
+
+    [Fact]
+    public async Task DiscoveryImportCrmAndExportRespectUserBoundaries()
+    {
+        using var db = CreateDb();
+        var owner = Guid.NewGuid(); var stranger = Guid.NewGuid();
+        var business = new Business { Name = "Test Business", Category = "cafe", GooglePlaceId = "test-place" };
+        db.Businesses.Add(business); await db.SaveChangesAsync();
+        var controller = Controller(db, owner);
+        var created = Assert.IsType<CreatedAtActionResult>(await controller.CreateLead(new CreateLeadRequest { BusinessId = business.Id }));
+        var lead = Assert.IsType<Lead>(created.Value);
+        Assert.Equal(owner, lead.AssignedUserId);
+        Assert.Single(lead.Timelines);
+        Assert.IsType<OkObjectResult>(await controller.UpdateNotes(lead.Id, new() { Notes = "Follow up" }));
+        Assert.IsType<OkObjectResult>(await controller.UpdateStatus(lead.Id, new() { Status = LeadStatus.Contacted }));
+
+        var other = Controller(db, stranger);
+        Assert.IsType<NotFoundObjectResult>(await other.GetLeadById(lead.Id));
+        Assert.IsType<NotFoundObjectResult>(await other.UpdateNotes(lead.Id, new() { Notes = "Unauthorized" }));
+        Assert.IsType<NotFoundObjectResult>(await other.UpdateStatus(lead.Id, new() { Status = LeadStatus.Won }));
+        Assert.IsType<NotFoundObjectResult>(await other.UpdateTags(lead.Id, new() { Tags = "Unauthorized" }));
+        Assert.IsType<NotFoundObjectResult>(await other.SetReminder(lead.Id, new() { ReminderDate = DateTime.UtcNow }));
+        Assert.IsType<NotFoundObjectResult>(await other.TriggerAnalysis(lead.Id));
+        var list = Assert.IsType<OkObjectResult>(await other.GetLeads(null, owner, null));
+        Assert.Empty(Assert.IsAssignableFrom<IEnumerable<Lead>>(list.Value));
+        var export = Assert.IsType<FileContentResult>(await other.ExportLeads("json"));
+        Assert.Equal("[]", System.Text.Encoding.UTF8.GetString(export.FileContents));
+        Assert.Equal("Follow up", lead.Notes);
+        Assert.Equal(LeadStatus.Contacted, lead.Status);
+        Assert.IsType<OkObjectResult>(await Controller(db, stranger, true).GetLeadById(lead.Id));
+    }
+
+    [Theory]
+    [InlineData("2026-12-11T12:00:00+05:30", "2026-12-11T06:30:00Z")]
+    [InlineData("2026-12-11T06:30:00Z", "2026-12-11T06:30:00Z")]
+    [InlineData("2026-12-11T06:30:00", "2026-12-11T06:30:00Z")]
+    public async Task ReminderDatesAreStoredAsUtcForBothDatabaseProviders(string input, string expected)
+    {
+        using var db = CreateDb();
+        var owner = Guid.NewGuid();
+        var lead = new Lead { AssignedUserId = owner, Business = new Business { Name = "Reminder fixture" } };
+        db.Leads.Add(lead);
+        await db.SaveChangesAsync();
+        var request = JsonSerializer.Deserialize<SetReminderRequest>(
+            "{\"reminderDate\":\"" + input + "\"}", new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        Assert.IsType<OkObjectResult>(await Controller(db, owner).SetReminder(lead.Id, request));
+        Assert.Equal(DateTimeKind.Utc, lead.ReminderDate!.Value.Kind);
+        Assert.Equal(DateTimeOffset.Parse(expected).UtcDateTime, lead.ReminderDate);
+    }
+
+    [Fact]
+    public async Task NearbySearchPersistsBusinessesCachesResultsAndQueuesAuditableLeads()
+    {
+        using var db = CreateDb();
+        var owner = Guid.NewGuid();
+        var provider = new Mock<INearbySearchService>();
+        provider.Setup(p => p.SearchNearbyAsync("cafe", 10, 20, 5)).ReturnsAsync(new[]
+        {
+            new Business { Name = "Provider Cafe", GooglePlaceId = "provider-1", Latitude = 10, Longitude = 20, Category = "cafe" }
+        });
+        var search = new SearchController(provider.Object, new UnitOfWork(db), new ConfigurationBuilder().Build())
+        { ControllerContext = Controller(db, owner).ControllerContext };
+        var result = Assert.IsType<OkObjectResult>(await search.SearchNearby("cafe", 10, 20, 5));
+        var business = Assert.Single(Assert.IsAssignableFrom<IEnumerable<Business>>(result.Value));
+        Assert.Single(db.Businesses);
+        Assert.IsType<OkObjectResult>(await search.SearchNearby("cafe", 10, 20, 5));
+        provider.Verify(p => p.SearchNearbyAsync("cafe", 10, 20, 5), Times.Once);
+        Assert.Equal(2, db.SearchHistories.Count());
+        Assert.IsType<CreatedAtActionResult>(await Controller(db, owner).CreateLead(new() { BusinessId = business.Id }));
+        var analysis = new WebsiteAnalysisService(new UnitOfWork(db), new HttpClient(),
+            new ConfigurationBuilder().Build(), NullLogger<WebsiteAnalysisService>.Instance);
+        await analysis.AnalyzeWebsiteAsync(business.Id);
+        Assert.Single(db.WebsiteAnalyses);
+        Assert.True(Assert.Single(db.LeadScores).FinalScore > 0);
+    }
+
+    private sealed class ProviderHandler(Func<HttpRequestMessage, HttpResponseMessage> response) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(response(request));
+    }
+
+    [Theory]
+    [InlineData("cafe", "amenity")]
+    [InlineData("restaurant", "amenity")]
+    [InlineData("pharmacy", "amenity")]
+    [InlineData("school", "amenity")]
+    [InlineData("bakery", "shop")]
+    [InlineData("supermarket", "shop")]
+    [InlineData("electronics", "shop")]
+    [InlineData("travel_agency", "shop")]
+    public async Task StandardCategoriesUseProviderTagsInsteadOfNameGuesses(string category, string tag)
+    {
+        string? query = null;
+        using var http = new HttpClient(new ProviderHandler(request =>
+        {
+            query = Uri.UnescapeDataString(request.RequestUri!.Query);
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("{\"elements\":[]}") };
+        }));
+        var results = await new OverpassSearchService(http).SearchNearbyAsync(category, 10, 20, 5);
+        Assert.Empty(results);
+        Assert.Contains($"[\"{tag}\"=\"{category}\"]", query);
+        Assert.DoesNotContain("[\"name\"", query);
+    }
+
+    [Fact]
+    public async Task FailedSearchReturnsUnavailableWithoutCachingEmptyResults()
+    {
+        using var db = CreateDb();
+        var provider = new Mock<INearbySearchService>();
+        provider.Setup(p => p.SearchNearbyAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<double>()))
+            .ThrowsAsync(new HttpRequestException("provider offline"));
+        var search = new SearchController(provider.Object, new UnitOfWork(db), new ConfigurationBuilder().Build())
+        { ControllerContext = Controller(db, Guid.NewGuid()).ControllerContext };
+        Assert.Equal(503, Assert.IsType<ObjectResult>(await search.SearchNearby("cafe", 10, 20, 5)).StatusCode);
+        Assert.Empty(db.ApiCaches);
+    }
+
+    [Fact]
+    public async Task OverpassFallsBackFromHtmlProviderFailureToValidJson()
+    {
+        var hosts = new List<string>();
+        using var http = new HttpClient(new ProviderHandler(request =>
+        {
+            hosts.Add(request.RequestUri!.Host);
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent(
+                hosts.Count == 1 ? "<html>provider temporarily unavailable</html>" : "{\"elements\":[]}") };
+        }));
+        Assert.Empty(await new OverpassSearchService(http).SearchNearbyAsync("cafe", 10, 20, 5));
+        Assert.Equal(new[] { "maps.vk.com", "overpass.private.coffee" }, hosts);
+    }
+
+    [Fact]
+    public async Task GoogleProviderErrorsFallBackToOverpass()
+    {
+        using var googleHttp = new HttpClient(new ProviderHandler(_ => new(System.Net.HttpStatusCode.OK)
+        { Content = new StringContent("{\"status\":\"REQUEST_DENIED\",\"results\":[]}") }));
+        var overpassCalls = 0;
+        using var osmHttp = new HttpClient(new ProviderHandler(_ =>
+        {
+            overpassCalls++;
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("{\"elements\":[]}") };
+        }));
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Google:ApiKey"] = "test-key" }).Build();
+        var dispatcher = new NearbySearchDispatcher(new OverpassSearchService(osmHttp), new GooglePlacesSearchService(googleHttp, config), config);
+        Assert.Empty(await dispatcher.SearchNearbyAsync("cafe", 10, 20, 5));
+        Assert.Equal(1, overpassCalls);
+    }
+
+    [Fact]
+    public async Task SmtpPasswordResetDeliveryRequiresHostAndFromConfiguration()
+    {
+        var emptyConfig = new ConfigurationBuilder().Build();
+        var unconfigured = new SmtpPasswordResetDelivery(emptyConfig);
+        Assert.False(unconfigured.IsAvailable);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => unconfigured.SendAsync("user@example.com", "token123"));
+
+        var configured = new SmtpPasswordResetDelivery(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["PasswordReset:Smtp:Host"] = "smtp.example.com",
+            ["PasswordReset:Smtp:From"] = "noreply@example.com",
+        }).Build());
+        Assert.True(configured.IsAvailable);
+    }
+}

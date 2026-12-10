@@ -1,0 +1,8 @@
+[Unit]
+Description=AIO Finder verified SQL backup
+Requires=docker.service aio-finder.service
+After=docker.service aio-finder.service
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aio-finder/deploy
+ExecStart=/bin/bash /opt/aio-finder/deploy/backup.sh

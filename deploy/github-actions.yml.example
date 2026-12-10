@@ -1,0 +1,33 @@
+# Review and copy to .github/workflows/deploy.yml only after the initial deployment.
+# No push trigger. Configure the production environment with required reviewers.
+name: Deploy approved production release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aio-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package tracked source without deployment state
+        run: git archive --format=tar.gz -o release.tar.gz HEAD
+      - name: Upload release using pinned SSH host identity
+        env:
+          SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+          HOST: ${{ secrets.PRODUCTION_HOST }}
+          USER: ${{ secrets.PRODUCTION_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          scp -o StrictHostKeyChecking=yes release.tar.gz "$USER@$HOST:/opt/aio-finder/incoming.tar.gz"
+          ssh -o StrictHostKeyChecking=yes "$USER@$HOST" 'sudo bash /opt/aio-finder/deploy/apply-upload.sh'
+# Install apply-upload.sh only after reviewing server paths and rollback policy.
+# Intentionally a template, not an enabled workflow. Never bypass host key checking.

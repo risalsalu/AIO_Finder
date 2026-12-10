@@ -3,10 +3,8 @@ module.exports = {
     DEFAULT_LNG: 76.2653,
     DEFAULT_RADIUS_KM: 5.0,
     OVERPASS_MIRRORS: [
-        'https://overpass-api.de/api/interpreter',
-        'https://lz4.overpass-api.de/api/interpreter',
-        'https://z.overpass-api.de/api/interpreter',
-        'https://overpass.kumi.systems/api/interpreter'
+        'https://maps.vk.com/osm/tools/overpass/api/interpreter',
+        'https://overpass.private.coffee/api/interpreter'
     ],
     FETCH_TIMEOUT_MS: 15000,
     MAX_ATTEMPTS: 4,
