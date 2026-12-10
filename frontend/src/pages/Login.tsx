@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import { Mail, Lock, LayoutDashboard, AlertCircle } from 'lucide-react';
@@ -81,12 +81,7 @@ const Login: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <div className="flex justify-between items-center">
-              <label className="text-sm font-semibold text-foreground">Password</label>
-              <Link to="/forgot-password" className="text-xs text-primary hover:underline font-semibold">
-                Forgot password?
-              </Link>
-            </div>
+            <label className="text-sm font-semibold text-foreground">Password</label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-muted-foreground">
                 <Lock className="h-5 w-5" />
@@ -111,13 +106,6 @@ const Login: React.FC = () => {
           </button>
         </form>
 
-        {/* Footer */}
-        <p className="text-sm text-center text-muted-foreground mt-8">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-primary font-semibold hover:underline">
-            Register for free
-          </Link>
-        </p>
       </div>
     </div>
   );

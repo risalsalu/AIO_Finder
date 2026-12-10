@@ -287,4 +287,17 @@ public class SecurityFlowTests
         Assert.Contains("[\"shop\"~\"furniture\",i]", queries[0]);
         Assert.Contains("[\"shop\"][\"name\"~\"furniture\",i]", queries[0]);
     }
+
+    [Fact]
+    public void AuthControllerDisablesPublicRegistrationAndPasswordResetEndpoints()
+    {
+        var methods = typeof(AuthController).GetMethods().Select(m => m.Name).ToHashSet();
+        Assert.DoesNotContain("Register", methods);
+        Assert.DoesNotContain("ForgotPassword", methods);
+        Assert.DoesNotContain("ResetPassword", methods);
+        Assert.Contains("Login", methods);
+        Assert.Contains("Refresh", methods);
+        Assert.Contains("Revoke", methods);
+        Assert.Contains("GetMe", methods);
+    }
 }
