@@ -8,7 +8,7 @@ import { apiError, discoveryCsv, serviceLabels, type DiscoveryResult } from '../
 
 const field = 'min-w-0 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm';
 const button = 'rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50';
-const categories = ['restaurant', 'cafe', 'bakery', 'clinic', 'dental clinic', 'salon', 'gym', 'hotel', 'school', 'coaching', 'supermarket', 'electronics', 'travel_agency', 'logistics', 'wholesale'];
+const categories = ['all', 'restaurant', 'cafe', 'bakery', 'clinic', 'dental clinic', 'salon', 'gym', 'hotel', 'school', 'coaching', 'supermarket', 'electronics', 'travel_agency', 'logistics', 'wholesale'];
 const date = (value?: string) => value ? new Date(value).toLocaleString() : 'Unknown — saved listing';
 
 export default function Discovery({ library = false }: { library?: boolean }) {
@@ -77,7 +77,7 @@ export default function Discovery({ library = false }: { library?: boolean }) {
     }}>
       <label className="text-sm">Target service<select className={field} value={draft.service} onChange={e => setDraft({ ...draft, service: e.target.value })}>{Object.entries(serviceLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       {library ? <label className="text-sm">Business, category or city<input className={field} value={draft.search} onChange={e => setDraft({ ...draft, search: e.target.value })} placeholder="Search the library" /></label> : <>
-        <label className="text-sm">Business category<input list="discovery-categories" required maxLength={100} className={field} value={category} onChange={e => setCategory(e.target.value)} /><datalist id="discovery-categories">{categories.map(c => <option key={c} value={c} />)}</datalist></label>
+        <label className="text-sm">Search keyword or category<input list="discovery-categories" required maxLength={100} className={field} value={category} onChange={e => setCategory(e.target.value)} placeholder="e.g. all, furniture, clinic, bakery" /><datalist id="discovery-categories">{categories.map(c => <option key={c} value={c} />)}</datalist></label>
         <label className="text-sm">Latitude<input type="number" step="any" min={-90} max={90} required className={field} value={latitude} onChange={e => setLatitude(e.target.value)} /></label>
         <label className="text-sm">Longitude<input type="number" step="any" min={-180} max={180} required className={field} value={longitude} onChange={e => setLongitude(e.target.value)} /></label>
         <label className="text-sm">Radius (km)<input type="number" step="0.1" min={0.1} max={100} required className={field} value={radius} onChange={e => setRadius(e.target.value)} /></label>

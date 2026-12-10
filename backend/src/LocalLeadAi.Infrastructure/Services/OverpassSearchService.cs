@@ -235,6 +235,17 @@ out center;
                 filters.Add("[\"tourism\"=\"chalet\"]");
                 filters.Add("[\"tourism\"~\"hotel|guest_house|hostel|resort|apartment\"]");
                 break;
+            case "all":
+            case "all businesses":
+            case "any":
+            case "*":
+                filters.Add("[\"shop\"][\"name\"]");
+                filters.Add("[\"office\"][\"name\"]");
+                filters.Add("[\"craft\"][\"name\"]");
+                filters.Add("[\"amenity\"~\"restaurant|cafe|bakery|fast_food|clinic|hospital|dentist|pharmacy|bank|school|college|training|fuel|car_wash|veterinary\"][\"name\"]");
+                filters.Add("[\"tourism\"~\"hotel|guest_house|resort|hostel\"][\"name\"]");
+                filters.Add("[\"leisure\"~\"fitness_centre|sports_centre\"][\"name\"]");
+                break;
             default:
                 var terms = cat.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries)
                                .Select(t => System.Text.RegularExpressions.Regex.Escape(t))
@@ -242,14 +253,22 @@ out center;
                 if (terms.Count > 0)
                 {
                     var regex = JsonSerializer.Serialize(string.Join("|", terms));
-                    filters.Add($"[\"amenity\"~\"clinic|hospital|doctors|dentist|pharmacy\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"shop\"~{regex},i]");
+                    filters.Add($"[\"office\"~{regex},i]");
+                    filters.Add($"[\"craft\"~{regex},i]");
+                    filters.Add($"[\"amenity\"~{regex},i]");
+                    filters.Add($"[\"shop\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"office\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"craft\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"amenity\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"tourism\"][\"name\"~{regex},i]");
+                    filters.Add($"[\"leisure\"][\"name\"~{regex},i]");
                     filters.Add($"[\"healthcare\"][\"name\"~{regex},i]");
-                    filters.Add($"[\"healthcare:speciality\"~{regex},i]");
-                    filters.Add($"[\"amenity\"~\"restaurant|cafe|fast_food|food_court|deli|marketplace|clinic|hospital\"][\"name\"~{regex},i]");
                 }
                 else
                 {
-                    filters.Add($"[\"amenity\"~\"clinic|hospital|doctors|dentist\"][\"name\"~\"{System.Text.RegularExpressions.Regex.Escape(cat)}\",i]");
+                    filters.Add("[\"shop\"][\"name\"]");
+                    filters.Add("[\"office\"][\"name\"]");
                 }
                 break;
         }

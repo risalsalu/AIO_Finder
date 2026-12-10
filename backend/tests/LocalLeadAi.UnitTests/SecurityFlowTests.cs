@@ -266,4 +266,25 @@ public class SecurityFlowTests
         }).Build());
         Assert.True(configured.IsAvailable);
     }
+
+    [Fact]
+    public async Task OverpassSupportsAllBusinessesAndFreeTextCommercialKeywords()
+    {
+        var queries = new List<string>();
+        using var http = new HttpClient(new ProviderHandler(request =>
+        {
+            queries.Add(Uri.UnescapeDataString(request.RequestUri!.Query));
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("{\"elements\":[]}") };
+        }));
+
+        var service = new OverpassSearchService(http);
+        Assert.Empty(await service.SearchNearbyAsync("all", 10, 20, 5));
+        Assert.Contains("[\"shop\"][\"name\"]", queries[0]);
+        Assert.Contains("[\"office\"][\"name\"]", queries[0]);
+
+        queries.Clear();
+        Assert.Empty(await service.SearchNearbyAsync("furniture", 10, 20, 5));
+        Assert.Contains("[\"shop\"~\"furniture\",i]", queries[0]);
+        Assert.Contains("[\"shop\"][\"name\"~\"furniture\",i]", queries[0]);
+    }
 }

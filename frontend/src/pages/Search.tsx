@@ -204,9 +204,7 @@ const Search: React.FC = () => {
   const queryClient = useQueryClient();
 
   // Basic search inputs
-  const [category, setCategory] = useState('restaurant');
-  const [customCategory, setCustomCategory] = useState('');
-  const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [category, setCategory] = useState('all');
   const [radius, setRadius] = useState(20); // Default radius updated to 20 KM
   const [lat, setLat] = useState<number | null>(null); // No hardcoded fallback coordinates
   const [lng, setLng] = useState<number | null>(null); // No hardcoded fallback coordinates
@@ -251,8 +249,10 @@ const Search: React.FC = () => {
     { value: 'school', label: 'School' },
     { value: 'supermarket', label: 'Supermarket' },
     { value: 'electronics', label: 'Electronics Store' },
+    { value: 'all', label: 'All Businesses' },
     { value: 'travel_agency', label: 'Travel Agency' },
-    { value: 'custom', label: 'Other (Type Custom Category)' }
+    { value: 'furniture', label: 'Furniture' },
+    { value: 'salon', label: 'Salon' }
   ];
 
   const radiusOptions = [5, 10, 15, 20, 25, 30, 50]; // Supported radius options
@@ -448,16 +448,7 @@ const Search: React.FC = () => {
     setRadius(item.radius);
     fetchGeocodeDetails(item.latitude, item.longitude);
     
-    // Check if custom category or pre-defined
-    const matchedCategory = categories.find(c => c.value === item.category);
-    if (matchedCategory) {
-      setCategory(item.category);
-      setIsCustomCategory(item.category === 'custom');
-    } else {
-      setCategory('custom');
-      setIsCustomCategory(true);
-      setCustomCategory(item.category);
-    }
+    setCategory(item.category);
     
     setSearchTriggered(true);
     
@@ -468,8 +459,8 @@ const Search: React.FC = () => {
     }, 100);
   };
 
-  // Actual search category to send to backend
-  const activeSearchCategory = isCustomCategory ? customCategory : category;
+  // Actual search category/keyword to send to backend
+  const activeSearchCategory = category.trim();
 
   // React Query query for searching nearby businesses
   const { data: businesses, refetch, isFetching, error: apiError } = useQuery<DiscoveredBusiness[]>({
@@ -491,8 +482,8 @@ const Search: React.FC = () => {
   // Re-fetch on manual search trigger
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isCustomCategory && !customCategory.trim()) {
-      alert("Please enter a custom category keyword.");
+    if (!category.trim()) {
+      alert("Please enter a search keyword or 'all'.");
       return;
     }
     setSearchTriggered(true);
@@ -774,40 +765,40 @@ const Search: React.FC = () => {
             </h2>
 
             <form onSubmit={handleSearchSubmit} className="space-y-4">
-              {/* Category Dropdown */}
-              <div className="space-y-1">
-                <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Category Keyword</label>
-                <select
+              {/* Google-style Free-Text Business Search */}
+              <div className="space-y-2">
+                <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Search Businesses or Keyword</label>
+                <input
+                  type="text"
+                  list="map-search-categories"
                   value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setIsCustomCategory(e.target.value === 'custom');
-                  }}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Type anything or 'all' (e.g. furniture, clinic, salon)"
                   className="w-full px-3 py-2.5 bg-secondary/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-foreground"
-                >
+                  required
+                />
+                <datalist id="map-search-categories">
                   {categories.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
+                    <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
-                </select>
-              </div>
-
-              {/* Conditional Custom Category Textbox */}
-              {isCustomCategory && (
-                <div className="space-y-1">
-                  <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Type Custom Category</label>
-                  <input
-                    type="text"
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value)}
-                    placeholder="e.g. travel_agency, pharmacy..."
-                    className="w-full px-3 py-2.5 bg-secondary/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-foreground"
-                    required
-                  />
+                </datalist>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {['all', 'restaurant', 'clinic', 'salon', 'bakery', 'furniture'].map((quick) => (
+                    <button
+                      key={quick}
+                      type="button"
+                      onClick={() => setCategory(quick)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                        category.toLowerCase() === quick
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-secondary/60 text-muted-foreground border-border hover:text-foreground'
+                      }`}
+                    >
+                      {quick === 'all' ? 'All businesses' : quick}
+                    </button>
+                  ))}
                 </div>
-              )}
-
+              </div>
               {/* Fallback Manual Location Autocomplete Search */}
               <div className="space-y-1 relative">
                 <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">Target Location (Manual Fallback)</label>
