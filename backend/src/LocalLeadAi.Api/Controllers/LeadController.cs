@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Hangfire;
 using LocalLeadAi.Application.DTOs.Lead;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Application.Interfaces;
 using LocalLeadAi.Domain.Entities;
 using LocalLeadAi.Domain.Enums;
@@ -46,7 +47,8 @@ public class LeadController : ControllerBase
         // Check if lead already exists
         var currentUserId = GetCurrentUserId();
         if (!currentUserId.HasValue) return Unauthorized();
-        var existing = await _unitOfWork.Leads.GetAsync(l => l.BusinessId == request.BusinessId && l.AssignedUserId == currentUserId);
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var existing = await _unitOfWork.Leads.GetAsync(l => l.BusinessId == request.BusinessId && l.CompanySlug == company);
         if (existing.Count > 0)
         {
             return BadRequest("A lead for this business already exists in the CRM.");
@@ -56,7 +58,8 @@ public class LeadController : ControllerBase
         {
             BusinessId = request.BusinessId,
             Status = LeadStatus.New,
-            AssignedUserId = currentUserId
+            AssignedUserId = currentUserId,
+            CompanySlug = company
         };
 
         var timeline = new LeadTimeline
@@ -113,9 +116,10 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> GetDashboardSummary()
     {
         if (!GetCurrentUserId().HasValue) return Unauthorized();
-        var isAdmin = User.IsInRole("Admin");
-        var userId = GetCurrentUserId();
-        var allLeads = await _unitOfWork.Leads.GetAsync(l => isAdmin || l.AssignedUserId == userId);
+        var userId = GetCurrentUserId()!.Value;
+        var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var allLeads = await _unitOfWork.Leads.GetAsync(l => isScopedToCompany ? l.CompanySlug == company : l.AssignedUserId == userId);
         var statusCounts = Enum.GetValues<LeadStatus>().ToDictionary(status => status, status => allLeads.Count(l => l.Status == status));
 
         // Compute dashboard metrics
@@ -338,7 +342,10 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> ExportLeads([FromQuery] string format = "csv")
     {
         if (!GetCurrentUserId().HasValue) return Unauthorized();
-        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, User.IsInRole("Admin") ? null : GetCurrentUserId(), null, 0, 1000);
+        var userId = GetCurrentUserId()!.Value;
+        var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
+        var company = isScopedToCompany ? CompanyContext.ResolveCompany(User, Request) : null;
+        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, isScopedToCompany ? null : userId, null, 0, 1000, company);
 
         if (format.ToLower() == "json")
         {

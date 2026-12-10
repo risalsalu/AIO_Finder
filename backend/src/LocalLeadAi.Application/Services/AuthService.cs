@@ -77,6 +77,7 @@ public class AuthService : IAuthService
             FirstName = user.FirstName,
             LastName = user.LastName,
             Role = user.Role.ToString(),
+            CompanySlug = user.CompanySlug,
             AccessToken = accessToken,
             RefreshToken = refreshTokenStr
         };
@@ -120,6 +121,7 @@ public class AuthService : IAuthService
             FirstName = user.FirstName,
             LastName = user.LastName,
             Role = user.Role.ToString(),
+            CompanySlug = user.CompanySlug,
             AccessToken = accessToken,
             RefreshToken = refreshTokenStr
         };
@@ -183,6 +185,7 @@ public class AuthService : IAuthService
             FirstName = user.FirstName,
             LastName = user.LastName,
             Role = user.Role.ToString(),
+            CompanySlug = user.CompanySlug,
             AccessToken = newAccessToken,
             RefreshToken = newRefreshTokenStr
         };
@@ -261,7 +264,8 @@ public class AuthService : IAuthService
             Email = user.Email,
             FirstName = user.FirstName,
             LastName = user.LastName,
-            Role = user.Role.ToString()
+            Role = user.Role.ToString(),
+            CompanySlug = user.CompanySlug
         };
     }
 }

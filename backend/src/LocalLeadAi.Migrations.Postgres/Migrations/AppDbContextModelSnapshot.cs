@@ -196,6 +196,13 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                     b.Property<Guid>("BusinessId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CompanySlug")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("neoriz");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -220,6 +227,8 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                     b.HasIndex("AssignedUserId");
 
                     b.HasIndex("BusinessId");
+
+                    b.HasIndex("CompanySlug");
 
                     b.HasIndex("Status");
 
@@ -298,6 +307,13 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("CompanySlug")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("neoriz");
+
                     b.Property<string>("Country")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
@@ -329,6 +345,8 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanySlug");
 
                     b.HasIndex("UserId");
 
@@ -380,6 +398,13 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("CompanySlug")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("neoriz");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -403,6 +428,8 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanySlug");
+
                     b.HasIndex("UserId");
 
                     b.ToTable("SearchHistories");
@@ -413,6 +440,10 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("CompanySlug")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -443,6 +474,8 @@ namespace LocalLeadAi.Migrations.Postgres.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanySlug");
 
                     b.HasIndex("Email")
                         .IsUnique();

@@ -37,7 +37,7 @@ public class LeadRepository : Repository<Lead>, ILeadRepository
             .ToListAsync();
     }
 
-    private IQueryable<Lead> ApplyFilters(LeadStatus? status, Guid? assignedUserId, string? tag)
+    private IQueryable<Lead> ApplyFilters(LeadStatus? status, Guid? assignedUserId, string? tag, string? companySlug = null)
     {
         var query = _context.Leads
             .Include(l => l.Business)
@@ -59,8 +59,12 @@ public class LeadRepository : Repository<Lead>, ILeadRepository
 
         if (!string.IsNullOrWhiteSpace(tag))
         {
-            // Simple check: assume tags are semi-colon separated
             query = query.Where(l => l.Tags != null && l.Tags.ToLower().Contains(tag.ToLower()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(companySlug))
+        {
+            query = query.Where(l => l.CompanySlug == companySlug);
         }
 
         return query;
@@ -71,9 +75,10 @@ public class LeadRepository : Repository<Lead>, ILeadRepository
         Guid? assignedUserId,
         string? tag,
         int skip,
-        int take)
+        int take,
+        string? companySlug = null)
     {
-        var query = ApplyFilters(status, assignedUserId, tag);
+        var query = ApplyFilters(status, assignedUserId, tag, companySlug);
         return await query
             .OrderByDescending(l => l.CreatedAt)
             .Skip(skip)
@@ -81,9 +86,9 @@ public class LeadRepository : Repository<Lead>, ILeadRepository
             .ToListAsync();
     }
 
-    public async Task<int> GetLeadsCountAsync(LeadStatus? status, Guid? assignedUserId, string? tag)
+    public async Task<int> GetLeadsCountAsync(LeadStatus? status, Guid? assignedUserId, string? tag, string? companySlug = null)
     {
-        var query = ApplyFilters(status, assignedUserId, tag);
+        var query = ApplyFilters(status, assignedUserId, tag, companySlug);
         return await query.CountAsync();
     }
 

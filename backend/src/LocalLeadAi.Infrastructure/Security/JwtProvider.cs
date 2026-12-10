@@ -37,7 +37,8 @@ public class JwtProvider : IJwtProvider
             new Claim(ClaimTypes.Role, user.Role.ToString()),
             new Claim("credentialVersion", GetCredentialStamp(user)),
             new Claim("firstName", user.FirstName),
-            new Claim("lastName", user.LastName)
+            new Claim("lastName", user.LastName),
+            new Claim("company", user.CompanySlug ?? string.Empty)
         };
 
         var token = new JwtSecurityToken(

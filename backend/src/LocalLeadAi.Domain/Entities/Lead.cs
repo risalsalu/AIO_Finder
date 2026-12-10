@@ -12,9 +12,10 @@ public class Lead : BaseEntity
     public string? Tags { get; set; } // e.g. "seo;email-outreach;call"
     public DateTime? ReminderDate { get; set; }
     public Guid? AssignedUserId { get; set; }
+    public string CompanySlug { get; set; } = CompanyCatalog.Neoriz;
 
     public Business Business { get; set; } = null!;
     public User? AssignedUser { get; set; }
-    
+
     public ICollection<LeadTimeline> Timelines { get; set; } = new List<LeadTimeline>();
 }

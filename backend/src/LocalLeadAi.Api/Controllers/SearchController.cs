@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Application.Interfaces;
 using LocalLeadAi.Domain.Entities;
 using LocalLeadAi.Domain.Interfaces;
@@ -268,6 +269,7 @@ public partial class SearchController : ControllerBase
                     Longitude = longitude,
                     Radius = radius,
                     ResultsCount = sortedResults.Count,
+                    CompanySlug = CompanyContext.ResolveCompany(User, Request),
                     UserId = userId.Value
                 };
                 await _unitOfWork.SearchHistories.AddAsync(history);

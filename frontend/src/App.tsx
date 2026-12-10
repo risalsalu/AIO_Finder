@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import PrivateLayout from './components/common/PrivateLayout';
 import Login from './pages/Login';
+import CompanySelect from './pages/CompanySelect';
 import Dashboard from './pages/Dashboard';
 import Search from './pages/Search';
 import Crm from './pages/Crm';
@@ -35,6 +36,7 @@ const App: React.FC = () => {
           <Routes>
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
+            <Route path="/select-company" element={<CompanySelect />} />
 
             {/* Protected Layout Shell */}
             <Route path="/" element={<PrivateLayout />}>

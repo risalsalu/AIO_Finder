@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Hangfire;
 using LocalLeadAi.Api.Controllers;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Application.DTOs.Auth;
 using LocalLeadAi.Application.DTOs.Lead;
 using LocalLeadAi.Application.Interfaces;
@@ -299,5 +300,46 @@ public class SecurityFlowTests
         Assert.Contains("Refresh", methods);
         Assert.Contains("Revoke", methods);
         Assert.Contains("GetMe", methods);
+    }
+
+    [Fact]
+    public async Task CompanyUserSeederAndCompanyContextIsolateNeorizAndEmblingo()
+    {
+        using var db = CreateDb();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["CompanySeed:EmblingoPassword"] = "TestEmblingoPass123!",
+            ["CompanySeed:NeorizPassword"] = "TestNeorizPass123!",
+        }).Build();
+
+        await CompanyUserSeeder.EnsureCompanyUsersAsync(db, new PasswordHasher(), config);
+        var users = await db.Users.ToListAsync();
+        Assert.Equal(5, users.Count);
+        Assert.Equal(3, users.Count(u => u.CompanySlug == CompanyCatalog.Emblingo));
+        Assert.Equal(2, users.Count(u => u.CompanySlug == CompanyCatalog.Neoriz));
+
+        // Company-locked user cannot spoof another company via X-Company-Id
+        var emblingoUser = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Role, "User"),
+            new Claim("company", CompanyCatalog.Emblingo),
+        }, "Test"));
+        var spoofRequest = new DefaultHttpContext().Request;
+        spoofRequest.Headers[CompanyContext.HeaderName] = CompanyCatalog.Neoriz;
+        Assert.Equal(CompanyCatalog.Emblingo, CompanyContext.ResolveCompany(emblingoUser, spoofRequest));
+        Assert.False(CompanyContext.IsMainAdmin(emblingoUser));
+
+        // Main Admin (Admin role + empty company claim) can switch between Neoriz and Emblingo
+        var mainAdmin = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Role, "Admin"),
+            new Claim("company", string.Empty),
+        }, "Test"));
+        Assert.True(CompanyContext.IsMainAdmin(mainAdmin));
+        var switchReq = new DefaultHttpContext().Request;
+        switchReq.Headers[CompanyContext.HeaderName] = CompanyCatalog.Emblingo;
+        Assert.Equal(CompanyCatalog.Emblingo, CompanyContext.ResolveCompany(mainAdmin, switchReq));
+        switchReq.Headers[CompanyContext.HeaderName] = CompanyCatalog.Neoriz;
+        Assert.Equal(CompanyCatalog.Neoriz, CompanyContext.ResolveCompany(mainAdmin, switchReq));
     }
 }

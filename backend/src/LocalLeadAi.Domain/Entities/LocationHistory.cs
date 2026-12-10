@@ -13,6 +13,7 @@ public class LocationHistory : BaseEntity
     public string? State { get; set; }
     public string? Country { get; set; }
     public string? PostalCode { get; set; }
-    
+    public string CompanySlug { get; set; } = CompanyCatalog.Neoriz;
+
     public User User { get; set; } = null!;
 }

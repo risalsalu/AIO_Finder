@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Domain.Interfaces;
 using LocalLeadAi.Domain.Entities;
 
@@ -31,7 +32,8 @@ public class SearchHistoryController : ControllerBase
             return Unauthorized("User is not authenticated.");
         }
 
-        var history = await _unitOfWork.SearchHistories.GetByUserIdAsync(userId.Value);
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var history = await _unitOfWork.SearchHistories.GetAsync(s => s.CompanySlug == company);
         return Ok(history);
     }
 
@@ -55,7 +57,7 @@ public class SearchHistoryController : ControllerBase
 
         // Verify ownership (unless admin)
         var isAdmin = User.IsInRole("Admin");
-        if (entry.UserId != userId && !isAdmin)
+        if (entry.CompanySlug != CompanyContext.ResolveCompany(User, Request))
         {
             return Forbid("You do not have permission to delete this search history entry.");
         }

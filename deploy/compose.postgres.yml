@@ -43,6 +43,8 @@ services:
       Hangfire__WorkerCount: '1'
       Database__AutoMigrate: 'false'
       Google__ApiKey: ${GOOGLE_PLACES_API_KEY:-}
+      CompanySeed__EmblingoPassword: ${SEED_EMBLINGO_PASSWORD:-}
+      CompanySeed__NeorizPassword: ${SEED_NEORIZ_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

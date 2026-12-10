@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Domain.Entities;
 using LocalLeadAi.Infrastructure.Data;
 using LocalLeadAi.Infrastructure.Services;
@@ -33,8 +34,7 @@ public class AssistantController(AppDbContext db, LocalAgentClient agent) : Cont
         if (!request.AllowExternalProcessing)
             return BadRequest(new { message = "Consent is required: the question and retrieved CRM snippets will be sent to Google Gemini." });
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
-        var query = db.Leads.AsNoTracking().AsQueryable();
-        if (!User.IsInRole("Admin")) query = query.Where(lead => lead.AssignedUserId == userId);
+        var query = CompanyContext.FilterLeads(db.Leads.AsNoTracking(), User, Request, userId);
         if (request.LeadId.HasValue) query = query.Where(lead => lead.Id == request.LeadId.Value);
         // Bound note/SEO text in SQL before materialization, not after loading large records.
         var leads = await query.OrderByDescending(lead => lead.UpdatedAt ?? lead.CreatedAt).Take(200)

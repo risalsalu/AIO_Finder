@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Application.Interfaces;
 using LocalLeadAi.Domain.Interfaces;
 using LocalLeadAi.Domain.Entities;
@@ -55,7 +56,8 @@ public class LocationController : ControllerBase
                 District = result.District,
                 State = result.State,
                 Country = result.Country,
-                PostalCode = result.PostalCode
+                PostalCode = result.PostalCode,
+                CompanySlug = CompanyContext.ResolveCompany(User, Request)
             };
             await _unitOfWork.LocationHistories.AddAsync(history);
             await _unitOfWork.CompleteAsync();
