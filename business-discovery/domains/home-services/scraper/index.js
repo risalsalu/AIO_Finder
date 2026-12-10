@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Home Services'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Home Services'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Home Services.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Home Services.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Home Services.xlsx'), generateExcelXml(validatedList, 'Home Services'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Home Services.xls'), generateExcelXml(validatedList, 'Home Services'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Home Services.pdf'), generatePdfReport(validatedList, 'Home Services', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

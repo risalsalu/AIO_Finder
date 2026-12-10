@@ -165,3 +165,10 @@ def test_fetch_pins_public_ip_and_does_not_forward_service_credentials(monkeypat
         def close(self): pass
     monkeypatch.setattr("http.client.HTTPConnection", Connection)
     assert fetch_page("http://example.com/contact?test=1").html == "<title>Fetched</title>"
+
+
+def test_pagespeed_score_is_populated_when_fetcher_returns_value():
+    c = TestClient(create_app(KEY, lambda _: Page("https://example.com/", HTML), lambda _: 84.5), base_url="http://127.0.0.1")
+    response = c.post("/v1/audits/website", json=payload(website="https://example.com"), headers=HEADERS)
+    assert response.status_code == 200
+    assert response.json()["analysis"]["pageSpeedScore"] == 84.5

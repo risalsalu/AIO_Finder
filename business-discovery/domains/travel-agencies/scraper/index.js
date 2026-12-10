@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Travel Agencies & Tourism'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Travel Agencies & Tourism'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Travel Agencies & Tourism.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Travel Agencies & Tourism.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Travel Agencies & Tourism.xlsx'), generateExcelXml(validatedList, 'Travel Agencies & Tourism'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Travel Agencies & Tourism.xls'), generateExcelXml(validatedList, 'Travel Agencies & Tourism'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Travel Agencies & Tourism.pdf'), generatePdfReport(validatedList, 'Travel Agencies & Tourism', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

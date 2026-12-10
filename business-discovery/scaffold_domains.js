@@ -249,7 +249,7 @@ function scaffold() {
 Independent business discovery module targeting the **${d.name}** business domain.
 
 ## Folder Structure
-- \`data/\`: Cleansed spatial records (\`clean.json\`, \`clean.csv\`, \`master.xlsx\`).
+- \`data/\`: Cleansed spatial records (\`clean.json\`, \`clean.csv\`, \`master.xls\`).
 - \`exports/\`: XLSX, CSV, JSON, and PDF files.
 - \`reports/\`: Generated markdown summaries, quality audits, spatial density, and statistics.
 - \`logs/\`: Trace logs (API requests, duplicate merging, validations, errors).
@@ -389,14 +389,14 @@ async function runSearch(lat, lng, radiusKm) {
     const dataDir = path.join(domainPath, 'data');
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, '${d.name}'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, '${d.name}'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
     const exportsDir = path.join(domainPath, 'exports');
     fs.writeFileSync(path.join(exportsDir, '${d.name}.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, '${d.name}.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, '${d.name}.xlsx'), generateExcelXml(validatedList, '${d.name}'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, '${d.name}.xls'), generateExcelXml(validatedList, '${d.name}'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, '${d.name}.pdf'), generatePdfReport(validatedList, '${d.name}', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

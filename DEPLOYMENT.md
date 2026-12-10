@@ -74,7 +74,7 @@ At verification, the workstation/embedded browser's upstream resolver still cach
 
 API and Node defaults are VK Maps, then Private.coffee. VK Maps returned live data from Mumbai. Private.coffee returned an internal missing-database-socket HTML error. The German endpoints were removed after checking their current commercial-application restrictions. See [OpenStreetMap's instance/policy list](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances). Search coordinates/categories are sent to the chosen provider; free public instances do not provide an availability guarantee. Total provider failures return 503 without caching invented empty results.
 
-Known limits remain: proximity deduplication can merge nearby shops; reminder dates save but notifications are incomplete; dashboard revenue/simplified metrics retain assumptions; Google Places is unconfigured; password recovery delivery is unconfigured. Historical reports may contain earlier invented values and were excluded from the release. Legacy per-domain XML exports may still use .xlsx names. Missing OSM ratings/reviews are not verified Google ratings. Durable queueing is not exactly-once execution per business. No sustained concurrency/load test or full authenticated browser walkthrough was performed.
+Known limits remain: dashboard revenue/simplified metrics retain assumptions; Google Places is unconfigured (discovery uses Overpass with free-text and `"all"` business query support); email/SMTP password recovery and external reminder notifications require SMTP credentials; PageSpeed Insights is optional (`PAGESPEED_ENABLED=true`). Historical reports may contain earlier invented values and were excluded from the release. Missing OSM ratings/reviews are not verified Google ratings. Durable queueing is not exactly-once execution per business. No sustained concurrency/load test or full authenticated browser walkthrough was performed.
 
 ## Server management
 
@@ -151,7 +151,19 @@ To recover, stop writers, retain the current database and obtain approval before
 
 The active host Nginx configuration is /etc/nginx/sites-available/aio-finder. Certificate/key files remain under /etc/letsencrypt/live/finder.neorizsolutions.com/, never in source. Certbot's timer renews automatically. Test with `sudo certbot renew --dry-run --no-random-sleep-on-renew` to avoid the normal randomized delay. Validate Nginx before reload. If Cloudflare proxying is enabled later, retain origin TLS and use Full (strict), never Flexible. Change only the approved subdomain.
 
-github-actions.yml.example is intentionally inactive and manual-only. Review/commit the intended source first: git archive HEAD omits uncommitted work. Configure required reviewers on a production environment, a dedicated deploy user, narrowly scoped sudo, protected SSH secrets and verified known_hosts before adopting it. It has no push trigger, verifies readiness and does not approve migrations. apply-upload.sh preserves a source snapshot for manual rollback. No automatic deployment was enabled.
+Active GitHub Actions workflows:
+
+- `.github/workflows/ci.yml` runs backend unit tests, frontend lint/build/tests, and `business-discovery` tests on pushes and pull requests to `main` and `production`.
+- `.github/workflows/deploy.yml` packages `HEAD` with `git archive` and deploys `production` to Lightsail (`65.0.63.234`) via pinned SSH (`PRODUCTION_HOST`, `PRODUCTION_USER`, `PRODUCTION_SSH_KEY`, `PRODUCTION_KNOWN_HOSTS`) and `/opt/aio-finder/deploy/apply-upload.sh`.
+- `production` is protected to require PRs from `main` and passing CI checks before merge/deploy.
+
+## Post-discovery updates — 2026-12-10
+
+- Added an in-app due-reminder badge in `Navbar.tsx` polling `/api/workspace/accounts?view=followups&dueOnly=true` and linking to `/follow-ups`.
+- Added `SmtpPasswordResetDelivery` for optional SMTP password-reset emails when `PasswordReset:Smtp:Host` and `PasswordReset:Smtp:From` are configured.
+- Upgraded `OverpassSearchService.cs`, `Search.tsx`, and `Discovery.tsx` to support Google-style free-text keywords and `"all"` business searches.
+- Renamed legacy Node XML workbook outputs in `business-discovery/` from `.xlsx` to `.xls`.
+- Added optional Google PageSpeed Insights mobile score fetching in `local-agent` (`PAGESPEED_ENABLED=true`, optional `PAGESPEED_API_KEY`).
 
 ## Gemini RAG deployment update — 2026-12-10
 

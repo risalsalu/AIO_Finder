@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Bike Showrooms & Dealers'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Bike Showrooms & Dealers'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Bike Showrooms & Dealers.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Bike Showrooms & Dealers.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Bike Showrooms & Dealers.xlsx'), generateExcelXml(validatedList, 'Bike Showrooms & Dealers'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Bike Showrooms & Dealers.xls'), generateExcelXml(validatedList, 'Bike Showrooms & Dealers'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Bike Showrooms & Dealers.pdf'), generatePdfReport(validatedList, 'Bike Showrooms & Dealers', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

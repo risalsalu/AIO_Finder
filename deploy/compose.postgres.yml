@@ -72,6 +72,7 @@ services:
       RAG_ENABLED: ${RAG_ENABLED:-false}
       GEMINI_DAILY_REQUEST_LIMIT: ${GEMINI_DAILY_REQUEST_LIMIT:-20}
       RAG_USAGE_PATH: /data/rag-usage.sqlite3
+      PAGESPEED_ENABLED: ${PAGESPEED_ENABLED:-true}
     volumes:
       - rag-usage:/data
     mem_limit: 128m
