@@ -184,6 +184,7 @@ try
             var passwordHasher = services.GetRequiredService<LocalLeadAi.Application.Interfaces.IPasswordHasher>();
             if (app.Environment.IsDevelopment())
                 await DbSeeder.SeedAsync(dbContext, passwordHasher);
+            await CompanyUserSeeder.EnsureCompanyUsersAsync(dbContext, passwordHasher, builder.Configuration);
             Log.Information("Database seeded successfully.");
         }
         catch (Exception ex)

@@ -37,7 +37,7 @@ public class ProspectsController(AppDbContext db) : ControllerBase
         new[] { "restaurant", "cafe", "café", "bakery", "fast_food" }.Any(c => (lead.Business.Category ?? "").Contains(c, StringComparison.OrdinalIgnoreCase)) ? 1 : 0
     ];
     private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
-    private IQueryable<Lead> Visible() => db.Leads.Where(l => User.IsInRole("Admin") || l.AssignedUserId == UserId);
+    private IQueryable<Lead> Visible() => CompanyContext.FilterLeads(db.Leads, User, Request, UserId);
 
     public static SalesObservation? Read(LeadTimeline timeline)
     {

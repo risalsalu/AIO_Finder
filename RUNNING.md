@@ -100,7 +100,7 @@ The frontend is a **React** application built with **TypeScript**, **Vite**, and
 Once the frontend page loads, you can log in using one of the pre-seeded user accounts.
 
 ### 👑 Admin User (Full Access)
-* **Email:** `admin@localleadai.com`
+* **Email:** `admin@aifinder.com`
 * **Password:** `AdminPass123!`
 
 ### 👤 Regular User

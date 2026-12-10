@@ -16,7 +16,7 @@ namespace LocalLeadAi.Api.Controllers;
 public class WorkspaceController(AppDbContext db) : ControllerBase
 {
     private Guid UserId => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
-    private IQueryable<Lead> Visible() => db.Leads.Where(l => User.IsInRole("Admin") || l.AssignedUserId == UserId);
+    private IQueryable<Lead> Visible() => CompanyContext.FilterLeads(db.Leads, User, Request, UserId);
     private static bool ValidPage(int page, int pageSize) => page is >= 1 and <= 1000000 && pageSize is >= 1 and <= 100;
 
     [HttpGet("accounts")]
@@ -54,7 +54,9 @@ public class WorkspaceController(AppDbContext db) : ControllerBase
     {
         if (UserId == Guid.Empty) return Unauthorized();
         if (!ValidPage(page, pageSize)) return BadRequest("Invalid pagination.");
-        var query = db.SearchHistories.AsNoTracking().Where(s => s.UserId == UserId);
+        var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var query = db.SearchHistories.AsNoTracking().Where(s => isScopedToCompany ? s.CompanySlug == company : s.UserId == UserId);
         var total = await query.CountAsync();
         var items = await query.OrderByDescending(s => s.CreatedAt).ThenBy(s => s.Id).Skip((page - 1) * pageSize).Take(pageSize)
             .Select(s => new { s.Id, s.Category, s.Latitude, s.Longitude, s.Radius, s.ResultsCount, s.CreatedAt }).ToArrayAsync();

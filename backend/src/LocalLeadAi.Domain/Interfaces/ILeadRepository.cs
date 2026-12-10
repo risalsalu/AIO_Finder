@@ -15,7 +15,8 @@ public interface ILeadRepository : IRepository<Lead>
         Guid? assignedUserId,
         string? tag,
         int skip,
-        int take);
-    Task<int> GetLeadsCountAsync(LeadStatus? status, Guid? assignedUserId, string? tag);
+        int take,
+        string? companySlug = null);
+    Task<int> GetLeadsCountAsync(LeadStatus? status, Guid? assignedUserId, string? tag, string? companySlug = null);
     Task<Dictionary<LeadStatus, int>> GetLeadCountByStatusAsync();
 }

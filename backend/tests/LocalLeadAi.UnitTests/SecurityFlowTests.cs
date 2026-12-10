@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Hangfire;
 using LocalLeadAi.Api.Controllers;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Application.DTOs.Auth;
 using LocalLeadAi.Application.DTOs.Lead;
 using LocalLeadAi.Application.Interfaces;
@@ -286,5 +287,102 @@ public class SecurityFlowTests
         Assert.Empty(await service.SearchNearbyAsync("furniture", 10, 20, 5));
         Assert.Contains("[\"shop\"~\"furniture\",i]", queries[0]);
         Assert.Contains("[\"shop\"][\"name\"~\"furniture\",i]", queries[0]);
+    }
+
+    [Fact]
+    public void AuthControllerDisablesPublicRegistrationAndPasswordResetEndpoints()
+    {
+        var methods = typeof(AuthController).GetMethods().Select(m => m.Name).ToHashSet();
+        Assert.DoesNotContain("Register", methods);
+        Assert.DoesNotContain("ForgotPassword", methods);
+        Assert.DoesNotContain("ResetPassword", methods);
+        Assert.Contains("Login", methods);
+        Assert.Contains("Refresh", methods);
+        Assert.Contains("Revoke", methods);
+        Assert.Contains("GetMe", methods);
+    }
+
+    [Fact]
+    public async Task CompanyUserSeederAndCompanyContextIsolateNeorizAndEmblingo()
+    {
+        using var db = CreateDb();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["CompanySeed:EmblingoPassword"] = "TestEmblingoPass123!",
+            ["CompanySeed:NeorizPassword"] = "TestNeorizPass123!",
+        }).Build();
+
+        await CompanyUserSeeder.EnsureCompanyUsersAsync(db, new PasswordHasher(), config);
+        var users = await db.Users.ToListAsync();
+        Assert.Equal(5, users.Count);
+        Assert.Equal(3, users.Count(u => u.CompanySlug == CompanyCatalog.Emblingo));
+        Assert.Equal(2, users.Count(u => u.CompanySlug == CompanyCatalog.Neoriz));
+
+        // Company-locked user cannot spoof another company via X-Company-Id
+        var emblingoUser = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Role, "User"),
+            new Claim("company", CompanyCatalog.Emblingo),
+        }, "Test"));
+        var spoofRequest = new DefaultHttpContext().Request;
+        spoofRequest.Headers[CompanyContext.HeaderName] = CompanyCatalog.Neoriz;
+        Assert.Equal(CompanyCatalog.Emblingo, CompanyContext.ResolveCompany(emblingoUser, spoofRequest));
+        Assert.False(CompanyContext.IsMainAdmin(emblingoUser));
+
+        // Main Admin (Admin role + empty company claim) can switch between Neoriz and Emblingo
+        var mainAdmin = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Role, "Admin"),
+            new Claim("company", string.Empty),
+        }, "Test"));
+        Assert.True(CompanyContext.IsMainAdmin(mainAdmin));
+        var switchReq = new DefaultHttpContext().Request;
+        switchReq.Headers[CompanyContext.HeaderName] = CompanyCatalog.Emblingo;
+        Assert.Equal(CompanyCatalog.Emblingo, CompanyContext.ResolveCompany(mainAdmin, switchReq));
+        switchReq.Headers[CompanyContext.HeaderName] = CompanyCatalog.Neoriz;
+        Assert.Equal(CompanyCatalog.Neoriz, CompanyContext.ResolveCompany(mainAdmin, switchReq));
+    }
+
+    [Fact]
+    public async Task ManualClientCreateAndEditDetailsAreScopedToCompany()
+    {
+        using var db = CreateDb();
+        var userId = Guid.NewGuid();
+        var controller = new LeadController(new UnitOfWork(db), Mock.Of<IBackgroundJobClient>())
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+                    {
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                        new Claim(ClaimTypes.Role, "User"),
+                        new Claim("company", CompanyCatalog.Emblingo),
+                    }, "Test"))
+                }
+            }
+        };
+
+        var created = Assert.IsType<CreatedAtActionResult>(await controller.CreateManualLead(new()
+        {
+            Name = "Emblingo Direct Client",
+            Category = "Retail",
+            Phone = "+91 9876543210",
+            Status = LeadStatus.Won,
+        }));
+        var lead = Assert.IsType<Lead>(created.Value);
+        Assert.Equal(CompanyCatalog.Emblingo, lead.CompanySlug);
+        Assert.Equal(LeadStatus.Won, lead.Status);
+
+        Assert.IsType<OkObjectResult>(await controller.UpdateDetails(lead.Id, new()
+        {
+            Name = "Emblingo Direct Client Updated",
+            Category = "Ecommerce",
+            City = "Kochi",
+        }));
+        var saved = await db.Leads.Include(l => l.Business).SingleAsync(l => l.Id == lead.Id);
+        Assert.Equal("Emblingo Direct Client Updated", saved.Business.Name);
+        Assert.Equal("Kochi", saved.Business.City);
     }
 }

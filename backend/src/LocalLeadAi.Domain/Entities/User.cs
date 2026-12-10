@@ -12,7 +12,11 @@ public class User : BaseEntity
     public string FirstName { get; set; } = null!;
     public string LastName { get; set; } = null!;
     public UserRole Role { get; set; } = UserRole.User;
-    
+    /// <summary>
+    /// Null for Main Admin (can access both companies); otherwise "neoriz" or "emblingo".
+    /// </summary>
+    public string? CompanySlug { get; set; }
+
     [JsonIgnore]
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
     [JsonIgnore]

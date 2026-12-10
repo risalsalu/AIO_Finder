@@ -45,6 +45,7 @@ public class AdminController : ControllerBase
             u.FirstName,
             u.LastName,
             Role = u.Role.ToString(),
+            u.CompanySlug,
             u.CreatedAt
         }));
     }

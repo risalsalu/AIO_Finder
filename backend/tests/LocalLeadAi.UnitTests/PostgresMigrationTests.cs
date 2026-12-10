@@ -13,9 +13,11 @@ public class PostgresMigrationTests
         using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql("Host=localhost;Database=unused;Username=unused", options =>
                 options.MigrationsAssembly("LocalLeadAi.Migrations.Postgres")).Options);
-        var migration = Assert.Single(db.Database.GetMigrations());
-        Assert.EndsWith("_InitialPostgres", migration);
+        var migrations = db.Database.GetMigrations().ToArray();
+        Assert.Contains(migrations, m => m.EndsWith("_InitialPostgres"));
+        Assert.Contains(migrations, m => m.EndsWith("_AddCompanyTenants"));
         var script = db.GetService<IMigrator>().GenerateScript();
+        Assert.Contains("\"CompanySlug\"", script);
         foreach (var table in new[] { "Users", "Businesses", "Leads", "RefreshTokens", "WebsiteAnalyses", "LeadScores", "ApiCaches", "LeadTimelines", "SearchHistories", "LocationHistories" })
             Assert.Contains($"CREATE TABLE \"{table}\"", script);
         Assert.Contains("jsonb", script);

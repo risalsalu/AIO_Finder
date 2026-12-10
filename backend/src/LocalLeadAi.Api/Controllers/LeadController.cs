@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Hangfire;
 using LocalLeadAi.Application.DTOs.Lead;
+using LocalLeadAi.Api.Services;
 using LocalLeadAi.Application.Interfaces;
 using LocalLeadAi.Domain.Entities;
 using LocalLeadAi.Domain.Enums;
@@ -46,7 +47,8 @@ public class LeadController : ControllerBase
         // Check if lead already exists
         var currentUserId = GetCurrentUserId();
         if (!currentUserId.HasValue) return Unauthorized();
-        var existing = await _unitOfWork.Leads.GetAsync(l => l.BusinessId == request.BusinessId && l.AssignedUserId == currentUserId);
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var existing = await _unitOfWork.Leads.GetAsync(l => l.BusinessId == request.BusinessId && l.CompanySlug == company);
         if (existing.Count > 0)
         {
             return BadRequest("A lead for this business already exists in the CRM.");
@@ -56,7 +58,8 @@ public class LeadController : ControllerBase
         {
             BusinessId = request.BusinessId,
             Status = LeadStatus.New,
-            AssignedUserId = currentUserId
+            AssignedUserId = currentUserId,
+            CompanySlug = company
         };
 
         var timeline = new LeadTimeline
@@ -76,6 +79,98 @@ public class LeadController : ControllerBase
         _backgroundJobs.Enqueue<IWebsiteAnalysisService>(x => x.AnalyzeWebsiteAsync(business.Id));
 
         return CreatedAtAction(nameof(GetLeadById), new { id = lead.Id }, lead);
+    }
+
+    [HttpPost("manual")]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(Lead))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateManualLead([FromBody] CreateManualLeadRequest request)
+    {
+        var currentUserId = GetCurrentUserId();
+        if (!currentUserId.HasValue) return Unauthorized();
+
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var business = new Business
+        {
+            GooglePlaceId = $"manual:{company}:{Guid.NewGuid():N}",
+            Name = request.Name.Trim(),
+            Category = string.IsNullOrWhiteSpace(request.Category) ? "Client" : request.Category.Trim(),
+            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
+            Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim(),
+            Website = string.IsNullOrWhiteSpace(request.Website) ? null : request.Website.Trim(),
+            Address = string.IsNullOrWhiteSpace(request.Address) ? "Manual entry" : request.Address.Trim(),
+            City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim(),
+        };
+
+        await _unitOfWork.Businesses.AddAsync(business);
+
+        var reminderUtc = request.ReminderDate.HasValue
+            ? (request.ReminderDate.Value.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(request.ReminderDate.Value, DateTimeKind.Utc)
+                : request.ReminderDate.Value.ToUniversalTime())
+            : (DateTime?)null;
+
+        var lead = new Lead
+        {
+            BusinessId = business.Id,
+            Business = business,
+            Status = request.Status,
+            Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            Tags = string.IsNullOrWhiteSpace(request.Tags) ? null : request.Tags.Trim(),
+            ReminderDate = reminderUtc,
+            AssignedUserId = currentUserId,
+            CompanySlug = company,
+        };
+
+        lead.Timelines.Add(new LeadTimeline
+        {
+            LeadId = lead.Id,
+            ActionType = "ManualCreated",
+            Details = $"Client added manually with stage {request.Status}.",
+            PerformedByUserId = currentUserId,
+        });
+
+        await _unitOfWork.Leads.AddAsync(lead);
+        await _unitOfWork.CompleteAsync();
+
+        if (!string.IsNullOrWhiteSpace(business.Website))
+        {
+            _backgroundJobs.Enqueue<IWebsiteAnalysisService>(x => x.AnalyzeWebsiteAsync(business.Id));
+        }
+
+        return CreatedAtAction(nameof(GetLeadById), new { id = lead.Id }, lead);
+    }
+
+    [HttpPut("{id}/details")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateDetails(Guid id, [FromBody] UpdateLeadDetailsRequest request)
+    {
+        var lead = await _unitOfWork.Leads.GetWithDetailsAsync(id);
+        if (lead == null || !CanAccessLead(lead))
+        {
+            return NotFound("Lead not found.");
+        }
+
+        lead.Business.Name = request.Name.Trim();
+        lead.Business.Category = string.IsNullOrWhiteSpace(request.Category) ? lead.Business.Category : request.Category.Trim();
+        lead.Business.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        lead.Business.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        lead.Business.Website = string.IsNullOrWhiteSpace(request.Website) ? null : request.Website.Trim();
+        lead.Business.Address = string.IsNullOrWhiteSpace(request.Address) ? lead.Business.Address : request.Address.Trim();
+        lead.Business.City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim();
+        lead.Business.UpdatedAt = DateTime.UtcNow;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await _unitOfWork.LeadTimelines.AddAsync(new LeadTimeline
+        {
+            LeadId = lead.Id,
+            ActionType = "DetailsUpdated",
+            Details = "Client contact details updated.",
+            PerformedByUserId = GetCurrentUserId(),
+        });
+
+        await _unitOfWork.CompleteAsync();
+        return Ok(new { message = "Client details updated." });
     }
 
     [HttpGet]
@@ -113,9 +208,10 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> GetDashboardSummary()
     {
         if (!GetCurrentUserId().HasValue) return Unauthorized();
-        var isAdmin = User.IsInRole("Admin");
-        var userId = GetCurrentUserId();
-        var allLeads = await _unitOfWork.Leads.GetAsync(l => isAdmin || l.AssignedUserId == userId);
+        var userId = GetCurrentUserId()!.Value;
+        var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var allLeads = await _unitOfWork.Leads.GetAsync(l => isScopedToCompany ? l.CompanySlug == company : l.AssignedUserId == userId);
         var statusCounts = Enum.GetValues<LeadStatus>().ToDictionary(status => status, status => allLeads.Count(l => l.Status == status));
 
         // Compute dashboard metrics
@@ -338,7 +434,10 @@ public class LeadController : ControllerBase
     public async Task<IActionResult> ExportLeads([FromQuery] string format = "csv")
     {
         if (!GetCurrentUserId().HasValue) return Unauthorized();
-        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, User.IsInRole("Admin") ? null : GetCurrentUserId(), null, 0, 1000);
+        var userId = GetCurrentUserId()!.Value;
+        var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
+        var company = isScopedToCompany ? CompanyContext.ResolveCompany(User, Request) : null;
+        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, isScopedToCompany ? null : userId, null, 0, 1000, company);
 
         if (format.ToLower() == "json")
         {

@@ -19,8 +19,8 @@ public record ImportDiscoveryRequest([Required, MinLength(1), MaxLength(20)] Gui
 
 public partial class SearchController
 {
-    private IQueryable<Lead> DiscoveryLeads(AppDbContext db) => db.Leads.AsNoTracking()
-        .Where(l => User.IsInRole("Admin") || l.AssignedUserId == GetCurrentUserId()).Include(l => l.Timelines);
+    private IQueryable<Lead> DiscoveryLeads(AppDbContext db) =>
+        CompanyContext.FilterLeads(db.Leads.AsNoTracking(), User, Request, GetCurrentUserId() ?? Guid.Empty).Include(l => l.Timelines);
 
     private async Task<RankedListing[]> RankListings(AppDbContext db, IEnumerable<Business> businesses, string? service,
         DateTime? observedAt = null, bool cached = true, bool distances = false)
@@ -103,8 +103,9 @@ public partial class SearchController
             if (snapshot == null || ids.Any(id => !snapshot.Items.Any(r => r.Business.Id == id))) return BadRequest("Selection does not belong to this discovery result.");
         }
         await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable) : null;
+        var company = CompanyContext.ResolveCompany(User, Request);
         var businesses = await db.Businesses.Include(b => b.WebsiteAnalysis).Where(b => ids.Contains(b.Id)).ToListAsync();
-        var existing = await db.Leads.Where(l => l.AssignedUserId == owner && ids.Contains(l.BusinessId)).ToListAsync();
+        var existing = await CompanyContext.FilterLeads(db.Leads, User, Request, owner.Value).Where(l => ids.Contains(l.BusinessId)).ToListAsync();
         var imported = new List<object>(); var skipped = new List<object>(); var created = new List<Lead>();
         foreach (var id in ids)
         {
@@ -122,7 +123,7 @@ public partial class SearchController
             // Keep within the existing timeline column; source and score survive even unusually long audit text.
             if (details.Length > 1000) details = JsonSerializer.Serialize(evidence with { Evidence = ["Review saved business facts and audit to qualify this service."] });
             if (details.Length > 1000) { skipped.Add(new { businessId = id, reason = "Provider reference is too long" }); continue; }
-            var lead = new Lead { BusinessId = id, AssignedUserId = owner, Tags = $"discovery;service:{opportunity.Service}" };
+            var lead = new Lead { BusinessId = id, AssignedUserId = owner, CompanySlug = company, Tags = $"discovery;service:{opportunity.Service}" };
             lead.Timelines.Add(new LeadTimeline { LeadId = lead.Id, ActionType = DiscoveryRanking.EventType, Details = details, PerformedByUserId = owner });
             db.Leads.Add(lead); created.Add(lead);
             imported.Add(new { businessId = id, leadId = lead.Id, service = opportunity.Service, opportunity.Score });

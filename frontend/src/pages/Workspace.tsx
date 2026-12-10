@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, ArrowDownToLine, CalendarClock, Users, Activity, BarChart3, ShieldCheck, Search } from 'lucide-react';
+import { RefreshCw, ArrowDownToLine, CalendarClock, Users, Activity, BarChart3, ShieldCheck, Search, Plus, Phone, Mail } from 'lucide-react';
 import api from '../lib/axios';
 import { apiError, serviceLabels, stageLabels, timelineText } from '../lib/discovery';
+import AddClientModal from '../components/crm/AddClientModal';
 
 const card = 'min-w-0 rounded-2xl border border-border bg-card p-5';
 const button = 'rounded-xl border border-border px-4 py-2 text-sm disabled:opacity-40';
@@ -24,17 +25,102 @@ function Pages({ page, total, setPage }: { page: number; total: number; setPage:
 function Empty({ children }: { children: React.ReactNode }) { return <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">{children}</div>; }
 
 export function Accounts({ clients = false }: { clients?: boolean }) {
-  const [page, setPage] = useState(1); const [dueOnly, setDueOnly] = useState(false); const client = useQueryClient();
+  const [page, setPage] = useState(1); const [dueOnly, setDueOnly] = useState(false); const [search, setSearch] = useState(''); const [addOpen, setAddOpen] = useState(false);
+  const [editingFollowup, setEditingFollowup] = useState<Record<string, string>>({});
+  const client = useQueryClient();
   const query = useQuery<Page<Account>>({ queryKey: ['workspace', 'accounts', clients, dueOnly, page], queryFn: async () => (await api.get('/api/workspace/accounts', { params: { view: clients ? 'clients' : 'followups', dueOnly, page } })).data });
-  const clear = useMutation({ mutationFn: (id: string) => api.put(`/api/lead/${id}/reminder`, { reminderDate: null }), onSuccess: () => {
-    for (const key of ['workspace', 'leads', 'prospects', 'lead-details']) client.invalidateQueries({ queryKey: [key] });
-  } });
-  return <div className="space-y-5 [overflow-wrap:anywhere]"><Header title={clients ? 'Client accounts' : 'Follow-up desk'} description={clients ? 'Accounts marked Won in your CRM pipeline. Service observations remain in each account’s history.' : 'Manage reminders for open deals. Notifications and outreach are not sent from this screen.'} />
-    {!clients && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dueOnly} onChange={e => { setDueOnly(e.target.checked); setPage(1); }} />Due now or overdue</label>}
-    {query.isPending && <p role="status">Loading accounts…</p>}{query.isError && <Failure error={query.error} />}{clear.isError && <Failure error={clear.error} />}
-    {query.data?.total === 0 && <Empty>{clients ? 'No won accounts yet. Update confirmed deals in CRM Pipeline.' : 'No follow-ups match this view. Set a reminder on an account in CRM Pipeline.'}</Empty>}
-    <div className="grid gap-4 lg:grid-cols-2">{query.data?.items.map(account => <article key={account.id} className={card}><div className="flex items-start gap-3">{clients ? <Users className="shrink-0 text-primary" size={20} /> : <CalendarClock className="shrink-0 text-primary" size={20} />}<div className="min-w-0"><h3 className="font-bold">{account.name}</h3><p className="text-xs text-muted-foreground">{account.category} · {account.city} · {stageLabels[account.status]}</p></div></div>{account.reminderDate && <p className="mt-4 text-sm">Follow-up: {when(account.reminderDate)}</p>}<div className="mt-4 flex flex-wrap gap-3"><Link to={`/crm?lead=${account.id}`} className="text-sm font-semibold text-primary underline">Open account</Link>{!clients && <button disabled={clear.isPending} onClick={() => clear.mutate(account.id)} className="text-sm text-muted-foreground underline">Clear reminder</button>}</div></article>)}</div>
+  const invalidateAll = () => {
+    for (const key of ['workspace', 'leads', 'prospects', 'lead-details', 'dashboard-summary']) client.invalidateQueries({ queryKey: [key] });
+  };
+  const clear = useMutation({ mutationFn: (id: string) => api.put(`/api/lead/${id}/reminder`, { reminderDate: null }), onSuccess: invalidateAll });
+  const setReminder = useMutation({
+    mutationFn: ({ id, reminderDate }: { id: string; reminderDate: string }) =>
+      api.put(`/api/lead/${id}/reminder`, { reminderDate: new Date(reminderDate).toISOString() }),
+    onSuccess: invalidateAll,
+  });
+  const changeStage = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: number }) => api.put(`/api/lead/${id}/status`, { status }),
+    onSuccess: invalidateAll,
+  });
+
+  const filteredItems = (query.data?.items ?? []).filter(a => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return [a.name, a.category, a.city, a.phone, a.email].some(v => v?.toLowerCase().includes(q));
+  });
+
+  return <div className="space-y-5 [overflow-wrap:anywhere]">
+    <Header title={clients ? 'Client accounts' : 'Follow-up desk'} description={clients ? 'Manage won clients, update stages, schedule follow-ups, or add new clients directly.' : 'Manage open deal reminders, update stages, and schedule next follow-ups.'}>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setAddOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-95">
+          <Plus size={16} /> Add Client
+        </button>
+      </div>
+    </Header>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <input
+        type="search"
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        placeholder="Filter by client name, category, city, phone, or email..."
+        className="w-full sm:max-w-sm rounded-xl border border-border bg-card px-3 py-2 text-sm"
+      />
+      {!clients && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dueOnly} onChange={e => { setDueOnly(e.target.checked); setPage(1); }} />Due now or overdue</label>}
+    </div>
+    {query.isPending && <p role="status">Loading accounts…</p>}{query.isError && <Failure error={query.error} />}{clear.isError && <Failure error={clear.error} />}{changeStage.isError && <Failure error={changeStage.error} />}{setReminder.isError && <Failure error={setReminder.error} />}
+    {filteredItems.length === 0 && !query.isPending && <Empty>{clients ? 'No client accounts match this view. Click Add Client or mark a deal Won in CRM Pipeline.' : 'No follow-ups match this view. Click Add Client or schedule a follow-up.'}</Empty>}
+    <div className="grid gap-4 lg:grid-cols-2">{filteredItems.map(account => <article key={account.id} className={card + ' space-y-4'}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          {clients ? <Users className="shrink-0 text-primary mt-0.5" size={20} /> : <CalendarClock className="shrink-0 text-primary mt-0.5" size={20} />}
+          <div className="min-w-0">
+            <h3 className="font-bold truncate">{account.name}</h3>
+            <p className="text-xs text-muted-foreground">{[account.category, account.city].filter(Boolean).join(' · ') || 'Client'}</p>
+          </div>
+        </div>
+        <select
+          aria-label={`Stage for ${account.name}`}
+          value={account.status}
+          disabled={changeStage.isPending}
+          onChange={e => changeStage.mutate({ id: account.id, status: Number(e.target.value) })}
+          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold"
+        >
+          {stageLabels.map((label, idx) => <option key={label} value={idx}>{label}</option>)}
+        </select>
+      </div>
+      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+        {account.phone && <span className="inline-flex items-center gap-1"><Phone size={13} />{account.phone}</span>}
+        {account.email && <span className="inline-flex items-center gap-1"><Mail size={13} />{account.email}</span>}
+      </div>
+      <div className="rounded-xl border border-border bg-background/60 p-3 space-y-2">
+        <p className="text-xs text-muted-foreground">Follow-up: <span className="font-medium text-foreground">{when(account.reminderDate)}</span></p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="datetime-local"
+            value={editingFollowup[account.id] ?? (account.reminderDate ? new Date(account.reminderDate).toISOString().slice(0, 16) : '')}
+            onChange={e => setEditingFollowup(prev => ({ ...prev, [account.id]: e.target.value }))}
+            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
+          />
+          <button
+            type="button"
+            disabled={setReminder.isPending || !(editingFollowup[account.id] ?? (account.reminderDate ? new Date(account.reminderDate).toISOString().slice(0, 16) : ''))}
+            onClick={() => {
+              const val = editingFollowup[account.id] ?? (account.reminderDate ? new Date(account.reminderDate).toISOString().slice(0, 16) : '');
+              if (val) setReminder.mutate({ id: account.id, reminderDate: val });
+            }}
+            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+          >
+            Save follow-up
+          </button>
+          {account.reminderDate && <button disabled={clear.isPending} onClick={() => clear.mutate(account.id)} className="text-xs text-muted-foreground underline">Clear</button>}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Link to={`/crm?lead=${account.id}`} className="text-sm font-semibold text-primary underline">Open full details & notes</Link>
+      </div>
+    </article>)}</div>
     {query.data && <Pages page={page} total={query.data.total} setPage={setPage} />}
+    <AddClientModal open={addOpen} onClose={() => setAddOpen(false)} defaultStatus={clients ? 6 : 2} />
   </div>;
 }
 

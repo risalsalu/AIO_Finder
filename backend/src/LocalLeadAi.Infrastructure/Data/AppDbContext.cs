@@ -34,6 +34,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.LastName).HasMaxLength(100).IsRequired();
             entity.Property(e => e.PasswordHash).IsRequired();
             entity.Property(e => e.Role).HasConversion<int>().IsRequired();
+            entity.Property(e => e.CompanySlug).HasMaxLength(50);
+            entity.HasIndex(e => e.CompanySlug);
         });
 
         // RefreshToken
@@ -136,6 +138,8 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.AssignedUserId);
             entity.Property(e => e.Status).HasConversion<int>().IsRequired();
             entity.Property(e => e.Tags).HasMaxLength(500);
+            entity.Property(e => e.CompanySlug).HasMaxLength(50).HasDefaultValue(CompanyCatalog.Neoriz).IsRequired();
+            entity.HasIndex(e => e.CompanySlug);
         });
 
         // LeadTimeline
@@ -167,6 +171,8 @@ public class AppDbContext : DbContext
                   .HasForeignKey(e => e.UserId)
                   .OnDelete(DeleteBehavior.SetNull);
             entity.HasIndex(e => e.UserId);
+            entity.Property(e => e.CompanySlug).HasMaxLength(50).HasDefaultValue(CompanyCatalog.Neoriz).IsRequired();
+            entity.HasIndex(e => e.CompanySlug);
         });
 
         // LocationHistory
@@ -182,6 +188,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.State).HasMaxLength(150);
             entity.Property(e => e.Country).HasMaxLength(150);
             entity.Property(e => e.PostalCode).HasMaxLength(50);
+            entity.Property(e => e.CompanySlug).HasMaxLength(50).HasDefaultValue(CompanyCatalog.Neoriz).IsRequired();
+            entity.HasIndex(e => e.CompanySlug);
         });
 
         // ApiCache

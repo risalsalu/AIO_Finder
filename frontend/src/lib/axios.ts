@@ -9,12 +9,16 @@ const api = axios.create({
   },
 });
 
-// Inject Bearer token
+// Inject Bearer token and active company tenant header
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const activeCompany = localStorage.getItem('activeCompany');
+    if (activeCompany && config.headers) {
+      config.headers['X-Company-Id'] = activeCompany;
     }
     return config;
   },
@@ -31,12 +35,11 @@ api.interceptors.response.use(
       try {
         const refreshToken = localStorage.getItem('refreshToken');
         const accessToken = localStorage.getItem('accessToken');
-        
+
         if (!refreshToken || !accessToken) {
           throw new Error('Tokens missing.');
         }
 
-        // Request token refresh
         const res = await axios.post(`${API_URL}/api/auth/refresh`, {
           accessToken,
           refreshToken,
@@ -46,17 +49,17 @@ api.interceptors.response.use(
           const { accessToken: newAccess, refreshToken: newRefresh } = res.data;
           localStorage.setItem('accessToken', newAccess);
           localStorage.setItem('refreshToken', newRefresh);
-          
+
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newAccess}`;
           }
           return api(originalRequest);
         }
       } catch (refreshError) {
-        // Refresh token expired or invalid, log out
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('user');
+        localStorage.removeItem('activeCompany');
         window.location.href = '/login';
         return Promise.reject(refreshError);
       }

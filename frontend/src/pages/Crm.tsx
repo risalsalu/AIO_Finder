@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/axios';
 import { safeHttpUrl } from '../lib/html';
+import AddClientModal from '../components/crm/AddClientModal';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,7 +19,8 @@ import {
   Clock,
   ExternalLink,
   MessageSquare,
-  MapPin
+  MapPin,
+  Plus
 } from 'lucide-react';
 
 interface Business {
@@ -27,6 +29,7 @@ interface Business {
   googlePlaceId: string;
   name: string;
   address: string;
+  city?: string;
   phone?: string;
   website?: string;
   email?: string;
@@ -97,6 +100,9 @@ const Crm: React.FC = () => {
   const [editingTags, setEditingTags] = useState('');
   const [editingReminder, setEditingReminder] = useState('');
   const [exportFormat, setExportFormat] = useState('csv');
+  const [addClientOpen, setAddClientOpen] = useState(false);
+  const [editDetailsOpen, setEditDetailsOpen] = useState(false);
+  const [detailsForm, setDetailsForm] = useState({ name: '', category: '', phone: '', email: '', website: '', city: '', address: '' });
 
   // Fetch leads
   const { data: leads, isLoading } = useQuery<Lead[]>({
@@ -159,6 +165,18 @@ const Crm: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      if (selectedLeadId) refetchActiveLead();
+    }
+  });
+
+  const updateDetailsMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: typeof detailsForm }) => {
+      return await api.put(`/api/lead/${id}/details`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace'] });
+      setEditDetailsOpen(false);
       if (selectedLeadId) refetchActiveLead();
     }
   });
@@ -262,6 +280,14 @@ const Crm: React.FC = () => {
             <option value="json">JSON Dataset</option>
             <option value="pdf">PDF Document</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setAddClientOpen(true)}
+            className="flex items-center space-x-2 px-4 py-2 bg-secondary text-foreground border border-border font-bold rounded-xl hover:bg-secondary/80 transition-all duration-200 text-sm"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Client</span>
+          </button>
           <button
             onClick={handleExport}
             className="flex items-center space-x-2 px-4 py-2 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/95 transition-all duration-200 text-sm"
@@ -367,9 +393,48 @@ const Crm: React.FC = () => {
                   <span className="text-xs font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-full uppercase tracking-wider">
                     {activeLead.business.category}
                   </span>
-                  <h3 className="text-2xl font-bold tracking-tight text-foreground pt-2">
-                    {activeLead.business.name}
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <h3 className="text-2xl font-bold tracking-tight text-foreground">
+                      {activeLead.business.name}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailsForm({
+                          name: activeLead.business.name || '',
+                          category: activeLead.business.category || '',
+                          phone: activeLead.business.phone || '',
+                          email: activeLead.business.email || '',
+                          website: activeLead.business.website || '',
+                          city: activeLead.business.city || '',
+                          address: activeLead.business.address || ''
+                        });
+                        setEditDetailsOpen(v => !v);
+                      }}
+                      className="text-xs font-semibold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary/10"
+                    >
+                      {editDetailsOpen ? 'Cancel Edit' : 'Edit Client Info'}
+                    </button>
+                  </div>
+                  {editDetailsOpen && (
+                    <form
+                      onSubmit={(e) => { e.preventDefault(); updateDetailsMutation.mutate({ id: activeLead.id, data: detailsForm }); }}
+                      className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border bg-secondary/30 p-4"
+                    >
+                      <input required value={detailsForm.name} onChange={e => setDetailsForm({ ...detailsForm, name: e.target.value })} placeholder="Client Name" className="px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <input value={detailsForm.category} onChange={e => setDetailsForm({ ...detailsForm, category: e.target.value })} placeholder="Category" className="px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <input value={detailsForm.phone} onChange={e => setDetailsForm({ ...detailsForm, phone: e.target.value })} placeholder="Phone" className="px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <input type="email" value={detailsForm.email} onChange={e => setDetailsForm({ ...detailsForm, email: e.target.value })} placeholder="Email" className="px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <input value={detailsForm.website} onChange={e => setDetailsForm({ ...detailsForm, website: e.target.value })} placeholder="Website" className="px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <input value={detailsForm.city} onChange={e => setDetailsForm({ ...detailsForm, city: e.target.value })} placeholder="City" className="px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <input value={detailsForm.address} onChange={e => setDetailsForm({ ...detailsForm, address: e.target.value })} placeholder="Address" className="sm:col-span-2 px-3 py-2 rounded-lg border border-border bg-background text-sm" />
+                      <div className="sm:col-span-2 flex justify-end">
+                        <button type="submit" disabled={updateDetailsMutation.isPending} className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold">
+                          {updateDetailsMutation.isPending ? 'Saving...' : 'Save Client Info'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                     {activeLead.business.isDemo && (
                       <p className="text-xs text-amber-500">Demo data — audit results are examples. Live website audits are disabled for this fixture.</p>
                     )}
@@ -584,6 +649,7 @@ const Crm: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
+      <AddClientModal open={addClientOpen} onClose={() => setAddClientOpen(false)} />
     </div>
   );
 };

@@ -20,15 +20,6 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
-    [HttpPost("register")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthResponse))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Register([FromBody] RegisterRequest request)
-    {
-        var response = await _authService.RegisterAsync(request);
-        return Ok(response);
-    }
-
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthResponse))]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -54,23 +45,6 @@ public class AuthController : ControllerBase
     {
         await _authService.RevokeTokenAsync(refreshToken);
         return NoContent();
-    }
-
-    [HttpPost("forgot-password")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
-    {
-        await _authService.ForgotPasswordAsync(request);
-        return Ok(new { message = "If the account exists and recovery delivery is configured, reset instructions will be sent." });
-    }
-
-    [HttpPost("reset-password")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
-    {
-        await _authService.ResetPasswordAsync(request);
-        return Ok(new { message = "Password has been reset successfully." });
     }
 
     [Authorize]
