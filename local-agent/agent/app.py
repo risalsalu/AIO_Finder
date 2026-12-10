@@ -7,13 +7,17 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .audit import audit_website
+from .audit import audit_website, fetch_pagespeed_score
 from .fetcher import FetchError, Page, UnsafeUrl, fetch_page
 from .models import AuditRequest, AuditResult
 from .rag import RagLimit, RagRequest, RagResult, RagService, RagUnavailable
 
 
-def create_app(api_key: str | None = None, page_fetcher: Callable[[str], Page] = fetch_page) -> FastAPI:
+def create_app(
+    api_key: str | None = None,
+    page_fetcher: Callable[[str], Page] = fetch_page,
+    pagespeed_fetcher: Callable[[str], float | None] = fetch_pagespeed_score,
+) -> FastAPI:
     key = api_key or os.environ.get("LOCAL_AGENT_API_KEY", "")
     if len(key) < 32 or any(not "!" <= character <= "~" for character in key):
         raise RuntimeError("Set LOCAL_AGENT_API_KEY to a random ASCII secret of at least 32 characters.")
@@ -76,7 +80,8 @@ def create_app(api_key: str | None = None, page_fetcher: Callable[[str], Page] =
             raise HTTPException(status_code=429, detail="Agent is busy; retry later.")
         try:
             page = page_fetcher(request.website) if request.website and request.website.strip() else None
-            return audit_website(request, page)
+            speed = pagespeed_fetcher(page.url) if page is not None else None
+            return audit_website(request, page, page_speed_score=speed)
         except UnsafeUrl as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except FetchError as exc:

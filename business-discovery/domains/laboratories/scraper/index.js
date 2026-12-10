@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Diagnostic Laboratories'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Diagnostic Laboratories'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Diagnostic Laboratories.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Diagnostic Laboratories.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Diagnostic Laboratories.xlsx'), generateExcelXml(validatedList, 'Diagnostic Laboratories'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Diagnostic Laboratories.xls'), generateExcelXml(validatedList, 'Diagnostic Laboratories'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Diagnostic Laboratories.pdf'), generatePdfReport(validatedList, 'Diagnostic Laboratories', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

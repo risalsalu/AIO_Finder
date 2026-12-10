@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Veterinary Clinics'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Veterinary Clinics'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Veterinary Clinics.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Veterinary Clinics.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Veterinary Clinics.xlsx'), generateExcelXml(validatedList, 'Veterinary Clinics'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Veterinary Clinics.xls'), generateExcelXml(validatedList, 'Veterinary Clinics'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Veterinary Clinics.pdf'), generatePdfReport(validatedList, 'Veterinary Clinics', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

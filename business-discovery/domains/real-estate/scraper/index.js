@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Real Estate Agents'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Real Estate Agents'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Real Estate Agents.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Real Estate Agents.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Real Estate Agents.xlsx'), generateExcelXml(validatedList, 'Real Estate Agents'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Real Estate Agents.xls'), generateExcelXml(validatedList, 'Real Estate Agents'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Real Estate Agents.pdf'), generatePdfReport(validatedList, 'Real Estate Agents', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 

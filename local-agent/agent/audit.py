@@ -1,7 +1,10 @@
+import json
+import os
 import re
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
+from urllib.request import Request, urlopen
 
 from .fetcher import Page
 from .models import Analysis, AuditRequest, AuditResult, Score
@@ -81,7 +84,28 @@ class WebsiteParser(HTMLParser):
             self.title_parts.append(data)
 
 
-def audit_website(request: AuditRequest, page: Page | None) -> AuditResult:
+def fetch_pagespeed_score(url: str, timeout: float = 8.0) -> float | None:
+    """Optionally fetches mobile Lighthouse performance score (0-100) from Google PageSpeed Insights."""
+    if os.environ.get("PAGESPEED_ENABLED", "").strip().lower() != "true":
+        return None
+    try:
+        params = {"url": url, "strategy": "mobile", "category": "performance"}
+        api_key = os.environ.get("PAGESPEED_API_KEY", "").strip()
+        if api_key:
+            params["key"] = api_key
+        endpoint = f"https://www.googleapis.com/pagespeedonline/v5/runPagespeed?{urlencode(params)}"
+        req = Request(endpoint, headers={"User-Agent": "LocalLeadAi-Agent/1.0"})
+        with urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        score = data.get("lighthouseResult", {}).get("categories", {}).get("performance", {}).get("score")
+        if isinstance(score, (int, float)):
+            return round(max(0.0, min(100.0, float(score) * 100.0)), 1)
+    except Exception:
+        return None
+    return None
+
+
+def audit_website(request: AuditRequest, page: Page | None, page_speed_score: float | None = None) -> AuditResult:
     now = datetime.now(timezone.utc)
     weights = request.weights
     if page is None:
@@ -121,6 +145,7 @@ def audit_website(request: AuditRequest, page: Page | None) -> AuditResult:
             details[label] = weight
     return AuditResult(business_id=request.business_id, analysis=Analysis(
         has_https=https, has_ssl=https, mobile_friendly=parser.responsive, responsive=parser.responsive,
+        page_speed_score=page_speed_score,
         contact_form_url=parser.contact[:500] if parser.contact else None, detected_email=parser.email,
         whats_app_number=parser.whatsapp, social_links=";".join(sorted(parser.socials)) or None,
         seo_title=title, seo_description=parser.description, favicon_url=parser.favicon[:500] if parser.favicon else None,

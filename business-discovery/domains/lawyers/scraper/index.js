@@ -132,7 +132,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(path.join(dataDir, 'clean.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'clean.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(dataDir, 'master.xlsx'), generateExcelXml(validatedList, 'Lawyers & Advocates'), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'master.xls'), generateExcelXml(validatedList, 'Lawyers & Advocates'), 'utf8');
     logger.info('Successfully populated cleaned datasets to data/.');
 
     // 5. Generate exports/
@@ -140,7 +140,7 @@ async function runSearch(lat, lng, radiusKm) {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'Lawyers & Advocates.json'), JSON.stringify(validatedList, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Lawyers & Advocates.csv'), generateCsv(validatedList), 'utf8');
-    fs.writeFileSync(path.join(exportsDir, 'Lawyers & Advocates.xlsx'), generateExcelXml(validatedList, 'Lawyers & Advocates'), 'utf8');
+    fs.writeFileSync(path.join(exportsDir, 'Lawyers & Advocates.xls'), generateExcelXml(validatedList, 'Lawyers & Advocates'), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'Lawyers & Advocates.pdf'), generatePdfReport(validatedList, 'Lawyers & Advocates', lat, lng), 'utf8');
     logger.info('Successfully generated multi-format file exports to exports/.');
 
