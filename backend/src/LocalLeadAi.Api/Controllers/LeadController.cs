@@ -183,14 +183,14 @@ public class LeadController : ControllerBase
         [FromQuery] int pageSize = 50)
     {
         if (page < 1 || pageSize < 1 || pageSize > 1000) return BadRequest("Invalid pagination.");
-        if (!User.IsInRole("Admin"))
-        {
-            if (!GetCurrentUserId().HasValue) return Unauthorized();
-            assignedUserId = GetCurrentUserId();
-        }
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+        var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
+        var company = isScopedToCompany ? CompanyContext.ResolveCompany(User, Request) : null;
+        if (!isScopedToCompany) assignedUserId = userId;
         var skip = (page - 1) * pageSize;
-        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(status, assignedUserId, tag, skip, pageSize);
-        var totalCount = await _unitOfWork.Leads.GetLeadsCountAsync(status, assignedUserId, tag);
+        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(status, assignedUserId, tag, skip, pageSize, company);
+        var totalCount = await _unitOfWork.Leads.GetLeadsCountAsync(status, assignedUserId, tag, company);
 
         Response.Headers["X-Pagination"] = JsonSerializer.Serialize(new
         {
@@ -602,5 +602,4 @@ public class LeadController : ControllerBase
         return null;
     }
 }
-
 
