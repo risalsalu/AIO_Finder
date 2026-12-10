@@ -81,6 +81,98 @@ public class LeadController : ControllerBase
         return CreatedAtAction(nameof(GetLeadById), new { id = lead.Id }, lead);
     }
 
+    [HttpPost("manual")]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(Lead))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateManualLead([FromBody] CreateManualLeadRequest request)
+    {
+        var currentUserId = GetCurrentUserId();
+        if (!currentUserId.HasValue) return Unauthorized();
+
+        var company = CompanyContext.ResolveCompany(User, Request);
+        var business = new Business
+        {
+            GooglePlaceId = $"manual:{company}:{Guid.NewGuid():N}",
+            Name = request.Name.Trim(),
+            Category = string.IsNullOrWhiteSpace(request.Category) ? "Client" : request.Category.Trim(),
+            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
+            Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim(),
+            Website = string.IsNullOrWhiteSpace(request.Website) ? null : request.Website.Trim(),
+            Address = string.IsNullOrWhiteSpace(request.Address) ? "Manual entry" : request.Address.Trim(),
+            City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim(),
+        };
+
+        await _unitOfWork.Businesses.AddAsync(business);
+
+        var reminderUtc = request.ReminderDate.HasValue
+            ? (request.ReminderDate.Value.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(request.ReminderDate.Value, DateTimeKind.Utc)
+                : request.ReminderDate.Value.ToUniversalTime())
+            : (DateTime?)null;
+
+        var lead = new Lead
+        {
+            BusinessId = business.Id,
+            Business = business,
+            Status = request.Status,
+            Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            Tags = string.IsNullOrWhiteSpace(request.Tags) ? null : request.Tags.Trim(),
+            ReminderDate = reminderUtc,
+            AssignedUserId = currentUserId,
+            CompanySlug = company,
+        };
+
+        lead.Timelines.Add(new LeadTimeline
+        {
+            LeadId = lead.Id,
+            ActionType = "ManualCreated",
+            Details = $"Client added manually with stage {request.Status}.",
+            PerformedByUserId = currentUserId,
+        });
+
+        await _unitOfWork.Leads.AddAsync(lead);
+        await _unitOfWork.CompleteAsync();
+
+        if (!string.IsNullOrWhiteSpace(business.Website))
+        {
+            _backgroundJobs.Enqueue<IWebsiteAnalysisService>(x => x.AnalyzeWebsiteAsync(business.Id));
+        }
+
+        return CreatedAtAction(nameof(GetLeadById), new { id = lead.Id }, lead);
+    }
+
+    [HttpPut("{id}/details")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateDetails(Guid id, [FromBody] UpdateLeadDetailsRequest request)
+    {
+        var lead = await _unitOfWork.Leads.GetWithDetailsAsync(id);
+        if (lead == null || !CanAccessLead(lead))
+        {
+            return NotFound("Lead not found.");
+        }
+
+        lead.Business.Name = request.Name.Trim();
+        lead.Business.Category = string.IsNullOrWhiteSpace(request.Category) ? lead.Business.Category : request.Category.Trim();
+        lead.Business.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+        lead.Business.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        lead.Business.Website = string.IsNullOrWhiteSpace(request.Website) ? null : request.Website.Trim();
+        lead.Business.Address = string.IsNullOrWhiteSpace(request.Address) ? lead.Business.Address : request.Address.Trim();
+        lead.Business.City = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim();
+        lead.Business.UpdatedAt = DateTime.UtcNow;
+        lead.UpdatedAt = DateTime.UtcNow;
+
+        await _unitOfWork.LeadTimelines.AddAsync(new LeadTimeline
+        {
+            LeadId = lead.Id,
+            ActionType = "DetailsUpdated",
+            Details = "Client contact details updated.",
+            PerformedByUserId = GetCurrentUserId(),
+        });
+
+        await _unitOfWork.CompleteAsync();
+        return Ok(new { message = "Client details updated." });
+    }
+
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<Lead>))]
     public async Task<IActionResult> GetLeads(

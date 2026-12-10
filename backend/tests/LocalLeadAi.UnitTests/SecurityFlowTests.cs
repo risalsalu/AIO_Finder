@@ -342,4 +342,47 @@ public class SecurityFlowTests
         switchReq.Headers[CompanyContext.HeaderName] = CompanyCatalog.Neoriz;
         Assert.Equal(CompanyCatalog.Neoriz, CompanyContext.ResolveCompany(mainAdmin, switchReq));
     }
+
+    [Fact]
+    public async Task ManualClientCreateAndEditDetailsAreScopedToCompany()
+    {
+        using var db = CreateDb();
+        var userId = Guid.NewGuid();
+        var controller = new LeadController(new UnitOfWork(db), Mock.Of<IBackgroundJobClient>())
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+                    {
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                        new Claim(ClaimTypes.Role, "User"),
+                        new Claim("company", CompanyCatalog.Emblingo),
+                    }, "Test"))
+                }
+            }
+        };
+
+        var created = Assert.IsType<CreatedAtActionResult>(await controller.CreateManualLead(new()
+        {
+            Name = "Emblingo Direct Client",
+            Category = "Retail",
+            Phone = "+91 9876543210",
+            Status = LeadStatus.Won,
+        }));
+        var lead = Assert.IsType<Lead>(created.Value);
+        Assert.Equal(CompanyCatalog.Emblingo, lead.CompanySlug);
+        Assert.Equal(LeadStatus.Won, lead.Status);
+
+        Assert.IsType<OkObjectResult>(await controller.UpdateDetails(lead.Id, new()
+        {
+            Name = "Emblingo Direct Client Updated",
+            Category = "Ecommerce",
+            City = "Kochi",
+        }));
+        var saved = await db.Leads.Include(l => l.Business).SingleAsync(l => l.Id == lead.Id);
+        Assert.Equal("Emblingo Direct Client Updated", saved.Business.Name);
+        Assert.Equal("Kochi", saved.Business.City);
+    }
 }

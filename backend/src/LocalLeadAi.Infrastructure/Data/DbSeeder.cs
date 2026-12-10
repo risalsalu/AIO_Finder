@@ -19,7 +19,7 @@ public static class DbSeeder
             var adminUser = new User
             {
                 Id = Guid.Parse("7a4cf72d-41a6-444a-b505-1a3b9ee9aa1c"),
-                Email = "admin@localleadai.com",
+                Email = "admin@aifinder.com",
                 PasswordHash = passwordHasher.HashPassword("AdminPass123!"),
                 FirstName = "Admin",
                 LastName = "User",
