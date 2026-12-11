@@ -12,13 +12,12 @@ const BrandLogo: React.FC<BrandLogoProps> = ({ company, compact = false }) => {
 
   return (
     <div className="flex items-center gap-3 min-w-0">
-      <div className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="8" height="8" rx="2" />
-          <rect x="13" y="3" width="8" height="8" rx="2" />
-          <rect x="3" y="13" width="8" height="8" rx="2" />
-          <path d="M17 13v8M13 17h8" />
-        </svg>
+      <div className="h-10 w-10 shrink-0 rounded-xl overflow-hidden bg-slate-950 border border-border/60 flex items-center justify-center shadow-sm">
+        <img
+          src="/ai-logo.png"
+          alt={title}
+          className="h-full w-full object-cover"
+        />
       </div>
       {!compact && (
         <div className="min-w-0">
