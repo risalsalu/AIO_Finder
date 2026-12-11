@@ -38,6 +38,7 @@ try
     // 2. Add Projects Dependency Registrations
     builder.Services.AddApplicationServices();
     builder.Services.AddInfrastructureServices(builder.Configuration);
+    builder.Services.AddScoped<LocalLeadAi.Application.Interfaces.IScheduledDiscoveryService, LocalLeadAi.Api.Services.ScheduledDiscoveryService>();
 
     // 3. Add Controllers & Endpoints
     builder.Services.AddControllers()
@@ -232,6 +233,13 @@ try
         "daily-lead-refresh",
         x => x.RefreshAllLeadsAsync(),
         Cron.Daily);
+
+    using (var scheduleScope = app.Services.CreateScope())
+    {
+        var scheduledDiscovery = scheduleScope.ServiceProvider.GetRequiredService<LocalLeadAi.Application.Interfaces.IScheduledDiscoveryService>();
+        var scheduleConfig = await scheduledDiscovery.GetConfigAsync();
+        scheduledDiscovery.SyncRecurringJob(scheduleConfig);
+    }
 
     app.Run();
 }

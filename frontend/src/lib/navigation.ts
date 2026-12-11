@@ -1,4 +1,4 @@
-import { LayoutDashboard, Target, Layers, CalendarClock, Users, Search, Map, Database, History, Activity, BarChart3, Download, BookOpen, Sparkles, ShieldCheck, Server } from 'lucide-react';
+import { LayoutDashboard, Target, Layers, CalendarClock, Users, Search, Map, Database, History, Activity, BarChart3, Download, BookOpen, Sparkles, ShieldCheck, Server, Radar } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface WorkspaceLink { to: string; label: string; icon: LucideIcon }
@@ -12,6 +12,7 @@ export const workspaceSections: WorkspaceSection[] = [
     { to: '/clients', label: 'Client Accounts', icon: Users },
   ] },
   { label: 'Discovery', links: [
+    { to: '/scheduled-leads', label: 'Daily Potential Leads', icon: Radar },
     { to: '/discovery', label: 'Service Discovery', icon: Search },
     { to: '/directory', label: 'Business Library', icon: Database },
     { to: '/search', label: 'Map Search', icon: Map },
