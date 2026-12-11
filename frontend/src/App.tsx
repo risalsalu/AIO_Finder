@@ -12,6 +12,7 @@ import Prospects from './pages/Prospects';
 import Admin from './pages/Admin';
 import Assistant from './pages/Assistant';
 import Discovery from './pages/Discovery';
+import ScheduledLeads from './pages/ScheduledLeads';
 import { Accounts, ActivityLog, SearchRuns, SalesReports, ExportCenter, ServicePlaybook, DataQuality, Operations, TeamDirectory } from './pages/Workspace';
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -45,6 +46,7 @@ const App: React.FC = () => {
               <Route path="search" element={<Search />} />
               <Route path="crm" element={<Crm />} />
               <Route path="prospects" element={<Prospects />} />
+              <Route path="scheduled-leads" element={<ScheduledLeads />} />
               <Route path="discovery" element={<Discovery key="discovery" />} />
               <Route path="directory" element={<Discovery key="directory" library />} />
               <Route path="follow-ups" element={<Accounts key="followups" />} />
