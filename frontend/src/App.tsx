@@ -8,12 +8,11 @@ import CompanySelect from './pages/CompanySelect';
 import Dashboard from './pages/Dashboard';
 import Search from './pages/Search';
 import Crm from './pages/Crm';
-import Prospects from './pages/Prospects';
 import Admin from './pages/Admin';
 import Assistant from './pages/Assistant';
 import Discovery from './pages/Discovery';
 import ScheduledLeads from './pages/ScheduledLeads';
-import { Accounts, ActivityLog, SearchRuns, SalesReports, ExportCenter, ServicePlaybook, DataQuality, Operations, TeamDirectory } from './pages/Workspace';
+import { Accounts } from './pages/Workspace';
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -43,24 +42,26 @@ const App: React.FC = () => {
             <Route path="/" element={<PrivateLayout />}>
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
-              <Route path="search" element={<Search />} />
-              <Route path="crm" element={<Crm />} />
-              <Route path="prospects" element={<Prospects />} />
               <Route path="scheduled-leads" element={<ScheduledLeads />} />
               <Route path="discovery" element={<Discovery key="discovery" />} />
               <Route path="directory" element={<Discovery key="directory" library />} />
+              <Route path="search" element={<Search />} />
+              <Route path="prospects" element={<Navigate to="/crm" replace />} />
+              <Route path="crm" element={<Crm />} />
               <Route path="follow-ups" element={<Accounts key="followups" />} />
-              <Route path="clients" element={<Accounts key="clients" clients />} />
-              <Route path="activity" element={<ActivityLog />} />
-              <Route path="search-runs" element={<SearchRuns />} />
-              <Route path="reports" element={<SalesReports />} />
-              <Route path="exports" element={<ExportCenter />} />
-              <Route path="services" element={<ServicePlaybook />} />
-              <Route path="team" element={<AdminRoute><TeamDirectory /></AdminRoute>} />
-              <Route path="data-quality" element={<AdminRoute><DataQuality /></AdminRoute>} />
-              <Route path="operations" element={<AdminRoute><Operations /></AdminRoute>} />
-              <Route path="admin" element={<AdminRoute><Admin /></AdminRoute>} />
               <Route path="assistant" element={<Assistant />} />
+              <Route path="admin" element={<AdminRoute><Admin /></AdminRoute>} />
+
+              {/* Legacy route redirects to keep flow minimal */}
+              <Route path="clients" element={<Navigate to="/crm" replace />} />
+              <Route path="search-runs" element={<Navigate to="/discovery" replace />} />
+              <Route path="activity" element={<Navigate to="/dashboard" replace />} />
+              <Route path="reports" element={<Navigate to="/dashboard" replace />} />
+              <Route path="exports" element={<Navigate to="/crm" replace />} />
+              <Route path="services" element={<Navigate to="/crm" replace />} />
+              <Route path="team" element={<Navigate to="/admin" replace />} />
+              <Route path="data-quality" element={<Navigate to="/admin" replace />} />
+              <Route path="operations" element={<Navigate to="/admin" replace />} />
             </Route>
 
             {/* Fallback */}

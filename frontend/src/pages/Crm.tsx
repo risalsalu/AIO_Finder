@@ -20,7 +20,7 @@ import {
   ExternalLink,
   MessageSquare,
   MapPin,
-  Plus
+  Plus, Phone, Mail
 } from 'lucide-react';
 
 interface Business {
@@ -298,7 +298,7 @@ const Crm: React.FC = () => {
         </div>
       </div>
 
-      <Link to="/prospects" className="text-sm font-semibold text-primary">Find prospects by service and record sales evidence →</Link>
+      <Link to="/discovery" className="text-sm font-semibold text-primary">+ Find more leads to add to pipeline →</Link>
       {/* Horizontally Scrollable Kanban columns */}
       <div className="flex-1 overflow-x-auto overflow-y-hidden flex space-x-6 pb-4 pt-2">
         {isLoading ? (
@@ -491,13 +491,49 @@ const Crm: React.FC = () => {
                         </div>
 
                         <div className="border border-border p-4 rounded-xl space-y-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Contact Extraction</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Contact & 1-Click Outreach</span>
                           <div className="space-y-1.5 text-xs font-semibold">
                             <div className="text-foreground">
                               Email: <span className="text-muted-foreground font-medium">{activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail || 'Missing'}</span>
                             </div>
                             <div className="text-foreground">
                               Phone: <span className="text-muted-foreground font-medium">{activeLead.business.phone || 'Missing'}</span>
+                            </div>
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {activeLead.business.phone && (
+                                <a
+                                  href={`tel:${activeLead.business.phone}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-secondary/80"
+                                >
+                                  <Phone className="h-3 w-3" /> Call
+                                </a>
+                              )}
+                              {(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone) && (
+                                <a
+                                  href={`https://wa.me/${(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(
+                                    `Hi ${activeLead.business.name}, we noticed ${
+                                      !activeLead.business.website
+                                        ? 'your business does not have a website yet'
+                                        : !activeLead.business.websiteAnalysis?.hasHttps
+                                          ? 'your website could use an SSL & modern redesign'
+                                          : 'an opportunity to improve your online presence'
+                                    }. Would you like a quick chat?`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25"
+                                >
+                                  <MessageSquare className="h-3 w-3" /> WhatsApp
+                                </a>
+                              )}
+                              {(activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail) && (
+                                <a
+                                  href={`mailto:${activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail}?subject=${encodeURIComponent(`Quick idea for ${activeLead.business.name}`)}`}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-primary/10 border border-primary/30 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20"
+                                >
+                                  <Mail className="h-3 w-3" /> Email
+                                </a>
+                              )}
                             </div>
                             {safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl) && (
                               <a href={safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center space-x-1">

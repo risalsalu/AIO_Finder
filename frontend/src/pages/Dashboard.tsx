@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../lib/axios';
 import {
@@ -203,6 +204,25 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-8 font-sans">
+      {/* Simple 4-Step Flow */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { step: '1. Find Leads', desc: 'Search & import businesses', to: '/discovery' },
+          { step: '2. Daily Auto-Leads', desc: 'Fresh daily potential leads', to: '/scheduled-leads' },
+          { step: '3. CRM Pipeline', desc: 'Contact, pitch & close deals', to: '/crm' },
+          { step: '4. Follow-ups', desc: 'Call or message due leads', to: '/follow-ups' },
+        ].map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className="rounded-xl border border-border bg-card px-4 py-3 hover:border-primary/40 hover:bg-secondary/40 transition-colors"
+          >
+            <p className="text-sm font-bold text-foreground">{item.step}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+          </Link>
+        ))}
+      </div>
+
       {/* Revenue Banner */}
       <div className="bg-gradient-to-r from-primary/20 via-indigo-500/10 to-transparent border border-primary/20 p-6 rounded-2xl flex items-center justify-between shadow-sm">
         <div className="space-y-1">
