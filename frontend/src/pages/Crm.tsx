@@ -20,7 +20,7 @@ import {
   ExternalLink,
   MessageSquare,
   MapPin,
-  Plus, Phone, Mail
+  Plus, Phone, Mail, Sparkles
 } from 'lucide-react';
 
 interface Business {
@@ -92,7 +92,7 @@ interface CrmUser {
 
 const Crm: React.FC = () => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, activeCompany } = useAuth();
 
   const [searchParams] = useSearchParams();
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(() => searchParams.get('lead'));
@@ -103,6 +103,8 @@ const Crm: React.FC = () => {
   const [addClientOpen, setAddClientOpen] = useState(false);
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [detailsForm, setDetailsForm] = useState({ name: '', category: '', phone: '', email: '', website: '', city: '', address: '' });
+  const [aiPitch, setAiPitch] = useState<{ salesHook: string; recommendedService: string; whatsappPitch: string; emailSubject: string; emailBody: string; callOpener: string } | null>(null);
+  const [aiNoteAdvice, setAiNoteAdvice] = useState<{ cleanSummary: string; suggestedStage: string; nextAction: string } | null>(null);
 
   // Fetch leads
   const { data: leads, isLoading } = useQuery<Lead[]>({
@@ -131,6 +133,8 @@ const Crm: React.FC = () => {
       setEditingNotes(activeLead.notes || '');
       setEditingTags(activeLead.tags || '');
       setEditingReminder(activeLead.reminderDate ? activeLead.reminderDate.split('T')[0] : '');
+      setAiPitch(null);
+      setAiNoteAdvice(null);
     }
   }, [activeLead]);
 
@@ -236,6 +240,25 @@ const Crm: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       if (selectedLeadId) refetchActiveLead();
     }
+  });
+
+  const aiPitchMutation = useMutation({
+    mutationFn: async (leadId: string) => {
+      const companyName = activeCompany === 'emblingo' ? 'Emblingo Technologies' : activeCompany === 'neoriz' ? 'Neoriz Solutions' : 'Our IT Agency';
+      return (await api.post('/api/assistant/lead-pitch', { leadId, companyName })).data;
+    },
+    onSuccess: (data) => setAiPitch(data),
+    onError: (err: unknown) => alert((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'AI Pitch unavailable right now.'),
+  });
+
+  const aiSummarizeMutation = useMutation({
+    mutationFn: async ({ leadId, notes }: { leadId: string; notes: string }) =>
+      (await api.post('/api/assistant/summarize-notes', { leadId, notes })).data,
+    onSuccess: (data) => {
+      setAiNoteAdvice(data);
+      if (data?.cleanSummary) setEditingNotes(data.cleanSummary);
+    },
+    onError: (err: unknown) => alert((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'AI Summarize unavailable right now.'),
   });
 
   const handleExport = async () => {
@@ -546,6 +569,56 @@ const Crm: React.FC = () => {
                       </div>
                     </div>
 
+                    {/* AI Pitch & Strategy */}
+                    <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4" /> AI Sales Pitch & Strategy
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => aiPitchMutation.mutate(activeLead.id)}
+                          disabled={aiPitchMutation.isPending}
+                          className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                        >
+                          {aiPitchMutation.isPending ? 'Generating…' : aiPitch ? 'Regenerate AI Pitch' : '✨ Generate AI Pitch'}
+                        </button>
+                      </div>
+                      {aiPitch && (
+                        <div className="space-y-2.5 text-xs">
+                          <p><strong className="text-foreground">Why pitch:</strong> <span className="text-muted-foreground">{aiPitch.salesHook}</span></p>
+                          <p><strong className="text-foreground">Best service:</strong> <span className="rounded bg-primary/15 px-2 py-0.5 font-semibold text-primary">{aiPitch.recommendedService}</span></p>
+                          <p><strong className="text-foreground">Call opener:</strong> <span className="text-muted-foreground">{aiPitch.callOpener}</span></p>
+                          <div className="rounded-lg border border-border bg-background/80 p-2.5 space-y-1.5">
+                            <p className="font-semibold text-foreground">WhatsApp Message:</p>
+                            <p className="whitespace-pre-wrap text-muted-foreground">{aiPitch.whatsappPitch}</p>
+                            {(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone) && (
+                              <a
+                                href={`https://wa.me/${(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(aiPitch.whatsappPitch)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                              >
+                                <MessageSquare className="h-3 w-3" /> Send AI WhatsApp
+                              </a>
+                            )}
+                          </div>
+                          <div className="rounded-lg border border-border bg-background/80 p-2.5 space-y-1.5">
+                            <p className="font-semibold text-foreground">Email ({aiPitch.emailSubject}):</p>
+                            <p className="whitespace-pre-wrap text-muted-foreground">{aiPitch.emailBody}</p>
+                            {(activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail) && (
+                              <a
+                                href={`mailto:${activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail}?subject=${encodeURIComponent(aiPitch.emailSubject)}&body=${encodeURIComponent(aiPitch.emailBody)}`}
+                                className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground hover:bg-primary/90"
+                              >
+                                <Mail className="h-3 w-3" /> Send AI Email
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     {/* Timeline Action Log */}
                     <div className="space-y-3">
                       <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center space-x-1.5">
@@ -678,7 +751,22 @@ const Crm: React.FC = () => {
                     >
                       Save Notes log
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => aiSummarizeMutation.mutate({ leadId: activeLead.id, notes: editingNotes })}
+                      disabled={aiSummarizeMutation.isPending || editingNotes.trim().length < 3}
+                      className="ml-2 px-4 py-2 rounded-xl border border-primary/30 bg-primary/10 text-primary font-bold text-xs hover:bg-primary/20 disabled:opacity-40 inline-flex items-center gap-1.5"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {aiSummarizeMutation.isPending ? 'Cleaning…' : 'AI Clean Notes & Next Step'}
+                    </button>
                   </div>
+                  {aiNoteAdvice && (
+                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs space-y-1">
+                      <p><strong>Suggested stage:</strong> {aiNoteAdvice.suggestedStage}</p>
+                      <p><strong>Next action:</strong> {aiNoteAdvice.nextAction}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>

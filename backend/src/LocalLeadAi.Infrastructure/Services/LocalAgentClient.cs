@@ -14,6 +14,12 @@ public sealed record AgentRagDocument(Guid Id, string Title, string Text);
 public sealed record AgentRagSource(Guid Id, string Title, string Excerpt);
 public sealed record AgentRagAnswer(string Answer, string[] Recommendations, string? OutreachDraft, AgentRagSource[] Sources, string? Model, string Mode = "local-bm25-gemini");
 public sealed record AgentRagStatus(bool Enabled, bool Configured, string? Model = null, string? Retrieval = null, int DailyRequestLimit = 0, bool Available = false);
+public sealed record AgentLeadPitchRequest(string CompanyName, string BusinessName, string Category, string? City, string? Website, bool HasHttps, bool MobileFriendly, string? TechStack, string? Notes);
+public sealed record AgentLeadPitchResult(string SalesHook, string RecommendedService, string WhatsappPitch, string EmailSubject, string EmailBody, string CallOpener, string? Model);
+public sealed record AgentSummarizeNotesRequest(string BusinessName, string CurrentStage, string Notes);
+public sealed record AgentSummarizeNotesResult(string CleanSummary, string SuggestedStage, string NextAction, string? Model);
+public sealed record AgentParseSearchRequest(string Query);
+public sealed record AgentParseSearchResult(string Category, string LocationQuery, string Service, bool ContactableOnly, string? Model);
 public sealed class AgentRagException(int statusCode, string message) : Exception(message)
 {
     public int StatusCode { get; } = statusCode;
@@ -131,6 +137,33 @@ public sealed class LocalAgentClient
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
         {
             throw new AgentRagException(503, "AI assistant did not return a valid response. No CRM data was changed.");
+        }
+    }
+
+    public Task<AgentLeadPitchResult> GenerateLeadPitchAsync(AgentLeadPitchRequest payload, CancellationToken cancellationToken = default) =>
+        PostStructuredAsync<AgentLeadPitchRequest, AgentLeadPitchResult>("v1/rag/lead-pitch", payload, cancellationToken);
+
+    public Task<AgentSummarizeNotesResult> SummarizeNotesAsync(AgentSummarizeNotesRequest payload, CancellationToken cancellationToken = default) =>
+        PostStructuredAsync<AgentSummarizeNotesRequest, AgentSummarizeNotesResult>("v1/rag/summarize-notes", payload, cancellationToken);
+
+    public Task<AgentParseSearchResult> ParseSearchAsync(AgentParseSearchRequest payload, CancellationToken cancellationToken = default) =>
+        PostStructuredAsync<AgentParseSearchRequest, AgentParseSearchResult>("v1/rag/parse-search", payload, cancellationToken);
+
+    private async Task<TResponse> PostStructuredAsync<TRequest, TResponse>(string path, TRequest payload, CancellationToken cancellationToken)
+    {
+        if (!_options.Enabled) throw new AgentRagException(503, "Local agent is disabled.");
+        try
+        {
+            using var response = await _http.PostAsJsonAsync(path, payload, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new AgentRagException(response.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? 429 : 503,
+                    response.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? "AI request limit reached or assistant busy. Try again later." : "Gemini is unavailable. Check the configured key, model and quota.");
+            return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken: cancellationToken)
+                ?? throw new JsonException("Missing AI response.");
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            throw new AgentRagException(503, "AI assistant did not return a valid response.");
         }
     }
 

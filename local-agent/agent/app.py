@@ -10,7 +10,19 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .audit import audit_website, fetch_pagespeed_score
 from .fetcher import FetchError, Page, UnsafeUrl, fetch_page
 from .models import AuditRequest, AuditResult
-from .rag import RagLimit, RagRequest, RagResult, RagService, RagUnavailable
+from .rag import (
+    LeadPitchRequest,
+    LeadPitchResult,
+    ParseSearchRequest,
+    ParseSearchResult,
+    RagLimit,
+    RagRequest,
+    RagResult,
+    RagService,
+    RagUnavailable,
+    SummarizeNotesRequest,
+    SummarizeNotesResult,
+)
 
 
 def create_app(
@@ -73,6 +85,33 @@ def create_app(
             raise HTTPException(status_code=503, detail=str(exc)) from None
         except ValueError:
             raise HTTPException(status_code=422, detail="Invalid retrieval evidence.") from None
+
+    @app.post("/v1/rag/lead-pitch", response_model=LeadPitchResult, dependencies=[Depends(authenticate)])
+    def rag_lead_pitch(request: LeadPitchRequest):
+        try:
+            return rag.generate_lead_pitch(request)
+        except RagLimit as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from None
+        except RagUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    @app.post("/v1/rag/summarize-notes", response_model=SummarizeNotesResult, dependencies=[Depends(authenticate)])
+    def rag_summarize_notes(request: SummarizeNotesRequest):
+        try:
+            return rag.summarize_notes(request)
+        except RagLimit as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from None
+        except RagUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    @app.post("/v1/rag/parse-search", response_model=ParseSearchResult, dependencies=[Depends(authenticate)])
+    def rag_parse_search(request: ParseSearchRequest):
+        try:
+            return rag.parse_search(request)
+        except RagLimit as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from None
+        except RagUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
 
     @app.post("/v1/audits/website", response_model=AuditResult, dependencies=[Depends(authenticate)])
     def audit(request: AuditRequest):

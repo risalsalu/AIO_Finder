@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, Database, ArrowDownToLine, ExternalLink, CheckCircle2, Target } from 'lucide-react';
+import { Search, Database, ArrowDownToLine, ExternalLink, CheckCircle2, Target, Sparkles } from 'lucide-react';
 import api from '../lib/axios';
 import { safeHttpUrl } from '../lib/html';
 import { apiError, discoveryCsv, serviceLabels, type DiscoveryResult } from '../lib/discovery';
@@ -22,6 +22,7 @@ export default function Discovery({ library = false }: { library?: boolean }) {
   const [radius, setRadius] = useState(url.get('radius') || '3');
   const [refresh, setRefresh] = useState(false);
   const [place, setPlace] = useState('');
+  const [aiQuery, setAiQuery] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const [importedIds, setImportedIds] = useState<string[]>([]);
@@ -34,6 +35,20 @@ export default function Discovery({ library = false }: { library?: boolean }) {
   })).data });
   const locations = useMutation<{ displayName: string; latitude: number; longitude: number }[]>({
     mutationFn: async () => (await api.get('/api/location/search', { params: { query: place } })).data,
+  });
+  const aiParse = useMutation<{ category: string; locationQuery: string; service: string; contactableOnly: boolean }>({
+    mutationFn: async () => (await api.post('/api/assistant/parse-search', { query: aiQuery.trim() })).data,
+    onSuccess: (data) => {
+      if (data.category) setCategory(data.category);
+      if (data.service) setDraft(d => ({ ...d, service: data.service, contactableOnly: data.contactableOnly }));
+      if (data.locationQuery) {
+        setPlace(data.locationQuery);
+        api.get('/api/location/search', { params: { query: data.locationQuery } }).then(res => {
+          const first = res.data?.[0];
+          if (first) { setLatitude(String(first.latitude)); setLongitude(String(first.longitude)); setPlace(first.displayName); }
+        }).catch(() => {});
+      }
+    },
   });
   const result = library ? saved.data : search.data;
   const busy = library ? saved.isFetching : search.isPending;
@@ -61,6 +76,15 @@ export default function Discovery({ library = false }: { library?: boolean }) {
       <p className="mt-3 text-sm text-muted-foreground">Priority scores indicate potential fit. Confirm needs, budget and buying timeline with the business. No outreach is sent.</p>
       <Link to={library ? '/discovery' : '/directory'} className="mt-4 inline-block text-sm font-semibold text-primary">{library ? 'Search live providers →' : 'Browse saved businesses →'}</Link>
     </section>
+    {!library && <section className="rounded-2xl border border-primary/25 bg-primary/5 p-5 space-y-3">
+      <label className="flex items-center gap-1.5 text-sm font-semibold text-primary"><Sparkles size={16} /> Ask AI to fill your search</label>
+      <form className="flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); if (aiQuery.trim().length >= 3) aiParse.mutate(); }}>
+        <input aria-label="AI search query" className={field} value={aiQuery} onChange={e => setAiQuery(e.target.value)} placeholder="e.g. Find dental clinics in Kochi with phone number that need a website" minLength={3} maxLength={400} />
+        <button className={button + ' shrink-0'} disabled={aiParse.isPending}>{aiParse.isPending ? 'Thinking…' : '✨ Fill with AI'}</button>
+      </form>
+      {aiParse.isError && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{apiError(aiParse.error)}</p>}
+      {aiParse.isSuccess && <p role="status" className="text-xs text-emerald-700 dark:text-emerald-300">Filters updated by AI! Click "Find & rank businesses" below to run.</p>}
+    </section>}
     {!library && <section className="rounded-2xl border border-border bg-card p-5 space-y-3">
       <label className="block text-sm font-medium">Find a city or area</label>
       <form className="flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); if (place.trim()) locations.mutate(); }}>

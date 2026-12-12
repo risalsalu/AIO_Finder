@@ -49,6 +49,53 @@ class RagResult(Contract):
     mode: str = "local-bm25-gemini"
 
 
+class LeadPitchRequest(Contract):
+    company_name: str = Field(default="Our IT Agency", min_length=1, max_length=120)
+    business_name: str = Field(min_length=1, max_length=180)
+    category: str = Field(default="business", max_length=120)
+    city: str | None = Field(default=None, max_length=120)
+    website: str | None = Field(default=None, max_length=300)
+    has_https: bool = False
+    mobile_friendly: bool = False
+    tech_stack: str | None = Field(default=None, max_length=160)
+    notes: str | None = Field(default=None, max_length=800)
+
+
+class LeadPitchResult(Contract):
+    sales_hook: str = Field(min_length=1, max_length=400)
+    recommended_service: str = Field(min_length=1, max_length=120)
+    whatsapp_pitch: str = Field(min_length=1, max_length=1000)
+    email_subject: str = Field(min_length=1, max_length=200)
+    email_body: str = Field(min_length=1, max_length=1600)
+    call_opener: str = Field(min_length=1, max_length=500)
+    model: str | None = None
+
+
+class SummarizeNotesRequest(Contract):
+    business_name: str = Field(min_length=1, max_length=180)
+    current_stage: str = Field(default="New Lead", max_length=60)
+    notes: str = Field(min_length=3, max_length=2000)
+
+
+class SummarizeNotesResult(Contract):
+    clean_summary: str = Field(min_length=1, max_length=800)
+    suggested_stage: str = Field(min_length=1, max_length=60)
+    next_action: str = Field(min_length=1, max_length=400)
+    model: str | None = None
+
+
+class ParseSearchRequest(Contract):
+    query: str = Field(min_length=3, max_length=400)
+
+
+class ParseSearchResult(Contract):
+    category: str = Field(min_length=1, max_length=80)
+    location_query: str = Field(default="", max_length=120)
+    service: str = Field(default="Website", max_length=60)
+    contactable_only: bool = False
+    model: str | None = None
+
+
 class RagUnavailable(Exception):
     pass
 
@@ -176,3 +223,75 @@ class RagService:
             raise RagUnavailable("Gemini could not produce a valid grounded response. Check the key, model and quota.") from None
         finally:
             self.slot.release()
+
+    def _call_structured(self, system_prompt: str, payload: dict, schema_cls):
+        if not self.enabled or not self.key:
+            raise RagUnavailable("Gemini is not configured and enabled.")
+        if not self.slot.acquire(blocking=False):
+            raise RagLimit("AI assistant is busy; retry shortly.")
+        try:
+            self._reserve()
+            from google import genai
+            from google.genai import types
+            if not re.fullmatch(r"gemini-[a-z0-9.\-]+", self.model):
+                raise RagUnavailable("Invalid configured Gemini model.")
+            with genai.Client(api_key=self.key, http_options=types.HttpOptions(
+                timeout=20000, retry_options=types.HttpRetryOptions(attempts=1))) as client:
+                response = client.models.generate_content(
+                    model=self.model,
+                    contents=json.dumps(payload),
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.3,
+                        max_output_tokens=1600,
+                        response_mime_type="application/json",
+                        response_json_schema=schema_cls.model_json_schema(),
+                    ),
+                )
+                return schema_cls.model_validate_json(response.text or "")
+        except RagLimit:
+            raise
+        except Exception as error:
+            logging.getLogger(__name__).warning("Gemini structured call failed: %s (code=%s)", type(error).__name__, getattr(error, "code", None))
+            raise RagUnavailable("Gemini could not complete the request. Check the key, model and quota.") from None
+        finally:
+            self.slot.release()
+
+    def generate_lead_pitch(self, request: LeadPitchRequest) -> LeadPitchResult:
+        system_prompt = (
+            "You are the senior sales strategist for an IT & Digital Agency (services: Website Development, "
+            "Website Redesign, WhatsApp Automation, Restaurant POS, Custom Software, Mobile App). "
+            "Using ONLY the provided business facts and website audit, write: "
+            "1) salesHook (1 punchy sentence on why they need us), "
+            "2) recommendedService (exact best service name), "
+            "3) whatsappPitch (friendly 3-line WhatsApp message from the agency, no placeholders like [Name]), "
+            "4) emailSubject and emailBody (concise cold email, under 120 words), "
+            "5) callOpener (2-sentence phone call opener). "
+            "Never invent fake metrics or claim a website was broken if not measured."
+        )
+        res = self._call_structured(system_prompt, request.model_dump(mode="json"), LeadPitchResult)
+        res.model = self.model
+        return res
+
+    def summarize_notes(self, request: SummarizeNotesRequest) -> SummarizeNotesResult:
+        system_prompt = (
+            "You are a CRM assistant. Clean up the sales rep's raw call/meeting notes into: "
+            "1) cleanSummary (concise 1-3 sentence summary), "
+            "2) suggestedStage (pick ONE of: New Lead, Contacted, Follow Up, Meeting Scheduled, Proposal Sent, Negotiation, Won, Lost), "
+            "3) nextAction (1 concrete next step). Stick strictly to the supplied notes."
+        )
+        res = self._call_structured(system_prompt, request.model_dump(mode="json"), SummarizeNotesResult)
+        res.model = self.model
+        return res
+
+    def parse_search(self, request: ParseSearchRequest) -> ParseSearchResult:
+        system_prompt = (
+            "Convert a natural-language business search query into structured filters for a local business scraper. "
+            "category: short lowercase keyword (e.g. restaurant, clinic, salon, gym, bakery, school, or 'all'). "
+            "locationQuery: city or area name if mentioned, else empty string. "
+            "service: pick ONE of: Website, WebsiteRedesign, WhatsAppAutomation, RestaurantPOS, CustomSoftware, MobileApp. "
+            "contactableOnly: true if user asks for phone/email/contactable leads, else false."
+        )
+        res = self._call_structured(system_prompt, request.model_dump(mode="json"), ParseSearchResult)
+        res.model = self.model
+        return res
