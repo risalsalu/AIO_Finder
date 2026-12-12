@@ -487,7 +487,7 @@ export default function ScheduledLeads() {
         <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
           <CheckCircle2 className="mb-1 mr-2 inline text-emerald-500" size={18} />
           Imported {imports.data.imported.length} potential leads; skipped {imports.data.skipped.length}; audits queued {imports.data.auditsQueued}.
-          <Link to="/prospects" className="ml-2 text-primary underline">Open Best Prospects →</Link>
+          <Link to="/crm" className="ml-2 text-primary underline">Open CRM Pipeline →</Link>
         </div>
       )}
 
