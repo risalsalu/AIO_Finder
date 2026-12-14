@@ -56,8 +56,8 @@ def public_addresses(host: str, port: int) -> list[str]:
     return addresses
 
 
-def fetch_page(value: str) -> Page:
-    deadline = time.monotonic() + MAX_SECONDS
+def fetch_page(value: str, max_seconds: float = MAX_SECONDS) -> Page:
+    deadline = time.monotonic() + max_seconds
     url = normalize_url(value)
     try:
         for _ in range(4):

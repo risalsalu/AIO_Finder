@@ -43,17 +43,20 @@ class LeadPicker extends StatelessWidget {
 }
 
 class ReviewPage extends StatefulWidget {
-  const ReviewPage({super.key});
+  const ReviewPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   State<ReviewPage> createState() => _ReviewState();
 }
 
 class _ReviewState extends State<ReviewPage> {
+  Widget shell(String title, Widget content) =>
+      widget.embedded ? content : DetailPage(title, content);
   String status = 'Pending';
   int page = 1;
   @override
-  Widget build(BuildContext context) => DetailPage(
-    'Review queue',
+  Widget build(BuildContext context) => shell(
+    'Review',
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -967,9 +970,7 @@ class _QualificationState extends State<QualificationPage> {
                               (o) => ExpansionTile(
                                 tilePadding: EdgeInsets.zero,
                                 title: Text(label(text(o['service']))),
-                                subtitle: Text(
-                                  '${o['score']} points • ${o['confidence']} confidence',
-                                ),
+                                subtitle: Text(opportunityScoreText(o)),
                                 children: [
                                   ...List.from(o['evidence'] ?? []).map(
                                     (e) => Padding(

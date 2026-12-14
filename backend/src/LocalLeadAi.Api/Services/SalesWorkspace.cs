@@ -16,7 +16,7 @@ public static class SalesWorkspace
 {
     public static readonly string[] Services = ["Website Development", "Website Redesign & SSL/Mobile Fix", "WhatsApp Automation", "Restaurant POS", "Custom Software", "Mobile App"];
     public static string Clip(string? text, int max) => string.IsNullOrWhiteSpace(text) ? "Not recorded" : text.Trim()[..Math.Min(text.Trim().Length, max)];
-    public static bool Suppressed(Lead lead) => Regex.IsMatch(lead.Notes ?? "", @"\b(do not contact|don't contact|do not call|stop messaging|unsubscribe|not interested)\b", RegexOptions.IgnoreCase);
+    public static bool Suppressed(Lead lead) => BusinessQuality.PermanentlyClosed(lead.Business.BusinessStatus) || Regex.IsMatch(lead.Notes ?? "", @"\b(do not contact|don't contact|do not call|stop messaging|unsubscribe|not interested)\b", RegexOptions.IgnoreCase);
     public static string Stage(Lead lead) => lead.Status switch {
         LeadStatus.New => "New Lead", LeadStatus.FollowUp => "Follow Up", LeadStatus.MeetingScheduled => "Meeting Scheduled",
         LeadStatus.ProposalSent => "Proposal Sent", _ => lead.Status.ToString()

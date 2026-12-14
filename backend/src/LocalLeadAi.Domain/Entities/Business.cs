@@ -20,6 +20,8 @@ public class Business : BaseEntity
     public string? PrimaryPhotoUrl { get; set; }
     public string? SocialLinks { get; set; } // Semicolon or JSON separated links: Twitter;Facebook;Instagram...
     public string? BusinessStatus { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public ContactVerification? ContactVerification { get; set; }
     public string? Street { get; set; }
     public string? Area { get; set; }
     public string? City { get; set; }

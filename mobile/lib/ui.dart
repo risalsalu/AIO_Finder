@@ -44,6 +44,9 @@ ThemeData appTheme(bool dark) {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
+      labelTextStyle: const WidgetStatePropertyAll(
+        TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      ),
       indicatorColor: scheme.primaryContainer,
     ),
   );

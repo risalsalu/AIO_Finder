@@ -117,6 +117,11 @@ public partial class SearchController : ControllerBase
             var cachedBusinesses = JsonSerializer.Deserialize<List<Business>>(cacheEntry.ResponseJson, serializeOptions);
             if (cachedBusinesses != null)
             {
+                var cachedIds = cachedBusinesses.Select(b => b.Id).ToArray();
+                var currentBusinesses = await _unitOfWork.Businesses.GetAsync(b => cachedIds.Contains(b.Id));
+                foreach (var current in currentBusinesses)
+                    if (BusinessQuality.PermanentlyClosed(current.BusinessStatus))
+                        cachedBusinesses.RemoveAll(b => b.Id == current.Id);
                 foreach (var b in cachedBusinesses)
                 {
                     var dist = CalculateHaversineDistance(latitude, longitude, b.Latitude, b.Longitude);
@@ -157,7 +162,7 @@ public partial class SearchController : ControllerBase
 
                 Response.Headers["X-Discovery-Cache"] = "true";
                 Response.Headers["X-Discovery-Observed-At"] = (cacheEntry.UpdatedAt ?? cacheEntry.CreatedAt).ToString("O");
-                return Ok(sortedCached);
+                return Ok(sortedCached.Where(b => !BusinessQuality.PermanentlyClosed(b.BusinessStatus)).ToList());
             }
         }
 
@@ -306,7 +311,7 @@ public partial class SearchController : ControllerBase
 
         Response.Headers["X-Discovery-Cache"] = "false";
         Response.Headers["X-Discovery-Observed-At"] = DateTime.UtcNow.ToString("O");
-        return Ok(sortedResults);
+        return Ok(sortedResults.Where(b => !BusinessQuality.PermanentlyClosed(b.BusinessStatus)).ToList());
     }
 
     private List<Business> Deduplicate(IEnumerable<Business> businesses)
@@ -375,7 +380,7 @@ public partial class SearchController : ControllerBase
         if (string.IsNullOrEmpty(target.Email) && !string.IsNullOrEmpty(source.Email)) target.Email = source.Email;
         if (string.IsNullOrEmpty(target.OpeningHours) && !string.IsNullOrEmpty(source.OpeningHours)) target.OpeningHours = source.OpeningHours;
         if (string.IsNullOrEmpty(target.PrimaryPhotoUrl) && !string.IsNullOrEmpty(source.PrimaryPhotoUrl)) target.PrimaryPhotoUrl = source.PrimaryPhotoUrl;
-        if (string.IsNullOrEmpty(target.BusinessStatus) && !string.IsNullOrEmpty(source.BusinessStatus)) target.BusinessStatus = source.BusinessStatus;
+        if (BusinessQuality.PermanentlyClosed(source.BusinessStatus) || string.IsNullOrEmpty(target.BusinessStatus)) target.BusinessStatus = source.BusinessStatus;
         if (string.IsNullOrEmpty(target.Street) && !string.IsNullOrEmpty(source.Street)) target.Street = source.Street;
         if (string.IsNullOrEmpty(target.Area) && !string.IsNullOrEmpty(source.Area)) target.Area = source.Area;
         if (string.IsNullOrEmpty(target.City) && !string.IsNullOrEmpty(source.City)) target.City = source.City;

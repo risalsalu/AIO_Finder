@@ -10,6 +10,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .audit import audit_website, fetch_pagespeed_score
 from .fetcher import FetchError, Page, UnsafeUrl, fetch_page
 from .models import AuditRequest, AuditResult
+from .contacts import ContactRequest, ContactResult, check_contact
+from .discovery import DiscoveryRequest, DiscoveryResult, discover_contact
 from .rag import (
     SalesDraftRequest,
     SalesDraftResult,
@@ -68,7 +70,7 @@ def create_app(
 
     @app.get("/v1/capabilities", dependencies=[Depends(authenticate)])
     def capabilities():
-        tools = ["website_audit"]
+        tools = ["website_audit", "official_contact_check", "automatic_contact_discovery"]
         if rag.enabled and rag.key:
             tools.append("rag_answer")
         return {"mode": "deterministic", "tools": tools, "contractVersion": 1, "rag": rag.status()}
@@ -76,6 +78,30 @@ def create_app(
     @app.get("/v1/rag/status", dependencies=[Depends(authenticate)])
     def rag_status():
         return rag.status()
+
+    @app.post("/v1/contacts/check", response_model=ContactResult, dependencies=[Depends(authenticate)])
+    def contacts(request: ContactRequest):
+        if not slots.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="Agent is busy; retry later.")
+        try:
+            contact_fetcher = (lambda url: fetch_page(url, max_seconds=6)) if page_fetcher is fetch_page else page_fetcher
+            return check_contact(request, contact_fetcher)
+        except UnsafeUrl as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        except FetchError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from None
+        finally:
+            slots.release()
+
+    @app.post("/v1/contacts/discover", response_model=DiscoveryResult, dependencies=[Depends(authenticate)])
+    def discover(request: DiscoveryRequest):
+        if not slots.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="Agent is busy; retry later.")
+        try:
+            fetcher = (lambda url: fetch_page(url, max_seconds=5)) if page_fetcher is fetch_page else page_fetcher
+            return discover_contact(request, fetcher)
+        finally:
+            slots.release()
 
     @app.post("/v1/rag/answer", response_model=RagResult, dependencies=[Depends(authenticate)])
     def rag_answer(request: RagRequest):

@@ -34,7 +34,7 @@ def test_service_requires_a_secret(monkeypatch):
 def test_health_and_capabilities():
     c = client()
     assert c.get("/health").json()["service"] == "local-lead-agent"
-    assert c.get("/v1/capabilities", headers=HEADERS).json()["tools"] == ["website_audit"]
+    assert c.get("/v1/capabilities", headers=HEADERS).json()["tools"] == ["website_audit", "official_contact_check", "automatic_contact_discovery"]
     assert c.get("/openapi.json").status_code == 404
 
 

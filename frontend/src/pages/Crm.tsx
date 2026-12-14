@@ -7,6 +7,8 @@ import { safeHttpUrl } from '../lib/html';
 import { toLocalDateTime, localDateToUtc } from '../lib/dates';
 import AddClientModal from '../components/crm/AddClientModal';
 import ClientImport from '../components/crm/ClientImport';
+import OfficialContactCheck from '../components/crm/OfficialContactCheck';
+import ContactBatchCheck from '../components/crm/ContactBatchCheck';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -26,6 +28,8 @@ import {
 } from 'lucide-react';
 
 interface Business {
+  businessStatus?: string;
+  contactVerification?: { state: string; message: string; providerPhone?: string; sourceUrl?: string; checkedAt?: string; checkedPhone?: string };
   isDemo?: boolean;
   id: string;
   googlePlaceId: string;
@@ -93,6 +97,7 @@ interface CrmUser {
 }
 
 const Crm: React.FC = () => {
+  const whatsappMessage = (business: Business) => `Hi ${business.name}, we found your business listing and wanted to ask whether you are currently operating and if this is the right contact for website enquiries. ${!business.website ? 'We do not have a website recorded for your business. Do you have a current website you could share?' : 'Would you be interested in discussing your website needs?'}`;
   const queryClient = useQueryClient();
   const { user, activeCompany } = useAuth();
 
@@ -130,6 +135,17 @@ const Crm: React.FC = () => {
   });
 
   const activeLead = activeLeadData as Lead | undefined;
+  const [verificationTime, setVerificationTime] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setVerificationTime(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const permanentlyClosed = (business: Business) => ['CLOSEDPERMANENTLY', 'PERMANENTLYCLOSED'].includes((business.businessStatus || '').replace(/[^a-z]/gi, '').toUpperCase());
+  const contactReady = (business: Business) => !permanentlyClosed(business) && ['Matched', 'WebsiteMatched'].includes(business.contactVerification?.state || '') && !!business.contactVerification?.providerPhone && business.contactVerification.checkedPhone === business.phone && !!business.contactVerification.checkedAt && verificationTime - Date.parse(business.contactVerification.checkedAt) < 86400000;
+  const verifyContactMutation = useMutation({
+    mutationFn: async (id: string) => (await api.post(`/api/lead/${id}/verify-contact`)).data,
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leads'] }); queryClient.invalidateQueries({ queryKey: ['lead-details'] }); },
+  });
 
   useEffect(() => {
     if (activeLead) {
@@ -325,23 +341,29 @@ const Crm: React.FC = () => {
       </div>
 
       <ClientImport />
-      <div className="flex flex-wrap justify-between gap-2 text-sm"><Link to="/scheduled-leads" className="font-semibold text-primary">View daily top 20 website opportunities →</Link><span className="text-muted-foreground">Drag a card to change its stage, or open it and choose a stage.</span></div>
+      <ContactBatchCheck />
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+        Permanently closed businesses are excluded. Use Agent website check to gather official contact evidence and send changes for review. Unconfirmed or conflicting numbers cannot open Call or WhatsApp.
+        {!!leads?.filter(l => permanentlyClosed(l.business)).length && <span className="block mt-1">{leads.filter(l => permanentlyClosed(l.business)).length} permanently closed business(es) excluded from this pipeline.</span>}
+      </div>
+      {verifyContactMutation.isError && <p role="alert" className="text-sm text-destructive">Verification failed. Contact details remain unconfirmed. Please retry.</p>}
+      <div className="flex flex-wrap justify-between gap-2 text-sm"><Link to="/scheduled-leads" className="font-semibold text-primary">View daily top 20 website opportunities →</Link><span className="text-muted-foreground">Drag a card or use its Status control to change stage. Scroll down to see all stages.</span></div>
       {updateStatusMutation.isError && <p role="alert" className="text-sm text-destructive">Stage could not be saved. Please try again.</p>}
-      {/* Horizontally Scrollable Kanban columns */}
-      <div className="overflow-x-auto overflow-y-hidden flex gap-3 pb-4 pt-2 min-h-[440px] h-[62vh]">
+      {/* Natural page scrolling keeps every card and stage reachable. */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 items-start gap-3 pb-4 pt-2">
         {isLoading ? (
           <div className="w-full flex items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary" />
           </div>
         ) : (
           columns.map((col) => {
-            const columnLeads = leads?.filter((l) => l.status === col.id) || [];
+            const columnLeads = leads?.filter((l) => l.status === col.id && !permanentlyClosed(l.business)) || [];
             return (
               <div key={col.id}
                 onDragOver={e => { if (draggedLead && !updateStatusMutation.isPending) { e.preventDefault(); setDropColumn(col.id); } }}
                 onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropColumn(null); }}
                 onDrop={e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id === draggedLead && leads?.some(l => l.id === id && l.status !== col.id) && !updateStatusMutation.isPending) updateStatusMutation.mutate({ id, status: col.id }); setDraggedLead(null); setDropColumn(null); }}
-                className={`w-72 flex flex-col shrink-0 bg-secondary/10 border rounded-2xl p-3 overflow-hidden h-full transition-colors ${dropColumn === col.id ? 'border-primary bg-primary/10' : 'border-border'}`}>
+                className={`min-w-0 flex flex-col bg-secondary/10 border rounded-2xl p-3 transition-colors ${dropColumn === col.id ? 'border-primary bg-primary/10' : 'border-border'}`}>
                 {/* Column header */}
                 <div className={`p-3 border rounded-xl flex justify-between items-center ${col.color} mb-4 font-bold text-sm tracking-tight shrink-0 shadow-sm`}>
                   <span>{col.label}</span>
@@ -351,7 +373,7 @@ const Crm: React.FC = () => {
                 </div>
 
                 {/* Column leads lists */}
-                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                <div className="space-y-3">
                   {columnLeads.length === 0 ? (
                     <div className="h-24 border border-dashed border-border rounded-xl flex items-center justify-center">
                       <span className="text-xs text-muted-foreground">No leads in column</span>
@@ -368,7 +390,7 @@ const Crm: React.FC = () => {
                           onDragEndCapture={() => { setDraggedLead(null); setDropColumn(null); }}
                           role="button"
                           tabIndex={0}
-                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedLeadId(lead.id); } }}
+                          onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedLeadId(lead.id); } }}
                           onClick={() => setSelectedLeadId(lead.id)}
                           className="bg-card text-card-foreground border border-border hover:border-primary/40 p-4 rounded-xl shadow-sm cursor-pointer space-y-3 group transition-all duration-200 hover:scale-[1.01]"
                         >
@@ -381,6 +403,13 @@ const Crm: React.FC = () => {
                             </p>
                             <p className="mt-2 text-xs text-muted-foreground">{lead.business.city || lead.business.address}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{lead.business.phone || lead.business.email || 'Contact details missing'}</p>
+                            <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                              <p className={`text-xs ${contactReady(lead.business) ? 'text-emerald-400' : 'text-amber-400'}`}>{contactReady(lead.business) ? lead.business.contactVerification?.state === 'WebsiteMatched' ? 'Official website match — human reviewed' : 'Phone matches Google Places' : lead.business.contactVerification?.state === 'Conflict' ? 'Phone conflict — outreach paused' : 'Phone unconfirmed — check before outreach'}</p>
+                              {lead.business.contactVerification && <p className="text-xs text-muted-foreground">{lead.business.contactVerification.message}</p>}
+                              {lead.business.contactVerification?.providerPhone && <p className="text-xs text-muted-foreground">Reference phone: {lead.business.contactVerification.providerPhone}</p>}
+                              <button type="button" onClick={() => setSelectedLeadId(lead.id)} className="rounded-lg bg-primary/15 border border-primary/30 px-3 py-2 text-xs font-semibold text-primary">Agent website check</button>
+                              <button type="button" disabled={verifyContactMutation.isPending} onClick={() => verifyContactMutation.mutate(lead.id)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">{verifyContactMutation.isPending && verifyContactMutation.variables === lead.id ? 'Checking…' : 'Check phone & opening status'}</button>
+                            </div>
                           </div>
 
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
@@ -397,6 +426,18 @@ const Crm: React.FC = () => {
                               </div>
                             )}
                           </div>
+                          <label className="block space-y-1 text-xs font-semibold" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onDragStart={e => { e.preventDefault(); e.stopPropagation(); }}>
+                            <span className="text-muted-foreground">Status</span>
+                            <select
+                              aria-label={`Status for ${lead.business.name}`}
+                              value={lead.status}
+                              disabled={updateStatusMutation.isPending}
+                              onChange={e => updateStatusMutation.mutate({ id: lead.id, status: Number(e.target.value) })}
+                              className="w-full min-h-10 rounded-lg border border-border bg-background px-2 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                            >
+                              {columns.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
+                            </select>
+                          </label>
                         </motion.div>
                       );
                     })
@@ -537,10 +578,10 @@ const Crm: React.FC = () => {
                               Email: <span className="text-muted-foreground font-medium">{activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail || 'Missing'}</span>
                             </div>
                             <div className="text-foreground">
-                              Phone: <span className="text-muted-foreground font-medium">{activeLead.business.phone || 'Missing'}</span>
+                              Phone: {activeLead.business.phone ? <a href={`https://wa.me/${activeLead.business.phone.replace(/\D/g, '').replace(/^00/, '')}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">{activeLead.business.phone}</a> : 'Missing'}
                             </div>
                             <div className="flex flex-wrap gap-2 pt-1">
-                              {activeLead.business.phone && (
+                              {activeLead.business.phone && contactReady(activeLead.business) && (
                                 <a
                                   href={`tel:${activeLead.business.phone}`}
                                   className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-secondary/80"
@@ -548,16 +589,10 @@ const Crm: React.FC = () => {
                                   <Phone className="h-3 w-3" /> Call
                                 </a>
                               )}
-                              {(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone) && (
+                              {activeLead.business.phone && contactReady(activeLead.business) && (
                                 <a
-                                  href={`https://wa.me/${(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(
-                                    `Hi ${activeLead.business.name}, we noticed ${
-                                      !activeLead.business.website
-                                        ? 'your business does not have a website yet'
-                                        : !activeLead.business.websiteAnalysis?.hasHttps
-                                          ? 'your website could use an SSL & modern redesign'
-                                          : 'an opportunity to improve your online presence'
-                                    }. Would you like a quick chat?`
+                                  href={`https://wa.me/${(activeLead.business.contactVerification?.providerPhone || '').replace(/\D/g, '').replace(/^00/, '')}?text=${encodeURIComponent(
+                                    whatsappMessage(activeLead.business)
                                   )}`}
                                   target="_blank"
                                   rel="noreferrer"
@@ -575,6 +610,24 @@ const Crm: React.FC = () => {
                                 </a>
                               )}
                             </div>
+                            <div className="rounded-lg border border-border p-3 space-y-2">
+                              {activeLead.business.phone && <>
+                                <a href={`https://wa.me/${activeLead.business.phone.replace(/\D/g, '').replace(/^00/, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2"><MessageSquare className="h-3 w-3" /> Open WhatsApp</a>
+                                <p className="font-normal text-muted-foreground">Tap the name or number in WhatsApp to view the business profile. Opening it sends no message and does not verify this lead.</p>
+                                <button type="button" disabled={updateNotesMutation.isPending} onClick={() => {
+                                  if (window.confirm(`Have you checked the WhatsApp profile for ${activeLead.business.phone} and confirmed it belongs to ${activeLead.business.name}?`)) {
+                                    updateNotesMutation.mutate({ id: activeLead.id, notes: `${activeLead.notes || ''}\n[WhatsApp profile manually verified] ${activeLead.business.phone} — ${new Date().toISOString()}`.trim() });
+                                  }
+                                }} className="rounded-lg border border-border px-3 py-2 disabled:opacity-50">Mark manually verified</button>
+                                <p className="font-normal text-muted-foreground">Saves your profile review in lead notes. Independent contact verification remains separate.</p>
+                                {updateNotesMutation.isError && <p role="alert" className="text-destructive">Could not save the review. Please try again.</p>}
+                              </>}
+                              <p className="font-semibold">WhatsApp draft</p>
+                              <p className="font-normal text-muted-foreground">{whatsappMessage(activeLead.business)}</p>
+                              {!contactReady(activeLead.business) && <p className="text-amber-400">Call and prepared outreach are paused until a Google Places match or a human-reviewed official website match is recorded.</p>}
+                              <button type="button" disabled={verifyContactMutation.isPending} onClick={() => verifyContactMutation.mutate(activeLead.id)} className="rounded-lg border border-border px-3 py-2">Check phone & opening status</button>
+                              {activeLead.business.contactVerification && <p className="text-muted-foreground">{activeLead.business.contactVerification.message}</p>}
+                            </div>
                             {safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl) && (
                               <a href={safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center space-x-1">
                                 <span>Contact Page URL</span>
@@ -587,6 +640,7 @@ const Crm: React.FC = () => {
                     </div>
 
                     {/* AI Pitch & Strategy */}
+                    <OfficialContactCheck key={activeLead.id} leadId={activeLead.id} website={activeLead.business.website} city={activeLead.business.city} />
                     <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
@@ -609,9 +663,9 @@ const Crm: React.FC = () => {
                           <div className="rounded-lg border border-border bg-background/80 p-2.5 space-y-1.5">
                             <p className="font-semibold text-foreground">WhatsApp Message:</p>
                             <p className="whitespace-pre-wrap text-muted-foreground">{aiPitch.whatsappPitch}</p>
-                            {(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone) && (
+                            {activeLead.business.phone && contactReady(activeLead.business) && (
                               <a
-                                href={`https://wa.me/${(activeLead.business.websiteAnalysis?.whatsAppNumber || activeLead.business.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(aiPitch.whatsappPitch)}`}
+                                href={`https://wa.me/${(activeLead.business.contactVerification?.providerPhone || '').replace(/\D/g, '').replace(/^00/, '')}?text=${encodeURIComponent(aiPitch.whatsappPitch)}`}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"

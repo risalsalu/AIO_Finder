@@ -111,7 +111,13 @@ void main() {
       expect(api.company, 'neoriz');
       debugPrint('PASS native login and company selection');
 
-      await tap(tester, find.text('Pipeline'));
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Clients'),
+        ),
+      );
       await tap(tester, find.text('Add client'));
       await fill(tester, 'Business name', clientName);
       await fill(tester, 'Business category', 'Clinic');
@@ -180,7 +186,13 @@ void main() {
         find.byWidgetPredicate((w) => w is LongPressDraggable<Obj>),
       );
       await shot(tester, 'native-pipeline');
-      await tap(tester, find.text('Home'));
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Dashboard'),
+        ),
+      );
 
       await page(tester, SalesDraftPage(id, clientName));
       await tap(tester, find.text('Prepare message'));
@@ -441,12 +453,25 @@ void main() {
       ]) {
         expect(await api.call(endpoint, cache: false), isNotNull);
       }
-      await tap(tester, find.text('Daily'));
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Find Leads'),
+        ),
+      );
+      await tap(tester, find.widgetWithText(ChoiceChip, 'Daily leads'));
       await shot(tester, 'native-daily');
       await tap(tester, find.text('Follow-ups'));
       await shot(tester, 'native-followups');
-      await tap(tester, find.text('More'));
-      await shot(tester, 'native-more');
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Review'),
+        ),
+      );
+      await shot(tester, 'native-review');
       await page(tester, const InsightsPage());
       await shot(tester, 'native-insights');
       await back(tester);

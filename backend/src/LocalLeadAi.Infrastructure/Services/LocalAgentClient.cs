@@ -22,6 +22,8 @@ public sealed record AgentParseSearchRequest(string Query);
 public sealed record AgentParseSearchResult(string Category, string LocationQuery, string Service, bool ContactableOnly, string? Model);
 public sealed record AgentSalesRequest(string Task, string CompanyName, List<AgentRagDocument> Documents, string ApprovedInputs);
 public sealed record AgentSalesResult(string Summary, string NextAction, string? Message, Guid[] Citations, string? Model);
+public sealed record AgentContactEvidence(string SourceUrl, string Excerpt);
+public sealed record AgentContactResult(Guid BusinessId, string State, string[] Phones, bool IdentityMatched, bool ClosureDetected, AgentContactEvidence[] Evidence, DateTime CheckedAt, string Mode, string? Limitation = null, string? Website = null, string? DiscoveryStatus = null, string[]? DiscoverySources = null, string? SearchSuggestionsHtml = null, bool SearchCompleted = false, int FetchFailures = 0);
 public sealed class AgentRagException(int statusCode, string message) : Exception(message)
 {
     public int StatusCode { get; } = statusCode;
@@ -182,4 +184,47 @@ public sealed class LocalAgentClient
     }
 
     private static bool ValidScore(double value) => double.IsFinite(value) && value is >= 0 and <= 100;
+
+    public async Task<AgentContactResult> CheckContactAsync(Business business, string website, CancellationToken ct)
+    {
+        if (!_options.Enabled) throw new AgentRagException(503, "The website-checking agent is disabled.");
+        try
+        {
+            using var response = await _http.PostAsJsonAsync("v1/contacts/check", new { businessId = business.Id, name = business.Name, city = business.City ?? "", phone = business.Phone, website }, ct);
+            if (!response.IsSuccessStatusCode) throw new AgentRagException(503, "The official website could not be checked securely. No phone or business status was changed.");
+            var result = await response.Content.ReadFromJsonAsync<AgentContactResult>(cancellationToken: ct);
+            if (result == null || result.BusinessId != business.Id || result.Mode != "official-website-evidence" ||
+                result.State is not ("ClosedEvidence" or "WebsiteMatched" or "Conflict" or "Unconfirmed") || result.Phones == null || result.Phones.Length > 10 ||
+                result.Phones.Any(p => !System.Text.RegularExpressions.Regex.IsMatch(p, @"^\+[1-9][0-9]{10,14}$")) || result.Evidence == null || result.Evidence.Length > 3 ||
+                result.Evidence.Any(e => e.Excerpt.Length > 600 || !Uri.TryCreate(e.SourceUrl, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) ||
+                result.CheckedAt < DateTime.UtcNow.AddMinutes(-5) || result.CheckedAt > DateTime.UtcNow.AddMinutes(1) ||
+                result.State == "ClosedEvidence" && !result.ClosureDetected ||
+                result.State != "Unconfirmed" && (!result.IdentityMatched || result.Evidence.Length == 0))
+                throw new AgentRagException(503, "The agent returned invalid website evidence. No change was proposed.");
+            return result;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        { throw new AgentRagException(503, "The website check timed out or returned invalid evidence. No phone or business status was changed."); }
+    }
+
+    public async Task<AgentContactResult> DiscoverContactAsync(Business business, CancellationToken ct)
+    {
+        if (!_options.Enabled) throw new AgentRagException(503, "The contact discovery agent is disabled.");
+        try
+        {
+            using var response = await _http.PostAsJsonAsync("v1/contacts/discover", new { businessId = business.Id, name = business.Name, city = business.City ?? "", category = business.Category ?? "", phone = business.Phone, website = business.Website }, ct);
+            if (!response.IsSuccessStatusCode) throw new AgentRagException(503, "Automatic website discovery is unavailable.");
+            var result = await response.Content.ReadFromJsonAsync<AgentContactResult>(cancellationToken: ct);
+            if (result == null || result.BusinessId != business.Id || result.Mode != "official-website-evidence" || result.State is not ("ClosedEvidence" or "WebsiteMatched" or "Conflict" or "Unconfirmed") ||
+                result.Phones == null || result.Phones.Length > 10 || result.Phones.Any(p => !System.Text.RegularExpressions.Regex.IsMatch(p, @"^\+[1-9][0-9]{10,14}$")) ||
+                result.Evidence == null || result.Evidence.Length > 3 || result.Evidence.Any(e => e.Excerpt.Length > 600 || !Uri.TryCreate(e.SourceUrl, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) ||
+                result.DiscoveryStatus is not ("NeedsIdentity" or "ProviderUnavailable" or "ExistingWebsiteChecked" or "WebsiteFound" or "NoOfficialWebsite" or "Ambiguous") || result.Limitation?.Length > 1000 || result.FetchFailures is < 0 or > 6 ||
+                result.CheckedAt < DateTime.UtcNow.AddMinutes(-5) || result.CheckedAt > DateTime.UtcNow.AddMinutes(1) || result.DiscoverySources?.Length > 6 || result.DiscoverySources?.Any(s => s.Length > 2048) == true || result.SearchSuggestionsHtml?.Length > 20000 ||
+                result.State == "ClosedEvidence" && !result.ClosureDetected || result.State != "Unconfirmed" && (!result.IdentityMatched || result.Evidence.Length == 0 || !Uri.TryCreate(result.Website, UriKind.Absolute, out var site) || site.Scheme is not ("http" or "https")) || result.Website?.Length > 500)
+                throw new AgentRagException(503, "The agent returned invalid discovery evidence. No changes were proposed.");
+            return result;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        { throw new AgentRagException(503, "Automatic discovery timed out or returned invalid evidence."); }
+    }
 }

@@ -80,6 +80,7 @@ public class ScheduledLeadsController : ControllerBase
         else
         {
             records = await _scheduledDiscovery.GetAllCapturedRecordsAsync();
+            records = records.Concat(await DailyQualificationService.CandidatesAsync(_db)).DistinctBy(r => r.BusinessId).ToArray();
         }
 
         if (!string.IsNullOrWhiteSpace(region) && !region.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -121,21 +122,22 @@ public class ScheduledLeadsController : ControllerBase
                 .ToListAsync()
                 .ContinueWith(t => t.Result.GroupBy(x => x.BusinessId).ToDictionary(g => g.Key, g => g.First().Id));
 
+        var proofs = await DailyQualificationService.ReadAsync(_db, businesses);
         var items = businesses
             .Select(b =>
             {
                 visibleLeadIds.TryGetValue(b.Id, out var existingLeadId);
-                if (!DiscoveryRanking.IsDailyWebsiteCandidate(b)) return null;
-                var dailyService = DiscoveryRanking.DailyService(b);
+                if (!proofs.TryGetValue(b.Id, out var proof)) return null;
+                var dailyService = proof.Service;
                 if (service != "Any" && service != dailyService) return null;
-                var ranked = DiscoveryRanking.Rank(b, existingLeadId == Guid.Empty ? null : new Lead { Id = existingLeadId, Business = b }, dailyService);
+                var ranked = DailyQualificationService.Rank(b, proof, existingLeadId == Guid.Empty ? null : new Lead { Id = existingLeadId, Business = b });
                 if (ranked == null) return null;
                 recordMap.TryGetValue(b.Id, out var meta);
                 return new { Ranked = ranked, Meta = meta };
             })
             .Where(x => x != null)
             .Select(x => x!)
-            .Where(x => x.Ranked.Recommended.Score >= minScore)
+            .Where(x => x.Ranked.Recommended.Score >= Math.Max(minScore, config.MinScore))
             .Where(x => !contactableOnly || x.Ranked.HasContact)
             .Where(x => !newOnly || x.Ranked.ExistingLeadId == null)
             .OrderByDescending(x => x.Ranked.Recommended.Score)
@@ -152,6 +154,7 @@ public class ScheduledLeadsController : ControllerBase
             x.Ranked.Recommended,
             x.Ranked.ExistingLeadId,
             x.Ranked.HasContact,
+            qualification = proofs.GetValueOrDefault(x.Ranked.Business.Id),
             scheduleMeta = x.Meta
         });
 
@@ -171,6 +174,41 @@ public class ScheduledLeadsController : ControllerBase
             },
             items = paged
         });
+    }
+
+    [HttpGet("review")]
+    public async Task<IActionResult> ReviewQueue(int page = 1, int pageSize = 20)
+    {
+        if (UserId == Guid.Empty) return Unauthorized();
+        if (page < 1 || page > 1000000 || pageSize is < 1 or > 50) return BadRequest("Invalid review page.");
+        var records = (await DailyQualificationService.CandidatesAsync(_db))
+            .Concat(await _scheduledDiscovery.GetAllCapturedRecordsAsync()).DistinctBy(r => r.BusinessId).ToArray();
+        var ids = records.Select(r => r.BusinessId).ToArray();
+        var businesses = await _db.Businesses.AsNoTracking().Where(b => ids.Contains(b.Id)).ToListAsync();
+        var proofs = await DailyQualificationService.ReadAsync(_db, businesses);
+        var pending = businesses.Where(DailyQualificationService.DiscoveryCandidate)
+            .Where(b => !proofs.TryGetValue(b.Id, out var p) || p.Status == "Review")
+            .OrderBy(b => b.Name).ToArray();
+        var batchRow = await _db.ApiCaches.AsNoTracking().FirstOrDefaultAsync(c => c.CacheKey == DailyQualificationService.BatchKey);
+        JsonElement? batch = null;
+        try { if (batchRow != null) batch = JsonSerializer.Deserialize<JsonElement>(batchRow.ResponseJson); } catch (JsonException) { }
+        return Ok(new { total = pending.Length, page, pageSize, batch,
+            excluded = proofs.Values.Count(p => p.Status == "Excluded"),
+            items = pending.Skip((page - 1) * pageSize).Take(pageSize).Select(b => new
+            {
+                business = new DiscoveryBusiness(b.Id, b.Name, b.Category, b.City, b.Address, b.Phone, b.Email, b.Website, null),
+                qualification = proofs.GetValueOrDefault(b.Id),
+                status = proofs.ContainsKey(b.Id) ? "Review" : "Queued"
+            }) });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("verify")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("discovery")]
+    public IActionResult VerifyCurrent()
+    {
+        var jobId = _jobs.Enqueue<DailyQualificationService>(s => s.VerifyCurrentAsync(true));
+        return Accepted(new { jobId, message = "Business, website and contact checks queued. Uncertain leads stay out of the shortlist." });
     }
 
     [HttpGet("config")]
@@ -243,7 +281,9 @@ public class ScheduledLeadsController : ControllerBase
         var ids = request.BusinessIds.Distinct().ToArray();
         await using var transaction = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable) : null;
         var company = CompanyContext.ResolveCompany(User, Request);
+        var config = await _scheduledDiscovery.GetConfigAsync();
         var businesses = await _db.Businesses.Include(b => b.WebsiteAnalysis).Where(b => ids.Contains(b.Id)).ToListAsync();
+        var proofs = await DailyQualificationService.ReadAsync(_db, businesses);
         var existing = await CompanyContext.FilterLeads(_db.Leads, User, Request, owner).Where(l => ids.Contains(l.BusinessId)).ToListAsync();
 
         var imported = new List<object>();
@@ -253,9 +293,9 @@ public class ScheduledLeadsController : ControllerBase
         foreach (var id in ids)
         {
             var b = businesses.FirstOrDefault(x => x.Id == id);
-            if (b == null || !DiscoveryRanking.IsDailyWebsiteCandidate(b))
+            if (b == null || !proofs.TryGetValue(b.Id, out var proof) || DailyQualificationService.Rank(b, proof) == null)
             {
-                skipped.Add(new { businessId = id, reason = "Contact details or website-gap evidence unavailable" });
+                skipped.Add(new { businessId = id, reason = "Fresh business, website and contact verification must pass before daily lead import." });
                 continue;
             }
             var duplicate = existing.FirstOrDefault(l => l.BusinessId == id);
@@ -265,11 +305,11 @@ public class ScheduledLeadsController : ControllerBase
                 continue;
             }
 
-            var dailyService = DiscoveryRanking.DailyService(b);
+            var dailyService = proof.Service;
             if (service != "Any" && service != dailyService) { skipped.Add(new { businessId = id, reason = "Website service does not match" }); continue; }
-            var row = DiscoveryRanking.Rank(b, null, dailyService)!;
+            var row = DailyQualificationService.Rank(b, proof)!;
             var opportunity = row.Recommended;
-            if (opportunity.Score < request.MinimumScore)
+            if (opportunity.Score < Math.Max(request.MinimumScore, config.MinScore))
             {
                 skipped.Add(new { businessId = id, reason = "Below selected score" });
                 continue;

@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'core.dart';
 import 'ui.dart';
 import 'crm.dart';
-import 'discovery.dart';
-import 'sales.dart';
+import 'navigation.dart';
+import 'reviews.dart';
 import 'workspace.dart';
 
 Future<void> main() async {
@@ -358,11 +358,11 @@ class _ShellState extends State<NativeShell> {
   Widget build(BuildContext context) {
     final api = AppScope.of(context);
     final pages = [
-      const HomeScreen(),
-      const DiscoveryScreen(mode: 'daily'),
+      const DashboardScreen(),
+      const FindLeadsScreen(),
       const PipelineScreen(),
       const FollowupsScreen(),
-      const MoreScreen(),
+      const ReviewPage(embedded: true),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -446,17 +446,17 @@ class _ShellState extends State<NativeShell> {
           NavigationDestination(
             icon: Icon(Icons.space_dashboard_outlined),
             selectedIcon: Icon(Icons.space_dashboard),
-            label: 'Home',
+            label: 'Dashboard',
           ),
           NavigationDestination(
-            icon: Icon(Icons.radar_outlined),
-            selectedIcon: Icon(Icons.radar),
-            label: 'Daily',
+            icon: Icon(Icons.search_outlined),
+            selectedIcon: Icon(Icons.search),
+            label: 'Find Leads',
           ),
           NavigationDestination(
             icon: Icon(Icons.view_kanban_outlined),
             selectedIcon: Icon(Icons.view_kanban),
-            label: 'Pipeline',
+            label: 'Clients',
           ),
           NavigationDestination(
             icon: Icon(Icons.event_outlined),
@@ -464,9 +464,9 @@ class _ShellState extends State<NativeShell> {
             label: 'Follow-ups',
           ),
           NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'More',
+            icon: Icon(Icons.fact_check_outlined),
+            selectedIcon: Icon(Icons.fact_check),
+            label: 'Review',
           ),
         ],
       ),

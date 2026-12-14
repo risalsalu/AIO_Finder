@@ -798,6 +798,7 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          const WorkspaceTools(),
           const Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -845,13 +846,16 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.logout,
           ),
           const SizedBox(height: 24),
-          const Text('AIO LeadFlow Native • 2.0.2', textAlign: TextAlign.center),
+          const Text(
+            'AIO LeadFlow Native • 2.1.1',
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 10),
           TextButton(
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'AIO LeadFlow',
-              applicationVersion: '2.0.2',
+              applicationVersion: '2.1.1',
             ),
             child: const Text('Open-source licenses'),
           ),
@@ -861,147 +865,95 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+// Compatibility for older internal routes. Daily work lives in the five tabs.
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
   @override
+  Widget build(BuildContext context) => const WorkspaceTools();
+}
+
+class WorkspaceTools extends StatelessWidget {
+  const WorkspaceTools({super.key});
+  @override
   Widget build(BuildContext context) {
-    final api = AppScope.of(context);
-    Widget item(String title, String hint, IconData icon, Widget page) => Panel(
-      padding: 4,
-      child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(hint),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => launch(context, page),
-      ),
+    Widget item(String title, IconData icon, Widget page) => ListTile(
+      title: Text(title),
+      leading: Icon(icon),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => launch(context, page),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PageTitle(
-          'Your workspace tools',
-          'Everything you need, organised for your phone.',
-        ),
-        item(
-          'Sales Desk',
-          'Work your open conversations',
-          Icons.call_outlined,
-          const SalesDeskPage(),
-        ),
-        item(
-          'Overview',
-          'Pipeline totals and stage chart',
-          Icons.donut_large,
-          const OverviewPage(),
-        ),
-        item(
-          'Find leads',
-          'Ranked business discovery',
-          Icons.travel_explore,
-          const DetailPage('Find leads', DiscoveryScreen()),
-        ),
-        item(
-          'Map search',
-          'Native map and nearby businesses',
-          Icons.map_outlined,
-          const DetailPage('Map search', DiscoveryScreen(mode: 'map')),
-        ),
-        item(
-          'Saved businesses',
-          'Browse provider listings',
-          Icons.storefront_outlined,
-          const DetailPage(
-            'Saved businesses',
-            DiscoveryScreen(mode: 'library'),
+    return Panel(
+      padding: 4,
+      child: Column(
+        children: [
+          ExpansionTile(
+            title: const Text('Help & company knowledge'),
+            leading: const Icon(Icons.menu_book_outlined),
+            children: [
+              item(
+                'Training guide',
+                Icons.school_outlined,
+                const TrainingPage(),
+              ),
+              item(
+                'Company knowledge',
+                Icons.menu_book_outlined,
+                const KnowledgePage(),
+              ),
+            ],
           ),
-        ),
-        item(
-          'Clients',
-          'Accounts you have won',
-          Icons.groups_outlined,
-          const DetailPage('Clients', FollowupsScreen(clients: true)),
-        ),
-        item(
-          'CRM Assistant',
-          'Ask questions about saved facts',
-          Icons.auto_awesome,
-          const AssistantPage(),
-        ),
-        item(
-          'Lead qualification',
-          'Service-fit evidence and actual outcomes',
-          Icons.verified_outlined,
-          const QualificationPage(),
-        ),
-        item(
-          'AI Workbench',
-          'Prepare, translate and review',
-          Icons.psychology_outlined,
-          const WorkbenchPage(),
-        ),
-        item(
-          'Review queue',
-          'Review drafts and apply changes',
-          Icons.fact_check_outlined,
-          const ReviewPage(),
-        ),
-        item(
-          'Company knowledge',
-          'Services, portfolio and terms',
-          Icons.menu_book_outlined,
-          const KnowledgePage(),
-        ),
-        item(
-          'Sales insights',
-          'Deal health and next steps',
-          Icons.insights,
-          const InsightsPage(),
-        ),
-        item(
-          'Sales reports',
-          'Recorded counts and opportunities',
-          Icons.bar_chart,
-          const ReportsPage(),
-        ),
-        item(
-          'Import and export',
-          'Excel clients and CRM files',
-          Icons.import_export,
-          const ImportExportPage(),
-        ),
-        item(
-          'Activity',
-          'A chronological account history',
-          Icons.history,
-          const RecordsPage('activity'),
-        ),
-        item(
-          'Search history',
-          'Saved business discovery runs',
-          Icons.manage_search,
-          const RecordsPage('searches'),
-        ),
-        item(
-          'Training guide',
-          'Learn each module with examples',
-          Icons.school_outlined,
-          const TrainingPage(),
-        ),
-        if (api.admin)
-          item(
-            'Admin Center',
-            'User roles, health and operations',
-            Icons.admin_panel_settings_outlined,
-            const AdminPage(),
+          ExpansionTile(
+            title: const Text('AI tools'),
+            leading: const Icon(Icons.auto_awesome_outlined),
+            children: [
+              item('CRM assistant', Icons.chat_outlined, const AssistantPage()),
+              item(
+                'AI workbench',
+                Icons.psychology_outlined,
+                const WorkbenchPage(),
+              ),
+              item(
+                'Lead qualification',
+                Icons.verified_outlined,
+                const QualificationPage(),
+              ),
+            ],
           ),
-        item(
-          'Settings',
-          'Appearance, session and sign-out',
-          Icons.settings_outlined,
-          const SettingsScreen(),
-        ),
-      ],
+          ExpansionTile(
+            title: const Text('Reports & history'),
+            leading: const Icon(Icons.insights_outlined),
+            children: [
+              item(
+                'Sales insights',
+                Icons.insights_outlined,
+                const InsightsPage(),
+              ),
+              item(
+                'Sales reports',
+                Icons.bar_chart_outlined,
+                const ReportsPage(),
+              ),
+              item('Activity', Icons.history, const RecordsPage('activity')),
+              item(
+                'Search history',
+                Icons.manage_search,
+                const RecordsPage('searches'),
+              ),
+              item(
+                'Won clients',
+                Icons.groups_outlined,
+                const DetailPage('Won clients', FollowupsScreen(clients: true)),
+              ),
+            ],
+          ),
+          if (AppScope.of(context).admin)
+            item(
+              'Administration',
+              Icons.admin_panel_settings_outlined,
+              const AdminPage(),
+            ),
+        ],
+      ),
     );
   }
 }

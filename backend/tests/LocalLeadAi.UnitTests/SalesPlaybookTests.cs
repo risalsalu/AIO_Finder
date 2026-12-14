@@ -19,7 +19,7 @@ public class SalesPlaybookTests
     {
         var result = SalesPlaybook.Draft(new Business { Name = "Cafe", Category = "cafe" }, "Emblingo Technologies");
         Assert.Equal("Website Development", result.RecommendedService);
-        Assert.Contains("Do you already have one?", result.WhatsappPitch);
+        Assert.Contains("Do you have a current website you could share?", result.WhatsappPitch);
         Assert.Contains("Emblingo Technologies", result.WhatsappPitch);
     }
 

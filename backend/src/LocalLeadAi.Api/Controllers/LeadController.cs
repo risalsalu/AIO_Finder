@@ -22,15 +22,17 @@ namespace LocalLeadAi.Api.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class LeadController : ControllerBase
+public partial class LeadController : ControllerBase
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBackgroundJobClient _backgroundJobs;
 
-    public LeadController(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobs)
+    private readonly LocalLeadAi.Infrastructure.Data.AppDbContext? _verificationDb;
+    public LeadController(IUnitOfWork unitOfWork, IBackgroundJobClient backgroundJobs, LocalLeadAi.Infrastructure.Data.AppDbContext? verificationDb = null)
     {
         _unitOfWork = unitOfWork;
         _backgroundJobs = backgroundJobs;
+        _verificationDb = verificationDb;
     }
 
     [HttpPost]
@@ -45,6 +47,7 @@ public class LeadController : ControllerBase
         }
 
         // Check if lead already exists
+        if (BusinessQuality.PermanentlyClosed(business.BusinessStatus)) return Conflict(new { message = "Permanently closed businesses cannot be imported." });
         var currentUserId = GetCurrentUserId();
         if (!currentUserId.HasValue) return Unauthorized();
         var company = CompanyContext.ResolveCompany(User, Request);
@@ -200,6 +203,7 @@ public class LeadController : ControllerBase
             totalPages = (int)System.Math.Ceiling((double)totalCount / pageSize)
         });
 
+        foreach (var lead in leads) await LoadContactVerification(lead.Business);
         return Ok(leads);
     }
 
@@ -246,6 +250,7 @@ public class LeadController : ControllerBase
         {
             return NotFound("Lead not found.");
         }
+        await LoadContactVerification(lead.Business);
         return Ok(lead);
     }
 

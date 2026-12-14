@@ -183,9 +183,18 @@ INSERT INTO "ApiCaches" ("Id", "CacheKey", "ResponseJson", "ExpiresAt", "Created
         account_token = account["accessToken"]
         company_lead = request("/api/lead/manual", "POST", {"name": f"Synthetic {company} sales fixture", "category": "clinic", "city": "Kochi", "status": 1}, account_token, 201)
         company_leads[company] = (company_lead["id"], account_token)
+        check_request = {"website": "https://official-contact-check.invalid/", "confirmOfficialWebsite": True}
+        contact_check = request("/api/lead/" + company_lead["id"] + "/check-official-website", "POST", check_request, account_token)
+        assert contact_check["result"]["state"] == "Unconfirmed" and not contact_check["crmChanged"] and not contact_check["outreachSent"]
+        contact_review = request("/api/reviews/" + contact_check["reviewId"], token=account_token)
+        assert contact_review["draft"]["status"] == "Pending" and contact_review["draft"]["kind"] == "data-quality"
+        assert request("/api/lead/" + company_lead["id"], token=account_token)["business"]["phone"] is None
+        print("PASS official-website agent failure remains unconfirmed and creates a PostgreSQL review without contact changes", flush=True)
         pitch = request("/api/assistant/lead-pitch", "POST", {"leadId": company_lead["id"], "companyName": "Untrusted agency name"}, account_token)
         assert pitch["recommendedService"] == "Website Development" and display in pitch["whatsappPitch"]
-        assert "Do you already have one?" in pitch["whatsappPitch"]
+        assert "We do not have a website recorded" in pitch["whatsappPitch"]
+        assert "Do you have a current website you could share?" in pitch["whatsappPitch"]
+        assert "Are you currently operating" in pitch["whatsappPitch"]
         assert "Untrusted agency name" not in pitch["whatsappPitch"]
         assert request("/api/lead/summary", token=account_token)["revenue"] is None
         request("/api/lead/" + company_lead["id"] + "/notes", "PUT", {"notes": "Owner asked about enquiry handling. Requirements and commercial terms still need review."}, account_token)
@@ -274,6 +283,18 @@ INSERT INTO "ApiCaches" ("Id", "CacheKey", "ResponseJson", "ExpiresAt", "Created
     print("PASS isolated PostgreSQL closed registration, fixture login, cached discovery, CRM writes, filtering, reminders, summary and four populated exports", flush=True)
     print("PASS durable Hangfire -> authenticated Python -> persisted audit/score; PageSpeed remains unmeasured", flush=True)
     print("PASS owner isolation, restricted reassignment and administrator access", flush=True)
+    for company,(lead_id,account_token) in company_leads.items():
+        before_contacts={l['id']:(l['business'].get('phone'),l['business'].get('businessStatus'),l['business'].get('website')) for l in request('/api/lead?pageSize=1000',token=account_token)}
+        batch=request('/api/contact-batches','POST',{},account_token)['run']
+        for attempt in range(45):
+            batch=request('/api/contact-batches',token=account_token)['run']
+            if batch['status']=='Completed':break
+            time.sleep(1)
+        assert batch['status']=='Completed' and set(i['leadId'] for i in batch['items'])==set(before_contacts)
+        assert all(i['state'] not in ('Queued','Checking','Failed') for i in batch['items'])
+        after_contacts={l['id']:(l['business'].get('phone'),l['business'].get('businessStatus'),l['business'].get('website')) for l in request('/api/lead?pageSize=1000',token=account_token)}
+        assert before_contacts==after_contacts
+    print('PASS automatic contact batches persist, process all scoped leads and preserve contact fields; missing search access is explicit',flush=True)
     if "--ui" in sys.argv:
         if ui_state.exists() or ui_stop.exists():
             raise RuntimeError("UI verification state already exists; investigate before rerunning.")
