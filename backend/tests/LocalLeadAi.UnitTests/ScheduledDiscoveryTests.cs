@@ -19,6 +19,42 @@ namespace LocalLeadAi.UnitTests;
 
 public class ScheduledDiscoveryTests
 {
+    [Fact]
+    public async Task DailyBatchCapsAtTwentyAndReplacesPreviousResults()
+    {
+        using var db = Db();
+        var provider = new Mock<INearbySearchService>();
+        var round = 0;
+        provider.Setup(p => p.SearchNearbyAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<double>()))
+            .ReturnsAsync((string category, double lat, double lng, double radius) =>
+                Math.Abs(lat - 9.9312) < .01 && category == "restaurant"
+                    ? Enumerable.Range(1, 35).Select(i => new Business { Name = $"Candidate {round}-{i}", GooglePlaceId = $"osm-node-{10000 + round * 100 + i}", Category = "restaurant", Phone = "+919847011111" }).ToArray()
+                    : Array.Empty<Business>());
+        var service = new ScheduledDiscoveryService(db, provider.Object, Mock.Of<IRecurringJobManager>(), NullLogger<ScheduledDiscoveryService>.Instance);
+        await service.RunScheduledDiscoveryAsync(manualTrigger: true);
+        var first = await service.GetAllCapturedRecordsAsync();
+        Assert.Equal(20, first.Count);
+        round++;
+        await service.RunScheduledDiscoveryAsync(manualTrigger: true);
+        var next = await service.GetAllCapturedRecordsAsync();
+        Assert.Equal(20, next.Count);
+        Assert.Empty(first.Select(l => l.BusinessId).Intersect(next.Select(l => l.BusinessId)));
+    }
+
+    [Fact]
+    public void DailyQualificationRequiresContactDetailsAndWebsiteEvidence()
+    {
+        var b = new Business { Name = "Test", GooglePlaceId = "osm-node-1234", Category = "clinic", City = "Kochi" };
+        Assert.False(DiscoveryRanking.IsDailyWebsiteCandidate(b));
+        b.Phone = "+919847011111";
+        Assert.True(DiscoveryRanking.IsDailyWebsiteCandidate(b));
+        b.Website = "https://example.com";
+        Assert.False(DiscoveryRanking.IsDailyWebsiteCandidate(b));
+        b.WebsiteAnalysis = new WebsiteAnalysis { HasHttps = false, AnalyzedAt = DateTime.UtcNow.AddDays(-31) };
+        Assert.False(DiscoveryRanking.IsDailyWebsiteCandidate(b));
+        b.WebsiteAnalysis.AnalyzedAt = DateTime.UtcNow;
+        Assert.True(DiscoveryRanking.IsDailyWebsiteCandidate(b));
+    }
     private static AppDbContext Db() => new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     private static ControllerContext Context(Guid userId, bool admin = false) => new()
@@ -38,7 +74,7 @@ public class ScheduledDiscoveryTests
     }
 
     [Fact]
-    public async Task DefaultConfigIsDaily12OClockIstAndUpdatesSyncHangfire()
+    public async Task DefaultConfigIsDaily9OClockIstAndUpdatesSyncHangfire()
     {
         using var db = Db();
         var recurring = new Mock<IRecurringJobManager>();
@@ -47,7 +83,8 @@ public class ScheduledDiscoveryTests
         var defaults = await service.GetConfigAsync();
         Assert.True(defaults.Enabled);
         Assert.Equal("Kerala", defaults.Region);
-        Assert.Equal(12, defaults.Hour);
+        Assert.Equal(9, defaults.Hour);
+        Assert.True(defaults.ContactableOnly);
         Assert.Equal(0, defaults.Minute);
         Assert.Equal(30, defaults.MinScore);
 
@@ -57,7 +94,7 @@ public class ScheduledDiscoveryTests
         recurring.Verify(r => r.AddOrUpdate(
             ScheduledDiscoveryService.RecurringJobId,
             It.IsAny<Job>(),
-            "0 12 * * *",
+            "0 9 * * *",
             It.IsAny<RecurringJobOptions>()), Times.Once);
 
         await service.UpdateConfigAsync(new UpdateScheduledDiscoveryConfigRequest(false, "Kerala", 12, 0));

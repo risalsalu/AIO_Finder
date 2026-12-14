@@ -113,8 +113,9 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
         if (entry == null) return new ScheduledDiscoveryConfig();
         try
         {
-            return JsonSerializer.Deserialize<ScheduledDiscoveryConfig>(entry.ResponseJson, JsonOptions)
+            var saved = JsonSerializer.Deserialize<ScheduledDiscoveryConfig>(entry.ResponseJson, JsonOptions)
                 ?? new ScheduledDiscoveryConfig();
+            return saved with { Hour = 9, Minute = 0, ContactableOnly = true, Service = "Any" };
         }
         catch (JsonException)
         {
@@ -143,12 +144,12 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
         {
             Enabled = request.Enabled,
             Region = region,
-            Hour = Math.Clamp(request.Hour, 0, 23),
-            Minute = Math.Clamp(request.Minute, 0, 59),
+            Hour = 9,
+            Minute = 0,
             TimeZoneId = "India Standard Time",
-            Service = service,
+            Service = "Any",
             MinScore = Math.Clamp(request.MinScore, 0, 100),
-            ContactableOnly = request.ContactableOnly,
+            ContactableOnly = true,
             Categories = categories,
             UpdatedAt = DateTime.UtcNow
         };
@@ -166,7 +167,7 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
             return;
         }
 
-        var cron = $"{config.Minute} {config.Hour} * * *";
+        var cron = "0 9 * * *";
         var tz = ResolveTimeZone(config.TimeZoneId);
         _recurringJobs.AddOrUpdate<IScheduledDiscoveryService>(
             RecurringJobId,
@@ -213,6 +214,14 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
 
         try
         {
+        // Do not recycle recently delivered prospects or businesses already in either CRM.
+        var deliveredIds = (await _db.Leads.Select(l => l.BusinessId).ToListAsync(cancellationToken)).ToHashSet();
+        foreach (var previous in await GetRecentRunsAsync(30))
+        {
+            var snapshot = await GetRunSnapshotAsync(previous.RunId);
+            if (snapshot != null) deliveredIds.UnionWith(snapshot.Leads.Select(l => l.BusinessId));
+        }
+
             foreach (var hub in hubs)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -231,7 +240,9 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
                         var savedBusinesses = await PersistDiscoveredBusinessesAsync(discovered, hub, cancellationToken);
                         foreach (var business in savedBusinesses)
                         {
-                            var ranked = DiscoveryRanking.Rank(business, null, config.Service);
+                            if (deliveredIds.Contains(business.Id)) continue;
+                            if (!DiscoveryRanking.IsDailyWebsiteCandidate(business)) continue;
+                            var ranked = DiscoveryRanking.Rank(business, null, DiscoveryRanking.DailyService(business));
                             if (ranked == null) continue;
                             if (ranked.Recommended.Score < config.MinScore) continue;
                             if (config.ContactableOnly && !ranked.HasContact) continue;
@@ -277,6 +288,8 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
             var capturedLeads = potentialByBusinessId.Values
                 .OrderByDescending(l => l.RecommendedScore)
                 .ThenBy(l => l.HubName)
+                .ThenBy(l => l.BusinessId)
+                .Take(20)
                 .ToArray();
 
             var summary = new ScheduledDiscoveryRunSummary(
@@ -401,7 +414,7 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
         runs.Insert(0, snapshot.Summary);
         await UpsertCacheAsync(RunsCacheKey, runs.Take(30).ToArray(), DateTime.UtcNow.AddDays(90));
 
-        var allLeads = (await GetAllCapturedRecordsAsync()).ToDictionary(l => l.BusinessId);
+        var allLeads = new Dictionary<Guid, ScheduledPotentialLeadRecord>();
         foreach (var lead in snapshot.Leads)
         {
             if (!allLeads.TryGetValue(lead.BusinessId, out var current) ||

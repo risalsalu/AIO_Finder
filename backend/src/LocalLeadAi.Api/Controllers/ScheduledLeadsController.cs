@@ -62,7 +62,7 @@ public class ScheduledLeadsController : ControllerBase
         string? search = null,
         Guid? runId = null,
         int page = 1,
-        int pageSize = 24)
+        int pageSize = 20)
     {
         if (UserId == Guid.Empty) return Unauthorized();
         if (!DiscoveryRanking.ValidService(service) || minScore is < 0 or > 100 || page is < 1 or > 1000000 || pageSize is < 1 or > 50)
@@ -125,7 +125,10 @@ public class ScheduledLeadsController : ControllerBase
             .Select(b =>
             {
                 visibleLeadIds.TryGetValue(b.Id, out var existingLeadId);
-                var ranked = DiscoveryRanking.Rank(b, existingLeadId == Guid.Empty ? null : new Lead { Id = existingLeadId, Business = b }, service);
+                if (!DiscoveryRanking.IsDailyWebsiteCandidate(b)) return null;
+                var dailyService = DiscoveryRanking.DailyService(b);
+                if (service != "Any" && service != dailyService) return null;
+                var ranked = DiscoveryRanking.Rank(b, existingLeadId == Guid.Empty ? null : new Lead { Id = existingLeadId, Business = b }, dailyService);
                 if (ranked == null) return null;
                 recordMap.TryGetValue(b.Id, out var meta);
                 return new { Ranked = ranked, Meta = meta };
@@ -135,9 +138,10 @@ public class ScheduledLeadsController : ControllerBase
             .Where(x => x.Ranked.Recommended.Score >= minScore)
             .Where(x => !contactableOnly || x.Ranked.HasContact)
             .Where(x => !newOnly || x.Ranked.ExistingLeadId == null)
-            .OrderByDescending(x => x.Meta?.DiscoveredAt ?? DateTime.MinValue)
-            .ThenByDescending(x => x.Ranked.Recommended.Score)
+            .OrderByDescending(x => x.Ranked.Recommended.Score)
+            .ThenByDescending(x => x.Meta?.DiscoveredAt ?? DateTime.MinValue)
             .ThenByDescending(x => x.Ranked.HasContact)
+            .Take(20)
             .ToArray();
 
         var paged = items.Skip((page - 1) * pageSize).Take(pageSize).Select(x => new
@@ -249,9 +253,9 @@ public class ScheduledLeadsController : ControllerBase
         foreach (var id in ids)
         {
             var b = businesses.FirstOrDefault(x => x.Id == id);
-            if (b == null || DiscoveryRanking.Source(b) == null)
+            if (b == null || !DiscoveryRanking.IsDailyWebsiteCandidate(b))
             {
-                skipped.Add(new { businessId = id, reason = "No supported provider provenance" });
+                skipped.Add(new { businessId = id, reason = "Contact details or website-gap evidence unavailable" });
                 continue;
             }
             var duplicate = existing.FirstOrDefault(l => l.BusinessId == id);
@@ -261,9 +265,10 @@ public class ScheduledLeadsController : ControllerBase
                 continue;
             }
 
-            var row = DiscoveryRanking.Rank(b, null, service)!;
-            var opportunity = (service == "Any" ? row.Opportunities : row.Opportunities.Where(o => o.Service == service))
-                .OrderByDescending(o => o.Score).First();
+            var dailyService = DiscoveryRanking.DailyService(b);
+            if (service != "Any" && service != dailyService) { skipped.Add(new { businessId = id, reason = "Website service does not match" }); continue; }
+            var row = DiscoveryRanking.Rank(b, null, dailyService)!;
+            var opportunity = row.Recommended;
             if (opportunity.Score < request.MinimumScore)
             {
                 skipped.Add(new { businessId = id, reason = "Below selected score" });

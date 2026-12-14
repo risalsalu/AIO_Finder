@@ -82,7 +82,7 @@ export default function ScheduledLeads() {
   const [regionFilter, setRegionFilter] = useState('All');
   const [serviceFilter, setServiceFilter] = useState('Any');
   const [minScore, setMinScore] = useState(30);
-  const [contactableOnly, setContactableOnly] = useState(false);
+  const [contactableOnly, setContactableOnly] = useState(true);
   const [newOnly, setNewOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [runId, setRunId] = useState('');
@@ -102,7 +102,7 @@ export default function ScheduledLeads() {
     search: search.trim() || undefined,
     runId: runId || undefined,
     page,
-    pageSize: 24,
+    pageSize: 20,
   };
 
   const query = useQuery<ScheduledLeadsResponse>({
@@ -182,11 +182,11 @@ export default function ScheduledLeads() {
             </div>
             <h2 className="text-3xl font-bold">Automated Kerala &amp; All-India Lead Discovery</h2>
             <p className="max-w-3xl text-muted-foreground">
-              Runs automatically every day at {config ? formatTime12(config.hour, config.minute) : '12:00 PM IST'} across{' '}
+              Selects up to 20 contactable website opportunities every day at {config ? formatTime12(config.hour, config.minute) : '9:00 AM IST'} across{' '}
               {config?.region === 'India'
                 ? `${data?.hubCounts.india ?? 30} major India hubs`
                 : `${data?.hubCounts.kerala ?? 14} Kerala district hubs`}
-              , filtering out low-fit listings and capturing only potential leads for your team.
+              . A missing website or a recent audit gap is required. Buying intent and opening dates still need verification.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -325,10 +325,11 @@ export default function ScheduledLeads() {
             </label>
 
             <label className="text-sm">
-              Daily Run Hour (0–23 IST)
+              Daily Run Time (IST)
               <select
                 className={field}
                 value={configDraft.hour}
+                disabled
                 onChange={e => setConfigDraft({ ...configDraft, hour: Number(e.target.value), minute: 0 })}
               >
                 <option value={12}>12:00 PM (Noon IST)</option>
@@ -346,6 +347,7 @@ export default function ScheduledLeads() {
               <select
                 className={field}
                 value={configDraft.service}
+                disabled
                 onChange={e => setConfigDraft({ ...configDraft, service: e.target.value })}
               >
                 {Object.entries(serviceLabels).map(([k, v]) => (
@@ -373,6 +375,7 @@ export default function ScheduledLeads() {
               <input
                 type="checkbox"
                 checked={configDraft.contactableOnly}
+                disabled
                 onChange={e => setConfigDraft({ ...configDraft, contactableOnly: e.target.checked })}
               />
               Only capture leads with phone or email
@@ -531,7 +534,7 @@ export default function ScheduledLeads() {
             <div className="rounded-2xl border border-dashed border-border p-10 text-center">
               <h3 className="text-lg font-semibold">No scheduled potential leads yet</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                The daily scheduler runs at {config ? formatTime12(config.hour, config.minute) : '12:00 PM IST'} for {config?.region ?? 'Kerala'}.
+                The daily scheduler runs at {config ? formatTime12(config.hour, config.minute) : '9:00 AM IST'} for {config?.region ?? 'Kerala'}. Fewer than 20 results means fewer businesses met the contact and website evidence requirements.
                 {isAdmin ? ' Click "Run Now" above to run a scan immediately.' : ' Check back after the next scheduled run or lower the score filter.'}
               </p>
             </div>

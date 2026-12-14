@@ -1,0 +1,159 @@
+{
+  "synthetic": true,
+  "productionImported": false,
+  "records": [
+    {
+      "company": "Neoriz Solutions",
+      "name": "TEST Harbour Bakery",
+      "category": "bakery",
+      "city": "Kochi",
+      "website": null,
+      "email": "harbour@example.invalid",
+      "phone": null,
+      "stage": "New Lead",
+      "audit": null,
+      "notes": "Synthetic listing: no website listed.",
+      "recommendedService": "Website Development"
+    },
+    {
+      "company": "Neoriz Solutions",
+      "name": "TEST Canal Clinic",
+      "category": "clinic",
+      "city": "Kochi",
+      "website": "http://clinic.example.invalid",
+      "email": "clinic@example.invalid",
+      "stage": "Contacted",
+      "audit": {
+        "hasHttps": false,
+        "mobileFriendly": false
+      },
+      "notes": "Synthetic audit flags only. No booking process confirmed.",
+      "recommendedService": "Website Redesign & SSL/Mobile Fix"
+    },
+    {
+      "company": "Neoriz Solutions",
+      "name": "TEST Palm Salon",
+      "category": "salon",
+      "city": "Kochi",
+      "website": "https://salon.example.invalid",
+      "stage": "Follow Up",
+      "audit": {
+        "hasHttps": true,
+        "mobileFriendly": true
+      },
+      "notes": "Owner requested a booking discussion on Friday. No meeting time agreed.",
+      "recommendedService": "WhatsApp Automation — qualify booking needs"
+    },
+    {
+      "company": "Emblingo Technologies",
+      "name": "TEST Jetty Cafe",
+      "category": "cafe",
+      "city": "Kochi",
+      "website": null,
+      "stage": "New Lead",
+      "audit": null,
+      "notes": "No POS problem confirmed. Ask how billing and orders are handled.",
+      "recommendedService": "Restaurant POS — qualify fit"
+    },
+    {
+      "company": "Emblingo Technologies",
+      "name": "TEST Summit Wholesale",
+      "category": "wholesale",
+      "city": "Kochi",
+      "website": "https://wholesale.example.invalid",
+      "stage": "Meeting Scheduled",
+      "audit": {
+        "hasHttps": true,
+        "mobileFriendly": true
+      },
+      "notes": "Synthetic owner note: stock is tracked across two branches in spreadsheets.",
+      "recommendedService": "Custom Software — clarify inventory workflow"
+    },
+    {
+      "company": "Emblingo Technologies",
+      "name": "TEST Rhythm Fitness",
+      "category": "fitness",
+      "city": "Kochi",
+      "website": "https://fitness.example.invalid",
+      "stage": "Won",
+      "audit": {
+        "hasHttps": true,
+        "mobileFriendly": true
+      },
+      "notes": "Synthetic agreement: membership app discovery only. No final implementation price.",
+      "recommendedService": "Mobile App — agreed discovery scope"
+    }
+  ],
+  "workbenchExamples": [
+    {
+      "task": "Company knowledge Q&A",
+      "input": "What website services do we offer?",
+      "expected": "Use approved company knowledge; missing pricing stays unknown."
+    },
+    {
+      "task": "Reply & objection assistant",
+      "input": "Owner: We already have someone maintaining the site.",
+      "expected": "Acknowledge the response; ask a practical question without inventing defects."
+    },
+    {
+      "task": "Meeting preparation",
+      "input": "Discuss the saved missing-HTTPS audit finding.",
+      "expected": "Prepare questions tied to the saved record."
+    },
+    {
+      "task": "Pasted transcript summary",
+      "input": "Owner requested a menu page. Budget not decided. Call Friday.",
+      "expected": "Extract request, unknown budget and next action; no audio connection."
+    },
+    {
+      "task": "Proposal review",
+      "input": "Scope: five pages. Price not confirmed. Delivery depends on content.",
+      "expected": "Flag missing commercial decisions; do not fill them in."
+    },
+    {
+      "task": "Unscheduled follow-up sequence",
+      "input": "Prepare two gentle follow-ups about the saved website proposal.",
+      "expected": "Draft only; no scheduled sending."
+    },
+    {
+      "task": "Multilingual draft",
+      "input": "Translate: Would Friday suit a short discussion about your website?",
+      "expected": "Check English, Malayalam, Hindi, Tamil or Arabic with a competent speaker."
+    },
+    {
+      "task": "Sales role-play",
+      "input": "Practise answering a website-price objection.",
+      "expected": "Hypothetical exercise; not a CRM fact."
+    },
+    {
+      "task": "Won-client onboarding",
+      "input": "Prepare a content checklist for this Won website lead.",
+      "expected": "Requires a Won lead; check approved scope."
+    },
+    {
+      "task": "Renewal preparation",
+      "input": "Prepare a conversation about the recorded renewal date.",
+      "expected": "Use the entered agreement/date; do not assume automatic renewal."
+    },
+    {
+      "task": "Deal health review",
+      "input": "Review next actions for this saved deal.",
+      "expected": "Point to notes and missing evidence."
+    },
+    {
+      "task": "Sales analysis",
+      "input": "Summarize the accessible pipeline.",
+      "expected": "No invented conversion rates or predictive revenue."
+    },
+    {
+      "task": "Saved-facts business research",
+      "input": "Summarize this listing and pasted owner notes.",
+      "expected": "No new web research or external connection."
+    },
+    {
+      "task": "Data quality review",
+      "input": "Check missing contact details and possible duplicates.",
+      "expected": "Recommend verification; do not invent contact information."
+    }
+  ]
+}

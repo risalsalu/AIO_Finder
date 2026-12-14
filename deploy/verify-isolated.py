@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-os.chdir(Path(__file__).resolve().parent)
+os.chdir(os.environ.get("AIO_VERIFY_DEPLOY_DIR", Path(__file__).resolve().parent))
 database = "aio_deploy_check_" + str(time.time_ns())
 assert re.fullmatch(r"aio_deploy_check_[0-9]+", database)
 settings = dict(line.split("=", 1) for line in Path(".env").read_text().splitlines() if line and not line.startswith("#") and "=" in line)
@@ -21,7 +21,7 @@ api_name, agent_name, web_name = "aio-verification-api", "aio-verification-agent
 env_path = Path("state/verification.env")
 env_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
 key = secrets.token_hex(32)
-password = secrets.token_urlsafe(25)
+password = "DisposableUiTest-2026!Only" if "--ui" in sys.argv else secrets.token_urlsafe(25)
 env = {
     "ASPNETCORE_ENVIRONMENT": "Production", "DbProvider": "PostgreSQL",
     "ConnectionStrings__DefaultConnection": f"Host=db;Database={database};Username=aio_app;Password={settings['APP_DB_PASSWORD']};Maximum Pool Size=10",
@@ -30,6 +30,7 @@ env = {
     "LocalAgent__Enabled": "true", "LocalAgent__BaseUrl": "http://127.0.0.1:8001/",
     "LocalAgent__ApiKey": key, "LOCAL_AGENT_API_KEY": key,
     "BOOTSTRAP_ADMIN_EMAIL": "admin@deployment.invalid", "BOOTSTRAP_ADMIN_PASSWORD": password,
+    "CompanySeed__NeorizPassword": password, "CompanySeed__EmblingoPassword": password,
 }
 
 def run(command, **kwargs):
@@ -38,25 +39,28 @@ def run(command, **kwargs):
 def sql(statement, db="postgres"):
     run(dc + ["exec", "-T", "db", "psql", "-U", "aio_admin", "-d", db, "-v", "ON_ERROR_STOP=1"], input=statement.encode())
 
-def request(path, method="GET", body=None, token=None, expected=200):
+def request(path, method="GET", body=None, token=None, expected=200, company=None):
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = "Bearer " + token
+    if company:
+        headers["X-Company-Id"] = company
     req = urllib.request.Request("http://127.0.0.1:5088" + path, data=None if body is None else json.dumps(body).encode(), headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=45 if "--rag" in sys.argv else 20) as response:
+        with urllib.request.urlopen(req, timeout=45 if {"--rag", "--sales-ai"}.intersection(sys.argv) else 20) as response:
             status, content = response.status, response.read()
     except urllib.error.HTTPError as error:
         status, content = error.code, error.read()
     assert status == expected, f"{method} {path}: expected {expected}, got {status}"
     return json.loads(content) if content and content[:1] in (b"{", b"[") else content
 
-release = settings.get("RELEASE", "initial")
-if "--rag" in sys.argv:
+release = os.environ.get("AIO_VERIFY_RELEASE", settings.get("RELEASE", "initial"))
+assert re.fullmatch(r"[a-zA-Z0-9._-]{1,70}", release)
+if {"--rag", "--sales-ai"}.intersection(sys.argv):
     if not settings.get("GEMINI_API_KEY"):
         raise RuntimeError("Configure Gemini privately before the optional synthetic RAG test")
     env.update({"RAG_ENABLED": "true", "GEMINI_API_KEY": settings["GEMINI_API_KEY"],
-        "GEMINI_MODEL": settings.get("GEMINI_MODEL", "gemini-3.5-flash-lite"), "GEMINI_DAILY_REQUEST_LIMIT": "2"})
+        "GEMINI_MODEL": settings.get("GEMINI_MODEL", "gemini-3.5-flash-lite"), "GEMINI_DAILY_REQUEST_LIMIT": "4"})
 created = False
 started = []
 env_created = False
@@ -90,8 +94,13 @@ try:
             time.sleep(1)
     else:
         raise RuntimeError("Isolated API did not become ready")
-    owner = request("/api/auth/register", "POST", {"email": "owner@deployment.invalid", "password": password, "firstName": "Validation", "lastName": "Owner", "role": "Admin"})
-    other = request("/api/auth/register", "POST", {"email": "other@deployment.invalid", "password": password, "firstName": "Validation", "lastName": "Other"})
+    # Registration is intentionally closed. Seed synthetic users only in this temporary database.
+    for email, last in (("owner@deployment.invalid", "Owner"), ("other@deployment.invalid", "Other")):
+        sql(f'''INSERT INTO "Users" ("Id", "Email", "PasswordHash", "FirstName", "LastName", "Role", "CreatedAt")
+SELECT '{uuid.uuid4()}', '{email}', "PasswordHash", 'Validation', '{last}', 1, now() FROM "Users" WHERE "Email" = 'neon@neorizsolutions.com';''', database)
+    request("/api/auth/register", "POST", {"email": "blocked@deployment.invalid", "password": password}, expected=404)
+    owner = request("/api/auth/login", "POST", {"email": "owner@deployment.invalid", "password": password})
+    other = request("/api/auth/login", "POST", {"email": "other@deployment.invalid", "password": password})
     assert owner["role"] == other["role"] == "User"
     token = owner["accessToken"]
     identifier = str(uuid.uuid4())
@@ -168,6 +177,91 @@ INSERT INTO "ApiCaches" ("Id", "CacheKey", "ResponseJson", "ExpiresAt", "Created
         request(endpoint, token=token)
     assert request("/api/workspace/activity", token=other["accessToken"])["total"] == 0
     print("PASS ranked discovery, user-bound snapshots, idempotent evidence imports, workspace pages and admin-only operational views", flush=True)
+    company_leads = {}
+    for company, email, display in (("neoriz", "neon@neorizsolutions.com", "Neoriz Solutions"), ("emblingo", "rishal@emblingo.com", "Emblingo Technologies")):
+        account = request("/api/auth/login", "POST", {"email": email, "password": password})
+        account_token = account["accessToken"]
+        company_lead = request("/api/lead/manual", "POST", {"name": f"Synthetic {company} sales fixture", "category": "clinic", "city": "Kochi", "status": 1}, account_token, 201)
+        company_leads[company] = (company_lead["id"], account_token)
+        pitch = request("/api/assistant/lead-pitch", "POST", {"leadId": company_lead["id"], "companyName": "Untrusted agency name"}, account_token)
+        assert pitch["recommendedService"] == "Website Development" and display in pitch["whatsappPitch"]
+        assert "Do you already have one?" in pitch["whatsappPitch"]
+        assert "Untrusted agency name" not in pitch["whatsappPitch"]
+        assert request("/api/lead/summary", token=account_token)["revenue"] is None
+        request("/api/lead/" + company_lead["id"] + "/notes", "PUT", {"notes": "Owner asked about enquiry handling. Requirements and commercial terms still need review."}, account_token)
+        knowledge = request("/api/knowledge", "POST", {"title": "Synthetic approved service facts", "category": "services", "content": "This company offers booking enquiry software. Pricing and delivery must be reviewed per project."}, account_token)
+        request("/api/workbench/generate", "POST", {"task": "knowledge", "input": "What services are approved?"}, account_token, 400)
+        request("/api/knowledge/" + knowledge["id"] + "/approve", "POST", {"version": knowledge["version"]}, account_token, 403)
+        approved_knowledge = request("/api/knowledge/" + knowledge["id"] + "/approve", "POST", {"version": knowledge["version"]}, admin["accessToken"], company=company)
+        answer = request("/api/workbench/generate", "POST", {"task": "knowledge", "input": "What booking software is offered?"}, account_token)
+        assert knowledge["id"] in answer["knowledgeIds"] and answer["mode"] == "saved-facts-checklist"
+        saved = request("/api/reviews", "POST", {"kind": "message", "title": "Synthetic unsent message", "body": "Friendly review-only draft", "leadId": company_lead["id"], "knowledgeIds": answer["knowledgeIds"], "knowledgeVersions": answer["knowledgeVersions"]}, account_token)["draft"]
+        unchanged = request("/api/lead/" + company_lead["id"], token=account_token)
+        approved_message = request("/api/reviews/" + saved["id"] + "/approve", "POST", {"version": saved["version"]}, account_token)["draft"]
+        assert unchanged == request("/api/lead/" + company_lead["id"], token=account_token)
+        request("/api/reviews/" + saved["id"] + "/apply", "POST", {"version": approved_message["version"]}, account_token, 409)
+        edited = request("/api/reviews/" + saved["id"], "PUT", {"version": approved_message["version"], "title": saved["title"], "body": "Edited wording needing approval again"}, account_token)
+        assert edited["status"] == "Pending"
+        request("/api/reviews/" + saved["id"], "PUT", {"version": 1, "title": "Old edit", "body": "Stale wording"}, account_token, 409)
+        change = request("/api/reviews", "POST", {"kind": "crm-change", "title": "Synthetic proposed stage", "body": "Human review required", "leadId": company_lead["id"], "crm": {"status": 3}}, account_token)["draft"]
+        request("/api/lead/" + company_lead["id"] + "/status", "PUT", {"status": 2}, account_token)
+        change = request("/api/reviews/" + change["id"] + "/approve", "POST", {"version": change["version"]}, account_token)["draft"]
+        request("/api/reviews/" + change["id"] + "/apply", "POST", {"version": change["version"]}, account_token, 409)
+        change = request("/api/reviews/" + change["id"], "PUT", {"version": change["version"], "title": change["title"], "body": "Reviewed current CRM facts before explicit application"}, account_token)
+        change = request("/api/reviews/" + change["id"] + "/approve", "POST", {"version": change["version"]}, account_token)["draft"]
+        applied = request("/api/reviews/" + change["id"] + "/apply", "POST", {"version": change["version"]}, account_token)
+        assert applied["draft"]["status"] == "Applied" and not applied["outreachSent"]
+        request("/api/reviews/" + change["id"] + "/apply", "POST", {"version": applied["draft"]["version"]}, account_token, 409)
+        assert request("/api/lead/" + company_lead["id"], token=account_token)["status"] == 3
+        interaction = request("/api/reviews", "POST", {"kind": "interaction", "title": "Recorded synthetic reply", "body": "Owner requested an enquiry form discussion.", "leadId": company_lead["id"], "interaction": {"channel": "email", "direction": "inbound", "occurredAt": datetime.datetime.now(datetime.timezone.utc).isoformat()}}, account_token)["draft"]
+        assert not request("/api/workbench/interactions/" + company_lead["id"], token=account_token)
+        interaction = request("/api/reviews/" + interaction["id"] + "/approve", "POST", {"version": interaction["version"]}, account_token)["draft"]
+        assert not request("/api/workbench/interactions/" + company_lead["id"], token=account_token)
+        request("/api/reviews/" + interaction["id"] + "/apply", "POST", {"version": interaction["version"]}, account_token)
+        assert len(request("/api/workbench/interactions/" + company_lead["id"], token=account_token)) == 1
+        facts = request("/api/reviews", "POST", {"kind": "deal-facts", "title": "Recorded synthetic agreement", "body": "Reviewer-entered value, no estimate", "leadId": company_lead["id"], "deal": {"agreedValue": 1000, "currency": "INR"}}, account_token)["draft"]
+        facts = request("/api/reviews/" + facts["id"] + "/approve", "POST", {"version": facts["version"]}, account_token)["draft"]
+        request("/api/reviews/" + facts["id"] + "/apply", "POST", {"version": facts["version"]}, account_token)
+        insights = request("/api/workbench/insights", token=account_token)
+        assert not insights["forecasting"]["enabled"] and insights["values"][0]["recordedValue"] == 1000
+        assert len(request("/api/knowledge/" + knowledge["id"] + "/history", token=account_token)) == 2
+        foreign_company = "emblingo" if company == "neoriz" else "neoriz"
+        request("/api/reviews/" + saved["id"], token=admin["accessToken"], expected=404, company=foreign_company)
+        before_drafts = request("/api/lead/" + company_lead["id"], token=account_token)
+        shortlist = request("/api/sales/shortlist", token=account_token)
+        assert any(item["id"] == company_lead["id"] for item in shortlist["items"])
+        assert all(item["companyName"] == display for item in shortlist["items"])
+        request("/api/sales/shortlist/brief", "POST", {"allowExternalProcessing": False}, account_token, 400)
+        follow = request("/api/sales/follow-up", "POST", {"leadId": company_lead["id"]}, account_token)
+        assert follow["ai"] is None and display in follow["draft"]["body"]
+        approved = {"leadId": company_lead["id"], "service": "WhatsApp Automation", "scope": "Reviewed enquiry form and booking notification workflow", "amount": 12345, "currency": "INR", "timeline": "After requirements review", "terms": "Payment schedule to be agreed"}
+        proposal = request("/api/sales/proposal", "POST", approved, account_token)
+        assert approved["scope"] in proposal["draft"]["body"] and "INR 12345" in proposal["draft"]["body"]
+        assert proposal["draft"]["reviewRequired"] and not proposal["draft"]["crmChanged"] and not proposal["draft"]["outreachSent"]
+        request("/api/sales/proposal", "POST", approved | {"amount": -1}, account_token, 400)
+        assert before_drafts == request("/api/lead/" + company_lead["id"], token=account_token)
+        if "--sales-ai" in sys.argv and company == "neoriz":
+            ai_follow = request("/api/sales/follow-up", "POST", {"leadId": company_lead["id"], "allowExternalProcessing": True}, account_token)
+            ai_proposal = request("/api/sales/proposal", "POST", approved | {"allowExternalProcessing": True}, account_token)
+            ai_brief = request("/api/sales/shortlist/brief", "POST", {"allowExternalProcessing": True}, account_token)
+            for result in (ai_follow, ai_proposal, ai_brief):
+                assert result.get("ai") and result["ai"]["citations"] and result["ai"]["model"]
+            kb_answer = request("/api/workbench/generate", "POST", {"task": "knowledge", "input": "Which booking software is offered?", "allowExternalProcessing": True}, account_token)
+            assert kb_answer["ai"] and knowledge["id"] in kb_answer["ai"]["citations"]
+            assert approved["scope"] in ai_proposal["draft"]["body"] and "INR 12345" in ai_proposal["draft"]["body"]
+            assert before_drafts == request("/api/lead/" + company_lead["id"], token=account_token)
+            print("PASS real Gemini shortlist briefing, personalized follow-up and proposal cover note using synthetic evidence; exact terms and CRM state preserved", flush=True)
+        request("/api/auth/revoke", "POST", account["refreshToken"], account_token, 204)
+    for own, foreign in (("neoriz", "emblingo"), ("emblingo", "neoriz")):
+        foreign_id = company_leads[foreign][0]
+        own_token = company_leads[own][1]
+        request("/api/lead/" + foreign_id, token=own_token, expected=404, company=foreign)
+        request("/api/assistant/lead-pitch", "POST", {"leadId": foreign_id}, own_token, 404, company=foreign)
+        request("/api/sales/follow-up", "POST", {"leadId": foreign_id}, own_token, 404, company=foreign)
+        request("/api/sales/proposal", "POST", {"leadId": foreign_id, "service": "Website Development", "scope": "Reviewed proposal scope"}, own_token, 404, company=foreign)
+    print("PASS both company sales drafts, trusted agency identity, unknown revenue and cross-company header-spoof rejection", flush=True)
+    print("PASS daily shortlist, follow-up and exact-terms proposals for both companies; generation does not change CRM or send outreach", flush=True)
+    print("PASS persistent review/version history, approval without execution, explicit apply, stale CRM rejection, approved knowledge isolation, reviewed interactions and recorded deal values for both companies", flush=True)
     if "--rag" in sys.argv:
         request("/api/assistant/ask", "POST", {"question": "Summarize website evidence", "allowExternalProcessing": False}, token, 400)
         request("/api/assistant/ask", "POST", {"question": "Summarize website evidence", "allowExternalProcessing": True, "leadId": lead["id"]}, other["accessToken"], 404)
@@ -177,7 +271,7 @@ INSERT INTO "ApiCaches" ("Id", "CacheKey", "ResponseJson", "ExpiresAt", "Created
         assert answer["mode"] == "local-bm25-gemini"
         assert answer["sources"] and all(source["id"] == lead["id"] for source in answer["sources"])
         print("PASS authorized .NET retrieval -> authenticated Python BM25 -> real Gemini -> validated source citations (synthetic evidence only)", flush=True)
-    print("PASS isolated PostgreSQL registration, cached discovery, CRM writes, filtering, reminders, summary and four populated exports", flush=True)
+    print("PASS isolated PostgreSQL closed registration, fixture login, cached discovery, CRM writes, filtering, reminders, summary and four populated exports", flush=True)
     print("PASS durable Hangfire -> authenticated Python -> persisted audit/score; PageSpeed remains unmeasured", flush=True)
     print("PASS owner isolation, restricted reassignment and administrator access", flush=True)
     if "--ui" in sys.argv:
@@ -209,7 +303,7 @@ VALUES ('{business_id}', '{source_id}', '{name}', 'salon', '+91 99999 12345', 'K
              "-p", "127.0.0.1:5089:80", "-v", f"{ui_config}:/etc/nginx/conf.d/default.conf:ro", f"aio-finder-web:{release}"])
         started.append(web_name)
         ui_state.write_text(json.dumps({"database": database, "leadId": lead["id"], "release": release}))
-        print("UI_READY: disposable web on loopback 5089. Register a test user, then assign the disposable fixture to that user. Touch state/verification-ui.stop to clean up.", flush=True)
+        print("UI_READY: disposable web on loopback 5089. Sign in with the disposable company fixture accounts. Touch state/verification-ui.stop to clean up.", flush=True)
         deadline = time.monotonic() + 7200
         while not ui_stop.exists() and time.monotonic() < deadline:
             time.sleep(1)

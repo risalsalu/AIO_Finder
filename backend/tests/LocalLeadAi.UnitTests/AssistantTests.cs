@@ -38,6 +38,24 @@ public class AssistantTests
     }
 
     [Fact]
+    public async Task PitchUsesStoredCompanyAndNeverCallsExternalAgent()
+    {
+        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var owner = Guid.NewGuid();
+        var lead = new Lead { CompanySlug = "emblingo", AssignedUserId = owner, Business = new Business { Name = "Cafe", Category = "cafe" } };
+        var hidden = new Lead { AssignedUserId = Guid.NewGuid(), Business = new Business { Name = "Private" } };
+        db.Leads.AddRange(lead, hidden);
+        await db.SaveChangesAsync();
+        var (controller, handler) = Controller(db, owner);
+        var response = Assert.IsType<OkObjectResult>(await controller.LeadPitch(new(lead.Id, "Wrong company"), default));
+        var pitch = Assert.IsType<AgentLeadPitchResult>(response.Value);
+        Assert.Contains("Emblingo Technologies", pitch.WhatsappPitch);
+        Assert.DoesNotContain("Wrong company", pitch.WhatsappPitch);
+        Assert.IsType<NotFoundObjectResult>(await controller.LeadPitch(new(hidden.Id), default));
+        Assert.Empty(handler.Sent);
+    }
+
+    [Fact]
     public async Task RetrievalNeverSendsAnotherUsersLeadToAgent()
     {
         using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

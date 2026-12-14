@@ -6,6 +6,7 @@ import {
   Layers,
   CalendarClock,
   ShieldCheck,
+  ClipboardList, BookOpen, Wrench, BarChart3,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -16,7 +17,9 @@ export const workspaceSections: WorkspaceSection[] = [
   {
     label: 'Start Here',
     links: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/sales', label: 'Sales Desk', icon: LayoutDashboard },
+      { to: '/dashboard', label: 'Overview', icon: Layers },
+      { to: '/training', label: 'Training guide', icon: BookOpen },
     ],
   },
   {
@@ -32,6 +35,11 @@ export const workspaceSections: WorkspaceSection[] = [
     links: [
       { to: '/crm', label: 'CRM Pipeline', icon: Layers },
       { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock },
+      { to: '/assistant', label: 'CRM Assistant', icon: Search },
+      { to: '/reviews', label: 'Review queue', icon: ClipboardList },
+      { to: '/workbench', label: 'AI Workbench', icon: Wrench },
+      { to: '/knowledge', label: 'Company knowledge', icon: BookOpen },
+      { to: '/insights', label: 'Sales insights', icon: BarChart3 },
     ],
   },
   {

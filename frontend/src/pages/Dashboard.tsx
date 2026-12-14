@@ -7,7 +7,6 @@ import {
   Users,
   Calendar,
   FileText,
-  DollarSign,
   TrendingUp,
   Activity,
   ArrowUpRight
@@ -33,7 +32,7 @@ interface SummaryData {
   meetings: number;
   proposals: number;
   clients: number;
-  revenue: number;
+  revenue: number | null;
   pipelineCounts: Record<number, number>;
 }
 
@@ -161,7 +160,7 @@ const Dashboard: React.FC = () => {
       {
         label: 'Active Leads',
         data: chartDataValues.slice(0, 6),
-        backgroundColor: 'rgba(139, 92, 246, 0.8)', // Primary purple
+        backgroundColor: 'rgba(41, 87, 73, 0.85)', // Primary purple
         borderRadius: 8,
       },
     ],
@@ -176,7 +175,7 @@ const Dashboard: React.FC = () => {
         labels: {
           color: 'hsl(var(--foreground))',
           boxWidth: 12,
-          font: { family: 'Outfit' }
+          font: { family: 'Inter' }
         }
       }
     }
@@ -193,11 +192,11 @@ const Dashboard: React.FC = () => {
     scales: {
       x: {
         grid: { display: false },
-        ticks: { color: 'hsl(var(--muted-foreground))', font: { family: 'Outfit' } }
+        ticks: { color: 'hsl(var(--muted-foreground))', font: { family: 'Inter' } }
       },
       y: {
         grid: { color: 'hsl(var(--border))' },
-        ticks: { color: 'hsl(var(--muted-foreground))', font: { family: 'Outfit' }, stepSize: 1 }
+        ticks: { color: 'hsl(var(--muted-foreground))', font: { family: 'Inter' }, stepSize: 1 }
       }
     }
   };
@@ -221,22 +220,6 @@ const Dashboard: React.FC = () => {
             <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
           </Link>
         ))}
-      </div>
-
-      {/* Revenue Banner */}
-      <div className="bg-gradient-to-r from-primary/20 via-indigo-500/10 to-transparent border border-primary/20 p-6 rounded-2xl flex items-center justify-between shadow-sm">
-        <div className="space-y-1">
-          <span className="text-xs uppercase font-extrabold tracking-wider text-primary">Projected Value</span>
-          <h2 className="text-4xl font-extrabold tracking-tight text-foreground">
-            ${(summary?.revenue ?? 0).toLocaleString()}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Estimated value computed from won clients ($1,500/ea) & active proposals ($500/ea)
-          </p>
-        </div>
-        <div className="bg-primary text-primary-foreground p-4 rounded-full shadow-lg shadow-primary/30">
-          <DollarSign className="h-8 w-8" />
-        </div>
       </div>
 
       {/* KPI Cards Grid */}

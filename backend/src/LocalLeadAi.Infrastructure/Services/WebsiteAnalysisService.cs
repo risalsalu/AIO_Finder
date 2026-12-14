@@ -68,7 +68,7 @@ public class WebsiteAnalysisService : IWebsiteAnalysisService
             analysis.HasSsl = false;
             analysis.MobileFriendly = false;
             analysis.Responsive = false;
-            analysis.PageSpeedScore = 0;
+            analysis.PageSpeedScore = null;
             analysis.WebsiteQualityScore = 0;
             analysis.AnalyzedAt = DateTime.UtcNow;
 
@@ -111,14 +111,12 @@ public class WebsiteAnalysisService : IWebsiteAnalysisService
 
         try
         {
-            // Verify HTTPS / SSL
-            if (hasHttps)
-            {
-                hasSsl = true; // HttpClient will throw if SSL is invalid
-            }
-
-            var response = await _httpClient.GetAsync(url);
+            using var response = await _httpClient.GetAsync(url);
             response.EnsureSuccessStatusCode();
+            // Record the observed destination, including HTTP/HTTPS redirects.
+            url = response.RequestMessage?.RequestUri?.AbsoluteUri ?? url;
+            hasHttps = new Uri(url).Scheme == Uri.UriSchemeHttps;
+            hasSsl = hasHttps;
 
             var html = await response.Content.ReadAsStringAsync();
             var doc = new HtmlDocument();
@@ -213,8 +211,8 @@ public class WebsiteAnalysisService : IWebsiteAnalysisService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed crawling website: {Url}", url);
-            // Graceful offline check values
-            hasSsl = false;
+            // A failed fetch supplies no new evidence. Keep the previous saved audit intact.
+            throw new HttpRequestException("Website audit could not fetch the site; saved audit results were preserved.", ex);
         }
 
         // Calculate Quality Score (100 base)
@@ -232,7 +230,7 @@ public class WebsiteAnalysisService : IWebsiteAnalysisService
         analysis.HasSsl = hasSsl;
         analysis.MobileFriendly = mobileFriendly;
         analysis.Responsive = responsive;
-        analysis.PageSpeedScore = hasSsl ? 85 : 40; // Simulated PageSpeed proxy score based on SSL/responsiveness
+        analysis.PageSpeedScore = null; // No performance measurement was run by this analyzer.
         analysis.ContactFormUrl = contactForm;
         analysis.DetectedEmail = detectedEmail;
         analysis.WhatsAppNumber = whatsapp;
@@ -240,7 +238,7 @@ public class WebsiteAnalysisService : IWebsiteAnalysisService
         analysis.SeoTitle = seoTitle;
         analysis.SeoDescription = seoDesc;
         analysis.FaviconUrl = favicon;
-        analysis.DetectedTechStack = techList.Count > 0 ? string.Join(", ", techList.Distinct()) : "Vanilla HTML/CSS/JS";
+        analysis.DetectedTechStack = techList.Count > 0 ? string.Join(", ", techList.Distinct()) : null;
         analysis.AnalyzedAt = DateTime.UtcNow;
 
         // Calculate Lead Opportunity Deficiency Score (0-100)

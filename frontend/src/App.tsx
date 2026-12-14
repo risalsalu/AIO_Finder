@@ -6,11 +6,14 @@ import PrivateLayout from './components/common/PrivateLayout';
 import Login from './pages/Login';
 import CompanySelect from './pages/CompanySelect';
 import Dashboard from './pages/Dashboard';
+import SalesDesk from './pages/SalesDesk';
+import { ReviewQueue, KnowledgeBase, AiWorkbench, SalesInsights } from './pages/ReviewHub';
 import Search from './pages/Search';
 import Crm from './pages/Crm';
 import Admin from './pages/Admin';
 import Assistant from './pages/Assistant';
 import Discovery from './pages/Discovery';
+import TrainingGuide from './pages/TrainingGuide';
 import ScheduledLeads from './pages/ScheduledLeads';
 import { Accounts } from './pages/Workspace';
 
@@ -40,8 +43,14 @@ const App: React.FC = () => {
 
             {/* Protected Layout Shell */}
             <Route path="/" element={<PrivateLayout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route index element={<Navigate to="/sales" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
+              <Route path="sales" element={<SalesDesk />} />
+              <Route path="training" element={<TrainingGuide />} />
+              <Route path="reviews" element={<ReviewQueue />} />
+              <Route path="knowledge" element={<KnowledgeBase />} />
+              <Route path="workbench" element={<AiWorkbench />} />
+              <Route path="insights" element={<SalesInsights />} />
               <Route path="scheduled-leads" element={<ScheduledLeads />} />
               <Route path="discovery" element={<Discovery key="discovery" />} />
               <Route path="directory" element={<Discovery key="directory" library />} />
@@ -55,8 +64,8 @@ const App: React.FC = () => {
               {/* Legacy route redirects to keep flow minimal */}
               <Route path="clients" element={<Navigate to="/crm" replace />} />
               <Route path="search-runs" element={<Navigate to="/discovery" replace />} />
-              <Route path="activity" element={<Navigate to="/dashboard" replace />} />
-              <Route path="reports" element={<Navigate to="/dashboard" replace />} />
+              <Route path="activity" element={<Navigate to="/sales" replace />} />
+              <Route path="reports" element={<Navigate to="/sales" replace />} />
               <Route path="exports" element={<Navigate to="/crm" replace />} />
               <Route path="services" element={<Navigate to="/crm" replace />} />
               <Route path="team" element={<Navigate to="/admin" replace />} />

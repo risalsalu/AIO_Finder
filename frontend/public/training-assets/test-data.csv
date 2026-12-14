@@ -1,0 +1,7 @@
+company,name,category,city,website,email,stage,notes,recommendedService
+"Neoriz Solutions","TEST Harbour Bakery","bakery","Kochi","","harbour@example.invalid","New Lead","Synthetic listing: no website listed.","Website Development"
+"Neoriz Solutions","TEST Canal Clinic","clinic","Kochi","http://clinic.example.invalid","clinic@example.invalid","Contacted","Synthetic audit flags only. No booking process confirmed.","Website Redesign & SSL/Mobile Fix"
+"Neoriz Solutions","TEST Palm Salon","salon","Kochi","https://salon.example.invalid","","Follow Up","Owner requested a booking discussion on Friday. No meeting time agreed.","WhatsApp Automation — qualify booking needs"
+"Emblingo Technologies","TEST Jetty Cafe","cafe","Kochi","","","New Lead","No POS problem confirmed. Ask how billing and orders are handled.","Restaurant POS — qualify fit"
+"Emblingo Technologies","TEST Summit Wholesale","wholesale","Kochi","https://wholesale.example.invalid","","Meeting Scheduled","Synthetic owner note: stock is tracked across two branches in spreadsheets.","Custom Software — clarify inventory workflow"
+"Emblingo Technologies","TEST Rhythm Fitness","fitness","Kochi","https://fitness.example.invalid","","Won","Synthetic agreement: membership app discovery only. No final implementation price.","Mobile App — agreed discovery scope"

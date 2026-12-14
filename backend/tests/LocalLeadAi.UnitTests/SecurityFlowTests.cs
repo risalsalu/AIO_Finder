@@ -303,6 +303,26 @@ public class SecurityFlowTests
     }
 
     [Fact]
+    public async Task CompanySeedingPreservesExistingAdminPasswordAndUnknownRevenue()
+    {
+        using var db = CreateDb();
+        var admin = new User { Email = "admin@aifinder.com", FirstName = "Test", LastName = "Admin", PasswordHash = "existing-hash", Role = UserRole.Admin };
+        db.Users.Add(admin);
+        db.Leads.Add(new Lead { Status = LeadStatus.Won, AssignedUserId = admin.Id, Business = new Business { Name = "Won business" } });
+        await db.SaveChangesAsync();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["CompanySeed:AdminPassword"] = "UnusedSeedPassword123!" }).Build();
+        await CompanyUserSeeder.EnsureCompanyUsersAsync(db, new PasswordHasher(), config);
+        Assert.Equal("existing-hash", admin.PasswordHash);
+        var controller = new LeadController(new UnitOfWork(db), Mock.Of<IBackgroundJobClient>()) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext {
+            User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, admin.Id.ToString()), new Claim(ClaimTypes.Role, "Admin") }, "Test"))
+        } } };
+        var summary = Assert.IsType<OkObjectResult>(await controller.GetDashboardSummary());
+        var data = JsonSerializer.SerializeToElement(summary.Value);
+        Assert.Equal(1, data.GetProperty("clients").GetInt32());
+        Assert.Equal(JsonValueKind.Null, data.GetProperty("revenue").ValueKind);
+    }
+
+    [Fact]
     public async Task CompanyUserSeederAndCompanyContextIsolateNeorizAndEmblingo()
     {
         using var db = CreateDb();
@@ -341,6 +361,31 @@ public class SecurityFlowTests
         Assert.Equal(CompanyCatalog.Emblingo, CompanyContext.ResolveCompany(mainAdmin, switchReq));
         switchReq.Headers[CompanyContext.HeaderName] = CompanyCatalog.Neoriz;
         Assert.Equal(CompanyCatalog.Neoriz, CompanyContext.ResolveCompany(mainAdmin, switchReq));
+    }
+
+    [Fact]
+    public async Task LeadDetailsAndWritesUseSameCompanyScopeAsLists()
+    {
+        using var db = CreateDb();
+        var userId = Guid.NewGuid();
+        var own = new Lead { CompanySlug = "neoriz", AssignedUserId = Guid.NewGuid(), Business = new Business { Name = "Team lead" } };
+        var foreign = new Lead { CompanySlug = "emblingo", AssignedUserId = userId, Business = new Business { Name = "Other company" } };
+        db.Leads.AddRange(own, foreign);
+        await db.SaveChangesAsync();
+        var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(new[] {
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, "User"), new Claim("company", "neoriz")
+        }, "Test")) };
+        var controller = new LeadController(new UnitOfWork(db), Mock.Of<IBackgroundJobClient>()) { ControllerContext = new ControllerContext { HttpContext = http } };
+        Assert.IsType<OkObjectResult>(await controller.GetLeadById(own.Id));
+        Assert.IsType<OkObjectResult>(await controller.UpdateNotes(own.Id, new() { Notes = "Team follow-up" }));
+        http.Request.Headers[CompanyContext.HeaderName] = "emblingo";
+        Assert.IsType<NotFoundObjectResult>(await controller.GetLeadById(foreign.Id));
+        Assert.IsType<NotFoundObjectResult>(await controller.SetReminder(foreign.Id, new() { ReminderDate = DateTime.UtcNow }));
+        http.User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, "Admin") }, "Test"));
+        http.Request.Headers[CompanyContext.HeaderName] = "neoriz";
+        Assert.IsType<NotFoundObjectResult>(await controller.GetLeadById(foreign.Id));
+        http.Request.Headers[CompanyContext.HeaderName] = "emblingo";
+        Assert.IsType<OkObjectResult>(await controller.GetLeadById(foreign.Id));
     }
 
     [Fact]

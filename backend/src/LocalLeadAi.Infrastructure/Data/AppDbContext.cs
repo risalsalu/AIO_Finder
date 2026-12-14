@@ -19,10 +19,46 @@ public class AppDbContext : DbContext
     public DbSet<SearchHistory> SearchHistories => Set<SearchHistory>();
     public DbSet<LocationHistory> LocationHistories => Set<LocationHistory>();
     public DbSet<ApiCache> ApiCaches => Set<ApiCache>();
+    public DbSet<CompanyKnowledge> CompanyKnowledge => Set<CompanyKnowledge>();
+    public DbSet<ReviewDraft> ReviewDrafts => Set<ReviewDraft>();
+    public DbSet<ReviewRevision> ReviewRevisions => Set<ReviewRevision>();
+    public DbSet<SalesInteraction> SalesInteractions => Set<SalesInteraction>();
+    public DbSet<KnowledgeRevision> KnowledgeRevisions => Set<KnowledgeRevision>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<KnowledgeRevision>(e => {
+            e.Property(x => x.Title).HasMaxLength(180); e.Property(x => x.Content).HasMaxLength(12000); e.Property(x => x.Status).HasMaxLength(20);
+            e.HasIndex(x => new { x.KnowledgeId, x.Version }).IsUnique();
+            e.HasOne<CompanyKnowledge>().WithMany().HasForeignKey(x => x.KnowledgeId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<CompanyKnowledge>(e => {
+            e.Property(x => x.CompanySlug).HasMaxLength(50); e.Property(x => x.Title).HasMaxLength(180);
+            e.Property(x => x.Category).HasMaxLength(30); e.Property(x => x.Content).HasMaxLength(12000);
+            e.Property(x => x.SourceUrl).HasMaxLength(500); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Version).IsConcurrencyToken(); e.HasIndex(x => new { x.CompanySlug, x.Status });
+        });
+        modelBuilder.Entity<ReviewDraft>(e => {
+            e.Property(x => x.CompanySlug).HasMaxLength(50); e.Property(x => x.Title).HasMaxLength(180);
+            e.Property(x => x.Kind).HasMaxLength(30); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Body).HasMaxLength(16000); e.Property(x => x.SourcesJson).HasMaxLength(80000);
+            e.Property(x => x.PayloadJson).HasMaxLength(12000); e.Property(x => x.LeadFingerprint).HasMaxLength(64);
+            e.Property(x => x.Version).IsConcurrencyToken(); e.HasIndex(x => new { x.CompanySlug, x.Status });
+            e.HasOne<Lead>().WithMany().HasForeignKey(x => x.LeadId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ReviewRevision>(e => {
+            e.Property(x => x.Title).HasMaxLength(180); e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Body).HasMaxLength(16000); e.Property(x => x.PayloadJson).HasMaxLength(12000); e.Property(x => x.Action).HasMaxLength(40);
+            e.HasIndex(x => new { x.DraftId, x.Version }).IsUnique();
+            e.HasOne<ReviewDraft>().WithMany().HasForeignKey(x => x.DraftId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SalesInteraction>(e => {
+            e.Property(x => x.CompanySlug).HasMaxLength(50); e.Property(x => x.Channel).HasMaxLength(20);
+            e.Property(x => x.Direction).HasMaxLength(20); e.Property(x => x.Body).HasMaxLength(8000);
+            e.HasIndex(x => new { x.CompanySlug, x.LeadId }); e.HasIndex(x => x.ReviewDraftId).IsUnique();
+            e.HasOne<Lead>().WithMany().HasForeignKey(x => x.LeadId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         // User
         modelBuilder.Entity<User>(entity =>
@@ -137,6 +173,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.Status);
             entity.HasIndex(e => e.AssignedUserId);
             entity.Property(e => e.Status).HasConversion<int>().IsRequired();
+            entity.Property(e => e.UpdatedAt).IsConcurrencyToken();
             entity.Property(e => e.Tags).HasMaxLength(500);
             entity.Property(e => e.CompanySlug).HasMaxLength(50).HasDefaultValue(CompanyCatalog.Neoriz).IsRequired();
             entity.HasIndex(e => e.CompanySlug);

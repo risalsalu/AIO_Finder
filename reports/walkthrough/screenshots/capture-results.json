@@ -1,0 +1,457 @@
+{
+  "synthetic": true,
+  "release": "20261214-review1",
+  "capturedAt": "2026-12-13T21:16:15.798Z",
+  "screenshots": [
+    {
+      "company": "neoriz",
+      "key": "sales",
+      "title": "Sales Desk and daily shortlist",
+      "file": "neoriz-sales.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "neoriz",
+      "key": "personalized-follow-up",
+      "title": "Personalized follow-up ready for review",
+      "file": "neoriz-personalized-follow-up.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "neoriz",
+      "key": "proposal",
+      "title": "Proposal draft with entered test scope and price",
+      "file": "neoriz-proposal.png",
+      "note": "INR 12,000 is fictional test input, not approved agency pricing.",
+      "url": "/sales"
+    },
+    {
+      "company": "neoriz",
+      "key": "overview",
+      "title": "Overview dashboard",
+      "file": "neoriz-overview.png",
+      "note": "",
+      "url": "/dashboard"
+    },
+    {
+      "company": "neoriz",
+      "key": "crm",
+      "title": "CRM pipeline",
+      "file": "neoriz-crm.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "neoriz",
+      "key": "lead-detail",
+      "title": "CRM lead details and saved evidence",
+      "file": "neoriz-lead-detail.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "neoriz",
+      "key": "follow-ups",
+      "title": "Follow-up desk with due test reminders",
+      "file": "neoriz-follow-ups.png",
+      "note": "",
+      "url": "/follow-ups"
+    },
+    {
+      "company": "neoriz",
+      "key": "knowledge",
+      "title": "Company knowledge — approved and draft test entries",
+      "file": "neoriz-knowledge.png",
+      "note": "",
+      "url": "/knowledge"
+    },
+    {
+      "company": "neoriz",
+      "key": "insights",
+      "title": "Sales insights from recorded test facts",
+      "file": "neoriz-insights.png",
+      "note": "",
+      "url": "/insights"
+    },
+    {
+      "company": "neoriz",
+      "key": "admin",
+      "title": "Admin Center — disposable system health",
+      "file": "neoriz-admin.png",
+      "note": "",
+      "url": "/admin"
+    },
+    {
+      "company": "neoriz",
+      "key": "map",
+      "title": "Map Search — synthetic markers and listings",
+      "file": "neoriz-map.png",
+      "note": "Existing map tiles may need Internet access; automatic location lookups were blocked in this demo.",
+      "url": "/search"
+    },
+    {
+      "company": "neoriz",
+      "key": "review-pending",
+      "title": "Review queue — pending structured CRM change",
+      "file": "neoriz-review-pending.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "review-approved",
+      "title": "Approved change — explicit Apply still required",
+      "file": "neoriz-review-approved.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "review-applied",
+      "title": "Applied change — CRM update verified",
+      "file": "neoriz-review-applied.png",
+      "note": "Only this synthetic record changed, after explicit Apply.",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "message-review",
+      "title": "Message draft pending review — nothing sent",
+      "file": "neoriz-message-review.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "sales",
+      "title": "Sales Desk and daily shortlist",
+      "file": "emblingo-sales.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "personalized-follow-up",
+      "title": "Personalized follow-up ready for review",
+      "file": "emblingo-personalized-follow-up.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "proposal",
+      "title": "Proposal draft with entered test scope and price",
+      "file": "emblingo-proposal.png",
+      "note": "INR 12,000 is fictional test input, not approved agency pricing.",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "overview",
+      "title": "Overview dashboard",
+      "file": "emblingo-overview.png",
+      "note": "",
+      "url": "/dashboard"
+    },
+    {
+      "company": "emblingo",
+      "key": "crm",
+      "title": "CRM pipeline",
+      "file": "emblingo-crm.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "emblingo",
+      "key": "lead-detail",
+      "title": "CRM lead details and saved evidence",
+      "file": "emblingo-lead-detail.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "emblingo",
+      "key": "follow-ups",
+      "title": "Follow-up desk with due test reminders",
+      "file": "emblingo-follow-ups.png",
+      "note": "",
+      "url": "/follow-ups"
+    },
+    {
+      "company": "emblingo",
+      "key": "knowledge",
+      "title": "Company knowledge — approved and draft test entries",
+      "file": "emblingo-knowledge.png",
+      "note": "",
+      "url": "/knowledge"
+    },
+    {
+      "company": "emblingo",
+      "key": "insights",
+      "title": "Sales insights from recorded test facts",
+      "file": "emblingo-insights.png",
+      "note": "",
+      "url": "/insights"
+    },
+    {
+      "company": "emblingo",
+      "key": "admin",
+      "title": "Admin Center — disposable system health",
+      "file": "emblingo-admin.png",
+      "note": "",
+      "url": "/admin"
+    },
+    {
+      "company": "emblingo",
+      "key": "map",
+      "title": "Map Search — synthetic markers and listings",
+      "file": "emblingo-map.png",
+      "note": "Existing map tiles may need Internet access; automatic location lookups were blocked in this demo.",
+      "url": "/search"
+    },
+    {
+      "company": "emblingo",
+      "key": "review-pending",
+      "title": "Review queue — pending structured CRM change",
+      "file": "emblingo-review-pending.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "review-approved",
+      "title": "Approved change — explicit Apply still required",
+      "file": "emblingo-review-approved.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "review-applied",
+      "title": "Applied change — CRM update verified",
+      "file": "emblingo-review-applied.png",
+      "note": "Only this synthetic record changed, after explicit Apply.",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "message-review",
+      "title": "Message draft pending review — nothing sent",
+      "file": "emblingo-message-review.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "company",
+      "title": "Choose the company workspace",
+      "file": "neoriz-company.png",
+      "note": "",
+      "url": "/select-company"
+    },
+    {
+      "company": "neoriz",
+      "key": "discovery",
+      "title": "Find Leads — cached synthetic results",
+      "file": "neoriz-discovery.png",
+      "note": "TEST fixtures use provider-shaped IDs solely to exercise ranking. They are not verified real OSM businesses.",
+      "url": "/discovery"
+    },
+    {
+      "company": "neoriz",
+      "key": "directory",
+      "title": "Saved Businesses — populated synthetic library",
+      "file": "neoriz-directory.png",
+      "note": "Listings are shared source data; CRM ownership and company knowledge remain scoped.",
+      "url": "/directory"
+    },
+    {
+      "company": "neoriz",
+      "key": "daily-leads",
+      "title": "Daily Leads — synthetic stored run, schedule disabled",
+      "file": "neoriz-daily-leads.png",
+      "note": "No provider run occurred. Counts and run history are seeded TEST fixtures.",
+      "url": "/scheduled-leads"
+    },
+    {
+      "company": "neoriz",
+      "key": "workbench",
+      "title": "AI Workbench — saved-facts checklist",
+      "file": "neoriz-workbench.png",
+      "note": "No Gemini call was made; this is deterministic checklist mode.",
+      "url": "/workbench"
+    },
+    {
+      "company": "neoriz",
+      "key": "structured-change",
+      "title": "Propose a structured change for review",
+      "file": "neoriz-structured-change.png",
+      "note": "",
+      "url": "/workbench"
+    },
+    {
+      "company": "neoriz",
+      "key": "assistant",
+      "title": "CRM Assistant with an example question",
+      "file": "neoriz-assistant.png",
+      "note": "Provider disabled in this isolated demo; no generated answer is being represented.",
+      "url": "/assistant"
+    },
+    {
+      "company": "neoriz",
+      "key": "knowledge-detail",
+      "title": "Approved company knowledge and version history",
+      "file": "neoriz-knowledge-detail.png",
+      "note": "TEST service scope only; no real prices or terms were approved.",
+      "url": "/knowledge"
+    },
+    {
+      "company": "neoriz",
+      "key": "proposal-input",
+      "title": "Enter scope and commercial terms yourself",
+      "file": "neoriz-proposal-input.png",
+      "note": "INR 12,000 and the timeline are fictional test values.",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "company",
+      "title": "Choose the company workspace",
+      "file": "emblingo-company.png",
+      "note": "",
+      "url": "/select-company"
+    },
+    {
+      "company": "emblingo",
+      "key": "discovery",
+      "title": "Find Leads — cached synthetic results",
+      "file": "emblingo-discovery.png",
+      "note": "TEST fixtures use provider-shaped IDs solely to exercise ranking. They are not verified real OSM businesses.",
+      "url": "/discovery"
+    },
+    {
+      "company": "emblingo",
+      "key": "directory",
+      "title": "Saved Businesses — populated synthetic library",
+      "file": "emblingo-directory.png",
+      "note": "Listings are shared source data; CRM ownership and company knowledge remain scoped.",
+      "url": "/directory"
+    },
+    {
+      "company": "emblingo",
+      "key": "daily-leads",
+      "title": "Daily Leads — synthetic stored run, schedule disabled",
+      "file": "emblingo-daily-leads.png",
+      "note": "No provider run occurred. Counts and run history are seeded TEST fixtures.",
+      "url": "/scheduled-leads"
+    },
+    {
+      "company": "emblingo",
+      "key": "workbench",
+      "title": "AI Workbench — saved-facts checklist",
+      "file": "emblingo-workbench.png",
+      "note": "No Gemini call was made; this is deterministic checklist mode.",
+      "url": "/workbench"
+    },
+    {
+      "company": "emblingo",
+      "key": "structured-change",
+      "title": "Propose a structured change for review",
+      "file": "emblingo-structured-change.png",
+      "note": "",
+      "url": "/workbench"
+    },
+    {
+      "company": "emblingo",
+      "key": "assistant",
+      "title": "CRM Assistant with an example question",
+      "file": "emblingo-assistant.png",
+      "note": "Provider disabled in this isolated demo; no generated answer is being represented.",
+      "url": "/assistant"
+    },
+    {
+      "company": "emblingo",
+      "key": "knowledge-detail",
+      "title": "Approved company knowledge and version history",
+      "file": "emblingo-knowledge-detail.png",
+      "note": "TEST service scope only; no real prices or terms were approved.",
+      "url": "/knowledge"
+    },
+    {
+      "company": "emblingo",
+      "key": "proposal-input",
+      "title": "Enter scope and commercial terms yourself",
+      "file": "emblingo-proposal-input.png",
+      "note": "INR 12,000 and the timeline are fictional test values.",
+      "url": "/sales"
+    },
+    {
+      "company": "shared",
+      "key": "login",
+      "title": "Sign in to AIO Finder",
+      "file": "shared-login.png",
+      "note": "",
+      "url": "/login"
+    }
+  ],
+  "checks": [
+    "neoriz sales shortlist",
+    "neoriz follow-up",
+    "neoriz proposal",
+    "neoriz overview",
+    "neoriz crm",
+    "neoriz lead-detail",
+    "neoriz follow-ups",
+    "neoriz assistant",
+    "neoriz knowledge",
+    "neoriz insights",
+    "neoriz admin",
+    "neoriz directory",
+    "neoriz daily-leads",
+    "neoriz map",
+    "neoriz review pending",
+    "neoriz message review",
+    "emblingo sales shortlist",
+    "emblingo follow-up",
+    "emblingo proposal",
+    "emblingo overview",
+    "emblingo crm",
+    "emblingo lead-detail",
+    "emblingo follow-ups",
+    "emblingo assistant",
+    "emblingo knowledge",
+    "emblingo insights",
+    "emblingo admin",
+    "emblingo directory",
+    "emblingo daily-leads",
+    "emblingo map",
+    "emblingo review pending",
+    "emblingo message review",
+    "neoriz company selector",
+    "neoriz discovery",
+    "neoriz directory populated",
+    "neoriz daily populated",
+    "neoriz workbench",
+    "neoriz assistant input",
+    "neoriz knowledge content",
+    "neoriz proposal form",
+    "emblingo company selector",
+    "emblingo discovery",
+    "emblingo directory populated",
+    "emblingo daily populated",
+    "emblingo workbench",
+    "emblingo assistant input",
+    "emblingo knowledge content",
+    "emblingo proposal form"
+  ],
+  "failures": [],
+  "pageErrors": [],
+  "initialCaptureRetries": [
+    {
+      "name": "emblingo proposal form",
+      "error": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('main').first() to be visible\n"
+    }
+  ]
+}

@@ -17,6 +17,9 @@ namespace LocalLeadAi.Api.Controllers;
 public sealed record AssistantRequest(
     [Required, StringLength(1000, MinimumLength = 3)] string Question,
     bool AllowExternalProcessing, Guid? LeadId = null);
+public sealed record LeadPitchInput([Required] Guid LeadId, string? CompanyName = null);
+public sealed record SummarizeNotesInput([Required] Guid LeadId, [Required, StringLength(2000, MinimumLength = 3)] string Notes);
+public sealed record ParseSearchInput([Required, StringLength(400, MinimumLength = 3)] string Query);
 
 [Authorize]
 [ApiController]
@@ -66,6 +69,52 @@ public class AssistantController(AppDbContext db, LocalAgentClient agent) : Cont
         try
         {
             return Ok(await agent.AskRagAsync(request.Question, documents, cancellationToken));
+        }
+        catch (AgentRagException error)
+        {
+            return StatusCode(error.StatusCode, new { message = error.Message });
+        }
+    }
+
+    [HttpPost("lead-pitch")]
+    [EnableRateLimiting("assistant")]
+    public async Task<IActionResult> LeadPitch(LeadPitchInput input, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        var lead = await CompanyContext.FilterLeads(db.Leads.AsNoTracking(), User, Request, userId)
+            .Include(l => l.Business).ThenInclude(b => b.WebsiteAnalysis)
+            .FirstOrDefaultAsync(l => l.Id == input.LeadId, cancellationToken);
+        if (lead is null) return NotFound(new { message = "Lead not found." });
+        return Ok(SalesPlaybook.Draft(lead.Business, CompanyCatalog.DisplayName(lead.CompanySlug)));
+    }
+    [HttpPost("summarize-notes")]
+    [EnableRateLimiting("assistant")]
+    public async Task<IActionResult> SummarizeNotes(SummarizeNotesInput input, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        var lead = await CompanyContext.FilterLeads(db.Leads.AsNoTracking(), User, Request, userId)
+            .Where(l => l.Id == input.LeadId)
+            .Select(l => new { l.Status, BusinessName = l.Business.Name })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (lead is null) return NotFound(new { message = "Lead not found." });
+        try
+        {
+            var payload = new AgentSummarizeNotesRequest(Clip(lead.BusinessName, 180), lead.Status.ToString(), input.Notes.Trim());
+            return Ok(await agent.SummarizeNotesAsync(payload, cancellationToken));
+        }
+        catch (AgentRagException error)
+        {
+            return StatusCode(error.StatusCode, new { message = error.Message });
+        }
+    }
+
+    [HttpPost("parse-search")]
+    [EnableRateLimiting("assistant")]
+    public async Task<IActionResult> ParseSearch(ParseSearchInput input, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await agent.ParseSearchAsync(new AgentParseSearchRequest(input.Query.Trim()), cancellationToken));
         }
         catch (AgentRagException error)
         {

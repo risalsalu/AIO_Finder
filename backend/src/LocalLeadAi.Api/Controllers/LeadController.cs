@@ -222,9 +222,6 @@ public class LeadController : ControllerBase
         int proposals = allLeads.Count(l => l.Status == LeadStatus.ProposalSent);
         int clients = allLeads.Count(l => l.Status == LeadStatus.Won);
 
-        // Simple revenue projection: assume each Won lead is worth $1500, ProposalSent is worth $500 potential
-        double projectedRevenue = (clients * 1500.0) + (proposals * 500.0);
-
         return Ok(new
         {
             totalBusinesses = allLeads.Select(l => l.BusinessId).Distinct().Count(),
@@ -234,7 +231,7 @@ public class LeadController : ControllerBase
             meetings,
             proposals,
             clients,
-            revenue = projectedRevenue,
+            revenue = (double?)null, // Contract values are not recorded; revenue is unknown.
             pipelineCounts = statusCounts
         });
     }
@@ -587,8 +584,7 @@ public class LeadController : ControllerBase
         return File(csvBytes, "text/csv", $"localleadai_leads_{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 
-    private bool CanAccessLead(Lead lead) => User.IsInRole("Admin") ||
-        (GetCurrentUserId().HasValue && lead.AssignedUserId == GetCurrentUserId());
+    private bool CanAccessLead(Lead lead) => CompanyContext.CanAccessLead(lead, User, Request, GetCurrentUserId());
 
     private Guid? GetCurrentUserId()
     {
@@ -602,4 +598,3 @@ public class LeadController : ControllerBase
         return null;
     }
 }
-

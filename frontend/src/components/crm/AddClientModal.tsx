@@ -12,7 +12,7 @@ interface AddClientModalProps {
 
 const inputCls = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary';
 
-const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, defaultStatus = 0 }) => {
+const AddClientModal: React.FC<AddClientModalProps> = ({ open, onClose, defaultStatus = 1 }) => {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
