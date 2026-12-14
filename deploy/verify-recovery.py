@@ -12,7 +12,7 @@ os.chdir(Path(__file__).resolve().parent)
 dc = ["docker", "compose", "--env-file", ".env", "-f", "compose.yml"]
 database = "aio_restore_check_" + str(time.time_ns())
 assert re.fullmatch(r"aio_restore_check_[0-9]+", database)
-tables = ("Users", "Businesses", "Leads", "LeadTimelines", "WebsiteAnalyses", "LeadScores", "SearchHistories", "LocationHistories")
+tables = ("Users", "Businesses", "Leads", "LeadTimelines", "WebsiteAnalyses", "LeadScores", "SearchHistories", "LocationHistories", "CompanyKnowledge", "KnowledgeRevisions", "ReviewDrafts", "ReviewRevisions", "SalesInteractions")
 
 def sql(statement, db="postgres"):
     return subprocess.run(dc + ["exec", "-T", "db", "psql", "-U", "aio_admin", "-d", db, "-v", "ON_ERROR_STOP=1", "-At"], input=statement.encode(), stdout=subprocess.PIPE, check=True).stdout.decode().strip()

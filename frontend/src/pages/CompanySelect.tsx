@@ -36,12 +36,12 @@ const CompanySelect: React.FC = () => {
   }
 
   if (!isMainAdmin && activeCompany) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/sales" replace />;
   }
 
   const handleChoose = (slug: CompanySlug) => {
     selectCompany(slug);
-    navigate('/dashboard');
+    navigate('/sales');
   };
 
   return (

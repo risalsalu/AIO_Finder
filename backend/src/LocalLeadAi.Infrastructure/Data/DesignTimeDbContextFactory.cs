@@ -28,11 +28,12 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
         var configuration = new ConfigurationBuilder()
             .SetBasePath(apiPath)
             .AddJsonFile("appsettings.json", optional: true)
+            .AddEnvironmentVariables()
             .Build();
 
         var builder = new DbContextOptionsBuilder<AppDbContext>();
         
-        var dbProvider = configuration["DbProvider"] ?? "PostgreSQL";
+        var dbProvider = configuration["DbProvider"] ?? "SqlServer";
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? "Server=(localdb)\\mssqllocaldb;Database=localleadai_db;Trusted_Connection=True;MultipleActiveResultSets=true";
 
@@ -42,7 +43,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
         }
         else
         {
-            builder.UseNpgsql(connectionString);
+            builder.UseNpgsql(connectionString, options => options.MigrationsAssembly("LocalLeadAi.Migrations.Postgres"));
         }
 
         return new AppDbContext(builder.Options);

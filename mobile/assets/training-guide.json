@@ -1,0 +1,866 @@
+{
+  "modules": [
+    {
+      "name": "Company workspace",
+      "url": "https://finder.neorizsolutions.com/select-company",
+      "body": "Select Neoriz Solutions or Emblingo Technologies before working. Confirm the company name in the workspace. Main admin can switch; company users stay in their own company.\n\n**Exercise:** Repeat the same exercise separately for each company. Their knowledge, review drafts and CRM records must remain separate.",
+      "keys": [
+        "company"
+      ],
+      "steps": [
+        "Sign in with your own account.",
+        "For main admin, click Switch company and choose Neoriz Solutions or Emblingo Technologies.",
+        "Check the company badge before drafting or applying anything."
+      ],
+      "samples": {
+        "neoriz": "Select Neoriz Solutions, then inspect TEST Harbour Bakery.",
+        "emblingo": "Select Emblingo Technologies, then inspect TEST Jetty Cafe."
+      }
+    },
+    {
+      "name": "Sales Desk",
+      "url": "https://finder.neorizsolutions.com/sales",
+      "body": "Start here each morning. Filter Open leads, Follow-ups due, No listed website or Audit gaps. Select a business, read its saved facts and message draft, then Save for review. Open CRM to record the next step.\n\n**Exercise:** TEST Harbour Bakery has no listed website. Offer website development. Do not claim that a website does not exist everywhere or invent lost orders.",
+      "keys": [
+        "sales"
+      ],
+      "steps": [
+        "Open Sales Desk and read Today's sales shortlist.",
+        "Choose a due lead; read each reason rather than treating priority points as a purchase probability.",
+        "Use Search sales leads or the gap filters, select a lead, and inspect the conversation brief.",
+        "Save the useful wording to the review queue."
+      ],
+      "samples": {
+        "neoriz": "TEST Palm Salon has a due reminder; TEST Harbour Bakery has no listed website.",
+        "emblingo": "TEST Summit Wholesale has a due discussion; TEST Jetty Cafe has no listed website."
+      }
+    },
+    {
+      "name": "Overview",
+      "url": "https://finder.neorizsolutions.com/dashboard",
+      "body": "Check the workspace summary and saved lead activity. Use it to understand your current workload before opening individual records.\n\n**Exercise:** Compare totals with the CRM filters. Synthetic counts are demo data, not sales performance.",
+      "keys": [
+        "overview"
+      ],
+      "steps": [
+        "Open Overview to inspect saved pipeline counts and available summaries.",
+        "Compare the summary with CRM records in the same company.",
+        "Choose a lead or relevant navigation module for the actual next action."
+      ],
+      "samples": {
+        "neoriz": "Neoriz counts include its synthetic bakery, clinic and salon records plus acceptance fixtures.",
+        "emblingo": "Emblingo counts include its synthetic cafe, wholesale and fitness records plus acceptance fixtures."
+      }
+    },
+    {
+      "name": "Find Leads",
+      "url": "https://finder.neorizsolutions.com/discovery",
+      "body": "Choose an area/category and service criteria, inspect results and contact details, then deliberately import useful businesses into CRM. Provider availability and saved information determine what appears.\n\n**Exercise:** Try restaurant + Kochi + website service in a test environment. A live search may access existing listing providers; this walkthrough did not run a new external search.",
+      "keys": [
+        "discovery"
+      ],
+      "steps": [
+        "Open Find Leads. Enter category, latitude, longitude and radius, or find an area first.",
+        "Choose Target service, Minimum priority and contact filters. Click Find & rank businesses.",
+        "Read the listed facts, confidence and evidence. Open Compare all services if needed.",
+        "Select relevant results and Import selected deliberately. Importing is a manual CRM action."
+      ],
+      "samples": {
+        "neoriz": "Cached all-category search at 9.9406, 76.2653, radius 3 km.",
+        "emblingo": "Use the same cached source listings; check this company's In CRM badge separately."
+      }
+    },
+    {
+      "name": "Map Search",
+      "url": "https://finder.neorizsolutions.com/search",
+      "body": "Explore businesses around a location and radius. Inspect a listing before saving it. Geographic proximity alone is not evidence of purchase intent.\n\n**Exercise:** Use a small radius and inspect address/category accuracy. Test coordinates are synthetic; do not interpret their map location as a real business.",
+      "keys": [
+        "map"
+      ],
+      "steps": [
+        "Open Map Search and review Discovery Parameters.",
+        "Set category, location/coordinates and radius, then click Discover Businesses.",
+        "Inspect the map marker/listing and its contact details before Import Lead.",
+        "Map position or a category alone does not confirm a sales opportunity."
+      ],
+      "samples": {
+        "neoriz": "Markers represent synthetic Kochi-coordinate records, not real businesses.",
+        "emblingo": "Switch company, then check the same source market against Emblingo's pipeline."
+      }
+    },
+    {
+      "name": "Saved Businesses",
+      "url": "https://finder.neorizsolutions.com/directory",
+      "body": "Revisit saved listings and inspect available business details. A listing is a source record; use CRM for ownership, stages and next actions.\n\n**Exercise:** Find TEST Harbour Bakery by its name. Check missing fields rather than filling them with guesses.",
+      "keys": [
+        "directory"
+      ],
+      "steps": [
+        "Open Browse saved businesses from Find Leads, or use the Saved Businesses link.",
+        "Search the library by business/category/city and apply service filters.",
+        "Inspect the listing and whether it is already in this company's CRM.",
+        "Source listings can be shared; CRM ownership, drafts and company knowledge are scoped separately."
+      ],
+      "samples": {
+        "neoriz": "TEST Harbour Bakery is already in Neoriz CRM.",
+        "emblingo": "TEST Jetty Cafe is already in Emblingo CRM. A shared listing is not shared CRM access."
+      }
+    },
+    {
+      "name": "Daily Leads",
+      "url": "https://finder.neorizsolutions.com/scheduled-leads",
+      "body": "Review scheduled discovery results, filters, run status and import selections. Admin settings control region, time, categories and service criteria. This is discovery; the Sales Desk shortlist prioritizes CRM work.\n\n**Exercise:** Inspect the schedule and recent-run status. Do not enable a demo schedule against live providers. An empty result set is valid until a discovery run supplies records.",
+      "keys": [
+        "daily-leads"
+      ],
+      "steps": [
+        "Open Daily Leads and inspect recent run status and captured listings.",
+        "Filter by service, score, region or contact details, then review selected records.",
+        "Import only relevant results. Admins can inspect settings separately.",
+        "The screenshots show a disabled schedule and a seeded TEST run, not a real scraping run."
+      ],
+      "samples": {
+        "neoriz": "Six saved TEST listings and a synthetic completed run; schedule is disabled.",
+        "emblingo": "The captured source market can be shared, while the import destination is the active company."
+      }
+    },
+    {
+      "name": "CRM Pipeline",
+      "url": "https://finder.neorizsolutions.com/crm",
+      "body": "Open a lead to inspect business facts, audit signals, owner, stage, notes, reminders and sales tools. Pipeline: New Lead → Contacted → Follow Up → Meeting Scheduled → Proposal Sent → Negotiation → Won / Lost.\n\n**Exercise:** For review-first changes, use AI Workbench’s structured CRM proposal and Review queue. Existing direct CRM editing is a separate manual action; do not assume every ordinary edit passes through the queue.",
+      "keys": [
+        "crm",
+        "lead-detail"
+      ],
+      "steps": [
+        "Open CRM Pipeline and choose a lead card.",
+        "Inspect saved notes, audit signals, stage, owner and reminder. Unknown audit data is not a failed audit.",
+        "For a review-first update, open AI Workbench and propose the change; then use Review queue.",
+        "Ordinary manual CRM fields can update directly. Use the Workbench flow when you want review before applying."
+      ],
+      "samples": {
+        "neoriz": "TEST Canal Clinic has deliberately seeded HTTPS/mobile-layout gaps.",
+        "emblingo": "TEST Summit Wholesale has a saved two-branch spreadsheet workflow note."
+      }
+    },
+    {
+      "name": "Personalized follow-ups",
+      "url": "https://finder.neorizsolutions.com/sales",
+      "body": "In Sales Desk, select a lead and open Prepare your next step and choose follow-up. Read the saved notes and detected gap; generate a draft and save it to review. Copy/send manually only after checking the approved wording.\n\n**Exercise:** For TEST Palm Salon: notes say the owner requested a booking discussion on Friday. Ask which time suits; do not invent an agreed meeting time.",
+      "keys": [
+        "personalized-follow-up"
+      ],
+      "steps": [
+        "In Sales Desk, search for a lead and select it.",
+        "Scroll to Prepare your next step → Personalized follow-up.",
+        "Click Prepare follow-up draft. Check the company, actual notes and requested next action.",
+        "Edit the message and click Save to review queue. Review before manually sending it."
+      ],
+      "samples": {
+        "neoriz": "A website conversation for TEST Harbour Bakery, without invented traffic or revenue.",
+        "emblingo": "A website conversation for TEST Jetty Cafe. Ask about billing separately before pitching POS."
+      }
+    },
+    {
+      "name": "Proposal generator",
+      "url": "https://finder.neorizsolutions.com/sales",
+      "body": "Choose the relevant service, enter the agreed scope, amount/currency, timeline and terms yourself, generate and review the proposal, then download the printable HTML. Check the selected company and recipient before sharing.\n\n**Exercise:** TEST ONLY: website development; menu, contact page and enquiry form; INR 12,000; two weeks after content receipt. These values are fictional inputs, not either company’s approved prices or commitments.",
+      "keys": [
+        "proposal-input",
+        "proposal"
+      ],
+      "steps": [
+        "In Sales Desk, select the lead, then Prepare your next step → Proposal.",
+        "Enter Service, Scope for this proposal, and any amount/currency, delivery estimate and terms you have reviewed.",
+        "Click Prepare proposal draft. Check the exact scope and commercial terms in the editable draft.",
+        "Save to review queue; after review, download the printable proposal. A download does not email or send it."
+      ],
+      "samples": {
+        "neoriz": "TEST Harbour Bakery: menu page, contact page and enquiry form.",
+        "emblingo": "TEST Jetty Cafe: the same example scope under Emblingo branding."
+      }
+    },
+    {
+      "name": "Follow-ups",
+      "url": "https://finder.neorizsolutions.com/follow-ups",
+      "body": "Review due reminders, open the related CRM lead and prepare the next conversation. After the real interaction, propose accurate notes, stage and the next reminder for review.\n\n**Exercise:** TEST Palm Salon has a due reminder. Review the record, prepare a draft, then set the next step only after the owner’s actual response.",
+      "keys": [
+        "follow-ups"
+      ],
+      "steps": [
+        "Open Follow-ups and inspect open deals and due reminders.",
+        "Filter by the client name and open the related CRM record.",
+        "Prepare the next message in Sales Desk.",
+        "After the actual response, propose the next stage/reminder in Workbench if it needs review. Direct reminder controls are manual edits."
+      ],
+      "samples": {
+        "neoriz": "TEST Palm Salon: ask which time suits the requested Friday discussion.",
+        "emblingo": "TEST Summit Wholesale: clarify the inventory discussion and agreed next step."
+      }
+    },
+    {
+      "name": "CRM Assistant",
+      "url": "https://finder.neorizsolutions.com/assistant",
+      "body": "Ask questions grounded in accessible CRM records. Confirm names and underlying records before acting. Optional Gemini depends on the existing configured service; do not paste secrets or assume generated text is a verified fact.\n\n**Exercise:** Ask: Which saved leads have no listed website? Verify the answer against their website fields. The disposable demo runs without external AI, so an unavailable-provider response is expected there.",
+      "keys": [
+        "assistant"
+      ],
+      "steps": [
+        "Open CRM Assistant and select the relevant knowledge scope/lead.",
+        "Enter a concrete question, such as Which saved leads have no listed website?",
+        "Only enable optional Gemini processing when you want the selected facts sent to the existing service.",
+        "Check cited CRM records before using an answer. The demo screenshot shows an input question with Gemini disabled."
+      ],
+      "samples": {
+        "neoriz": "Question entered: Which saved TEST leads have no listed website?",
+        "emblingo": "Use the same question within Emblingo's scope; inspect the saved leads."
+      }
+    },
+    {
+      "name": "Review queue",
+      "url": "https://finder.neorizsolutions.com/reviews",
+      "body": "Filter Pending, Approved, Rejected, Applied or All. Open a draft, inspect its evidence, edit or reject it, and approve the right version. For structured CRM changes, interactions and deal facts, Apply is a separate action after approval.\n\n**Exercise:** Approve a message: CRM must stay unchanged and nothing is sent. Approve a CRM stage proposal: stage stays unchanged until Apply. If CRM or approved knowledge changed meanwhile, regenerate/revise and review the fresh version.",
+      "keys": [
+        "review-pending",
+        "review-approved",
+        "review-applied",
+        "message-review"
+      ],
+      "steps": [
+        "Open Review queue and select a Pending draft.",
+        "Compare the proposed text/structured fields with the current CRM record and saved evidence.",
+        "Edit and save for review again, reject, or Approve for use.",
+        "Messages stay unsent. For approved structured changes, click Apply this approved change to CRM separately.",
+        "Reopen the CRM record to verify the result. Refresh stale proposals before applying."
+      ],
+      "samples": {
+        "neoriz": "TEST Harbour Bakery: New → Contacted only after Apply.",
+        "emblingo": "TEST Jetty Cafe: New → Contacted only after Apply."
+      }
+    },
+    {
+      "name": "Company knowledge",
+      "url": "https://finder.neorizsolutions.com/knowledge",
+      "body": "Add services, pricing, portfolio, terms, FAQ or playbook entries for the selected company. Save a draft, have an admin check and approve it, and inspect version history. Editing an approved entry withdraws approval.\n\n**Exercise:** Use a TEST service entry with factual service scope only. Ask a knowledge question after approval. A source URL is a reference, not proof that the page was fetched. Production’s initial service entries are drafts, requiring your approval.",
+      "keys": [
+        "knowledge",
+        "knowledge-detail"
+      ],
+      "steps": [
+        "Select the correct company and open Company knowledge.",
+        "Add actual scope/services, pricing, portfolio, FAQ, terms or playbook material as a draft.",
+        "An admin checks the entry and approves it. Open an entry to inspect content and history.",
+        "Editing approved content returns it to Draft. Only approved entries supply trusted company knowledge."
+      ],
+      "samples": {
+        "neoriz": "TEST approved services — neoriz and TEST FAQ awaiting review.",
+        "emblingo": "TEST approved services — emblingo and a separate draft FAQ."
+      }
+    },
+    {
+      "name": "AI Workbench",
+      "url": "https://finder.neorizsolutions.com/workbench",
+      "body": "Select a task, optionally select a lead, paste the relevant context and generate. Inspect the evidence and save useful outputs to review. Structured record forms propose CRM changes, interactions or deal facts; they do not apply automatically.\n\n**Exercise:** Paste: Owner asked for website scope by Friday; no budget agreed. Expected next action: prepare scope and ask for a suitable follow-up time. Never turn this into a budget commitment or a won deal.",
+      "keys": [
+        "workbench",
+        "structured-change"
+      ],
+      "steps": [
+        "Open AI Workbench and choose a Tool and relevant Lead.",
+        "Paste only the actual reply, transcript, scope or question; choose the output language.",
+        "Click Prepare saved-facts checklist, or opt in to the existing Gemini service for an AI draft.",
+        "Inspect Evidence used and edit the result before saving it to the review queue.",
+        "For a CRM change, completed conversation or recorded agreement, use Propose a structured change, then review → approve → Apply."
+      ],
+      "samples": {
+        "neoriz": "Pasted test request: website scope by Friday, budget unagreed.",
+        "emblingo": "The same pasted exercise applied to TEST Jetty Cafe, without a new external connection."
+      }
+    },
+    {
+      "name": "Sales insights",
+      "url": "https://finder.neorizsolutions.com/insights",
+      "body": "Review stalled leads, missing next steps/contact details, possible duplicates, recorded agreement totals by currency and renewal dates. Inspect the linked lead before changing anything.\n\n**Exercise:** A duplicate alert is a suggestion for investigation. Recorded value is entered agreement data, not a revenue forecast. Predictive forecasting is disabled.",
+      "keys": [
+        "insights"
+      ],
+      "steps": [
+        "Open Sales insights and inspect stalled records, missing next steps/contact details and potential duplicates.",
+        "Open the linked CRM record to verify the issue before acting.",
+        "Read recorded agreement values by currency and review actual renewal dates.",
+        "These are recorded facts and rules. Predictive forecasting remains disabled; no revenue is inferred."
+      ],
+      "samples": {
+        "neoriz": "Stalled records and missing contact fields are deliberately present in the synthetic dataset.",
+        "emblingo": "Recorded INR values come from acceptance fixtures, not actual agency revenue."
+      }
+    },
+    {
+      "name": "Admin Center",
+      "url": "https://finder.neorizsolutions.com/admin",
+      "body": "Check database/API and local Python agent health, user management and available maintenance controls. Admin-only actions affect the shared system, so inspect their purpose before running them.\n\n**Exercise:** Read health indicators. Do not run bulk refreshes or change users merely to demonstrate the screen.",
+      "keys": [
+        "admin"
+      ],
+      "steps": [
+        "Open Admin Center using an administrator account.",
+        "Read database, cache, worker and Python-agent status.",
+        "Inspect user-role administration and maintenance controls only when needed.",
+        "The disposable demo omits Redis and uses cache fallbacks. Do not treat its status as production status; no demo role/refresh action was executed."
+      ],
+      "samples": {
+        "neoriz": "Main administrator reading the disposable system with Neoriz selected.",
+        "emblingo": "Main administrator reading the same disposable infrastructure with Emblingo selected."
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "company": "Neoriz Solutions",
+      "name": "TEST Harbour Bakery",
+      "category": "bakery",
+      "city": "Kochi",
+      "website": null,
+      "email": "harbour@example.invalid",
+      "phone": null,
+      "stage": "New Lead",
+      "audit": null,
+      "notes": "Synthetic listing: no website listed.",
+      "recommendedService": "Website Development"
+    },
+    {
+      "company": "Neoriz Solutions",
+      "name": "TEST Canal Clinic",
+      "category": "clinic",
+      "city": "Kochi",
+      "website": "http://clinic.example.invalid",
+      "email": "clinic@example.invalid",
+      "stage": "Contacted",
+      "audit": {
+        "hasHttps": false,
+        "mobileFriendly": false
+      },
+      "notes": "Synthetic audit flags only. No booking process confirmed.",
+      "recommendedService": "Website Redesign & SSL/Mobile Fix"
+    },
+    {
+      "company": "Neoriz Solutions",
+      "name": "TEST Palm Salon",
+      "category": "salon",
+      "city": "Kochi",
+      "website": "https://salon.example.invalid",
+      "stage": "Follow Up",
+      "audit": {
+        "hasHttps": true,
+        "mobileFriendly": true
+      },
+      "notes": "Owner requested a booking discussion on Friday. No meeting time agreed.",
+      "recommendedService": "WhatsApp Automation — qualify booking needs"
+    },
+    {
+      "company": "Emblingo Technologies",
+      "name": "TEST Jetty Cafe",
+      "category": "cafe",
+      "city": "Kochi",
+      "website": null,
+      "stage": "New Lead",
+      "audit": null,
+      "notes": "No POS problem confirmed. Ask how billing and orders are handled.",
+      "recommendedService": "Restaurant POS — qualify fit"
+    },
+    {
+      "company": "Emblingo Technologies",
+      "name": "TEST Summit Wholesale",
+      "category": "wholesale",
+      "city": "Kochi",
+      "website": "https://wholesale.example.invalid",
+      "stage": "Meeting Scheduled",
+      "audit": {
+        "hasHttps": true,
+        "mobileFriendly": true
+      },
+      "notes": "Synthetic owner note: stock is tracked across two branches in spreadsheets.",
+      "recommendedService": "Custom Software — clarify inventory workflow"
+    },
+    {
+      "company": "Emblingo Technologies",
+      "name": "TEST Rhythm Fitness",
+      "category": "fitness",
+      "city": "Kochi",
+      "website": "https://fitness.example.invalid",
+      "stage": "Won",
+      "audit": {
+        "hasHttps": true,
+        "mobileFriendly": true
+      },
+      "notes": "Synthetic agreement: membership app discovery only. No final implementation price.",
+      "recommendedService": "Mobile App — agreed discovery scope"
+    }
+  ],
+  "tasks": [
+    {
+      "task": "Company knowledge Q&A",
+      "input": "What website services do we offer?",
+      "expected": "Use approved company knowledge; missing pricing stays unknown."
+    },
+    {
+      "task": "Reply & objection assistant",
+      "input": "Owner: We already have someone maintaining the site.",
+      "expected": "Acknowledge the response; ask a practical question without inventing defects."
+    },
+    {
+      "task": "Meeting preparation",
+      "input": "Discuss the saved missing-HTTPS audit finding.",
+      "expected": "Prepare questions tied to the saved record."
+    },
+    {
+      "task": "Pasted transcript summary",
+      "input": "Owner requested a menu page. Budget not decided. Call Friday.",
+      "expected": "Extract request, unknown budget and next action; no audio connection."
+    },
+    {
+      "task": "Proposal review",
+      "input": "Scope: five pages. Price not confirmed. Delivery depends on content.",
+      "expected": "Flag missing commercial decisions; do not fill them in."
+    },
+    {
+      "task": "Unscheduled follow-up sequence",
+      "input": "Prepare two gentle follow-ups about the saved website proposal.",
+      "expected": "Draft only; no scheduled sending."
+    },
+    {
+      "task": "Multilingual draft",
+      "input": "Translate: Would Friday suit a short discussion about your website?",
+      "expected": "Check English, Malayalam, Hindi, Tamil or Arabic with a competent speaker."
+    },
+    {
+      "task": "Sales role-play",
+      "input": "Practise answering a website-price objection.",
+      "expected": "Hypothetical exercise; not a CRM fact."
+    },
+    {
+      "task": "Won-client onboarding",
+      "input": "Prepare a content checklist for this Won website lead.",
+      "expected": "Requires a Won lead; check approved scope."
+    },
+    {
+      "task": "Renewal preparation",
+      "input": "Prepare a conversation about the recorded renewal date.",
+      "expected": "Use the entered agreement/date; do not assume automatic renewal."
+    },
+    {
+      "task": "Deal health review",
+      "input": "Review next actions for this saved deal.",
+      "expected": "Point to notes and missing evidence."
+    },
+    {
+      "task": "Sales analysis",
+      "input": "Summarize the accessible pipeline.",
+      "expected": "No invented conversion rates or predictive revenue."
+    },
+    {
+      "task": "Saved-facts business research",
+      "input": "Summarize this listing and pasted owner notes.",
+      "expected": "No new web research or external connection."
+    },
+    {
+      "task": "Data quality review",
+      "input": "Check missing contact details and possible duplicates.",
+      "expected": "Recommend verification; do not invent contact information."
+    }
+  ],
+  "captures": [
+    {
+      "company": "neoriz",
+      "key": "sales",
+      "title": "Sales Desk and daily shortlist",
+      "file": "neoriz-sales.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "neoriz",
+      "key": "personalized-follow-up",
+      "title": "Personalized follow-up ready for review",
+      "file": "neoriz-personalized-follow-up.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "neoriz",
+      "key": "proposal",
+      "title": "Proposal draft with entered test scope and price",
+      "file": "neoriz-proposal.png",
+      "note": "INR 12,000 is fictional test input, not approved agency pricing.",
+      "url": "/sales"
+    },
+    {
+      "company": "neoriz",
+      "key": "overview",
+      "title": "Overview dashboard",
+      "file": "neoriz-overview.png",
+      "note": "",
+      "url": "/dashboard"
+    },
+    {
+      "company": "neoriz",
+      "key": "crm",
+      "title": "CRM pipeline",
+      "file": "neoriz-crm.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "neoriz",
+      "key": "lead-detail",
+      "title": "CRM lead details and saved evidence",
+      "file": "neoriz-lead-detail.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "neoriz",
+      "key": "follow-ups",
+      "title": "Follow-up desk with due test reminders",
+      "file": "neoriz-follow-ups.png",
+      "note": "",
+      "url": "/follow-ups"
+    },
+    {
+      "company": "neoriz",
+      "key": "knowledge",
+      "title": "Company knowledge — approved and draft test entries",
+      "file": "neoriz-knowledge.png",
+      "note": "",
+      "url": "/knowledge"
+    },
+    {
+      "company": "neoriz",
+      "key": "insights",
+      "title": "Sales insights from recorded test facts",
+      "file": "neoriz-insights.png",
+      "note": "",
+      "url": "/insights"
+    },
+    {
+      "company": "neoriz",
+      "key": "admin",
+      "title": "Admin Center — disposable system health",
+      "file": "neoriz-admin.png",
+      "note": "",
+      "url": "/admin"
+    },
+    {
+      "company": "neoriz",
+      "key": "map",
+      "title": "Map Search — synthetic markers and listings",
+      "file": "neoriz-map.png",
+      "note": "Existing map tiles may need Internet access; automatic location lookups were blocked in this demo.",
+      "url": "/search"
+    },
+    {
+      "company": "neoriz",
+      "key": "review-pending",
+      "title": "Review queue — pending structured CRM change",
+      "file": "neoriz-review-pending.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "review-approved",
+      "title": "Approved change — explicit Apply still required",
+      "file": "neoriz-review-approved.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "review-applied",
+      "title": "Applied change — CRM update verified",
+      "file": "neoriz-review-applied.png",
+      "note": "Only this synthetic record changed, after explicit Apply.",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "message-review",
+      "title": "Message draft pending review — nothing sent",
+      "file": "neoriz-message-review.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "sales",
+      "title": "Sales Desk and daily shortlist",
+      "file": "emblingo-sales.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "personalized-follow-up",
+      "title": "Personalized follow-up ready for review",
+      "file": "emblingo-personalized-follow-up.png",
+      "note": "",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "proposal",
+      "title": "Proposal draft with entered test scope and price",
+      "file": "emblingo-proposal.png",
+      "note": "INR 12,000 is fictional test input, not approved agency pricing.",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "overview",
+      "title": "Overview dashboard",
+      "file": "emblingo-overview.png",
+      "note": "",
+      "url": "/dashboard"
+    },
+    {
+      "company": "emblingo",
+      "key": "crm",
+      "title": "CRM pipeline",
+      "file": "emblingo-crm.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "emblingo",
+      "key": "lead-detail",
+      "title": "CRM lead details and saved evidence",
+      "file": "emblingo-lead-detail.png",
+      "note": "",
+      "url": "/crm"
+    },
+    {
+      "company": "emblingo",
+      "key": "follow-ups",
+      "title": "Follow-up desk with due test reminders",
+      "file": "emblingo-follow-ups.png",
+      "note": "",
+      "url": "/follow-ups"
+    },
+    {
+      "company": "emblingo",
+      "key": "knowledge",
+      "title": "Company knowledge — approved and draft test entries",
+      "file": "emblingo-knowledge.png",
+      "note": "",
+      "url": "/knowledge"
+    },
+    {
+      "company": "emblingo",
+      "key": "insights",
+      "title": "Sales insights from recorded test facts",
+      "file": "emblingo-insights.png",
+      "note": "",
+      "url": "/insights"
+    },
+    {
+      "company": "emblingo",
+      "key": "admin",
+      "title": "Admin Center — disposable system health",
+      "file": "emblingo-admin.png",
+      "note": "",
+      "url": "/admin"
+    },
+    {
+      "company": "emblingo",
+      "key": "map",
+      "title": "Map Search — synthetic markers and listings",
+      "file": "emblingo-map.png",
+      "note": "Existing map tiles may need Internet access; automatic location lookups were blocked in this demo.",
+      "url": "/search"
+    },
+    {
+      "company": "emblingo",
+      "key": "review-pending",
+      "title": "Review queue — pending structured CRM change",
+      "file": "emblingo-review-pending.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "review-approved",
+      "title": "Approved change — explicit Apply still required",
+      "file": "emblingo-review-approved.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "review-applied",
+      "title": "Applied change — CRM update verified",
+      "file": "emblingo-review-applied.png",
+      "note": "Only this synthetic record changed, after explicit Apply.",
+      "url": "/reviews"
+    },
+    {
+      "company": "emblingo",
+      "key": "message-review",
+      "title": "Message draft pending review — nothing sent",
+      "file": "emblingo-message-review.png",
+      "note": "",
+      "url": "/reviews"
+    },
+    {
+      "company": "neoriz",
+      "key": "company",
+      "title": "Choose the company workspace",
+      "file": "neoriz-company.png",
+      "note": "",
+      "url": "/select-company"
+    },
+    {
+      "company": "neoriz",
+      "key": "discovery",
+      "title": "Find Leads — cached synthetic results",
+      "file": "neoriz-discovery.png",
+      "note": "TEST fixtures use provider-shaped IDs solely to exercise ranking. They are not verified real OSM businesses.",
+      "url": "/discovery"
+    },
+    {
+      "company": "neoriz",
+      "key": "directory",
+      "title": "Saved Businesses — populated synthetic library",
+      "file": "neoriz-directory.png",
+      "note": "Listings are shared source data; CRM ownership and company knowledge remain scoped.",
+      "url": "/directory"
+    },
+    {
+      "company": "neoriz",
+      "key": "daily-leads",
+      "title": "Daily Leads — synthetic stored run, schedule disabled",
+      "file": "neoriz-daily-leads.png",
+      "note": "No provider run occurred. Counts and run history are seeded TEST fixtures.",
+      "url": "/scheduled-leads"
+    },
+    {
+      "company": "neoriz",
+      "key": "workbench",
+      "title": "AI Workbench — saved-facts checklist",
+      "file": "neoriz-workbench.png",
+      "note": "No Gemini call was made; this is deterministic checklist mode.",
+      "url": "/workbench"
+    },
+    {
+      "company": "neoriz",
+      "key": "structured-change",
+      "title": "Propose a structured change for review",
+      "file": "neoriz-structured-change.png",
+      "note": "",
+      "url": "/workbench"
+    },
+    {
+      "company": "neoriz",
+      "key": "assistant",
+      "title": "CRM Assistant with an example question",
+      "file": "neoriz-assistant.png",
+      "note": "Provider disabled in this isolated demo; no generated answer is being represented.",
+      "url": "/assistant"
+    },
+    {
+      "company": "neoriz",
+      "key": "knowledge-detail",
+      "title": "Approved company knowledge and version history",
+      "file": "neoriz-knowledge-detail.png",
+      "note": "TEST service scope only; no real prices or terms were approved.",
+      "url": "/knowledge"
+    },
+    {
+      "company": "neoriz",
+      "key": "proposal-input",
+      "title": "Enter scope and commercial terms yourself",
+      "file": "neoriz-proposal-input.png",
+      "note": "INR 12,000 and the timeline are fictional test values.",
+      "url": "/sales"
+    },
+    {
+      "company": "emblingo",
+      "key": "company",
+      "title": "Choose the company workspace",
+      "file": "emblingo-company.png",
+      "note": "",
+      "url": "/select-company"
+    },
+    {
+      "company": "emblingo",
+      "key": "discovery",
+      "title": "Find Leads — cached synthetic results",
+      "file": "emblingo-discovery.png",
+      "note": "TEST fixtures use provider-shaped IDs solely to exercise ranking. They are not verified real OSM businesses.",
+      "url": "/discovery"
+    },
+    {
+      "company": "emblingo",
+      "key": "directory",
+      "title": "Saved Businesses — populated synthetic library",
+      "file": "emblingo-directory.png",
+      "note": "Listings are shared source data; CRM ownership and company knowledge remain scoped.",
+      "url": "/directory"
+    },
+    {
+      "company": "emblingo",
+      "key": "daily-leads",
+      "title": "Daily Leads — synthetic stored run, schedule disabled",
+      "file": "emblingo-daily-leads.png",
+      "note": "No provider run occurred. Counts and run history are seeded TEST fixtures.",
+      "url": "/scheduled-leads"
+    },
+    {
+      "company": "emblingo",
+      "key": "workbench",
+      "title": "AI Workbench — saved-facts checklist",
+      "file": "emblingo-workbench.png",
+      "note": "No Gemini call was made; this is deterministic checklist mode.",
+      "url": "/workbench"
+    },
+    {
+      "company": "emblingo",
+      "key": "structured-change",
+      "title": "Propose a structured change for review",
+      "file": "emblingo-structured-change.png",
+      "note": "",
+      "url": "/workbench"
+    },
+    {
+      "company": "emblingo",
+      "key": "assistant",
+      "title": "CRM Assistant with an example question",
+      "file": "emblingo-assistant.png",
+      "note": "Provider disabled in this isolated demo; no generated answer is being represented.",
+      "url": "/assistant"
+    },
+    {
+      "company": "emblingo",
+      "key": "knowledge-detail",
+      "title": "Approved company knowledge and version history",
+      "file": "emblingo-knowledge-detail.png",
+      "note": "TEST service scope only; no real prices or terms were approved.",
+      "url": "/knowledge"
+    },
+    {
+      "company": "emblingo",
+      "key": "proposal-input",
+      "title": "Enter scope and commercial terms yourself",
+      "file": "emblingo-proposal-input.png",
+      "note": "INR 12,000 and the timeline are fictional test values.",
+      "url": "/sales"
+    },
+    {
+      "company": "shared",
+      "key": "login",
+      "title": "Sign in to AIO LeadFlow",
+      "file": "shared-login.png",
+      "note": "",
+      "url": "/login"
+    }
+  ]
+}

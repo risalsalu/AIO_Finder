@@ -57,7 +57,7 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["Outfit", "Inter", "sans-serif"],
+        sans: ["Inter", "Segoe UI", "sans-serif"],
       },
       keyframes: {
         "accordion-down": {

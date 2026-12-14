@@ -13,10 +13,12 @@
 | Platform | Ubuntu 24.04 x86_64 |
 | Plan | small_3_1: 2 GB RAM, 2 vCPUs, 60 GB SSD |
 | Base price | USD 12/month before taxes, transfer overages or optional services |
-| Release | 20261210-discovery1 |
+| Release | 20261214-daily20 |
 | Server directory | /opt/aio-finder |
 
-Deployment and recovery were verified on 2026-12-10. The user approved the smaller server and PostgreSQL. AWS rejected the $24/4 GB plan with an account plan-size restriction. SQL Server then rejected the smaller server's 1905 MiB usable physical memory. PostgreSQL is now the new production database; the existing Windows SQL Server database and its migration chain remain unchanged. Windows data and demo accounts were not copied into production.
+The review/knowledge upgrade was deployed and verified on 2026-12-14 after approval, isolated PostgreSQL acceptance, synthetic real-Gemini checks and restore-tested backups. Five additive tables support reviews, revisions, company knowledge and manually reviewed interactions. The eight existing CRM-table fingerprints and non-release configuration remained unchanged. See [CRM_UPGRADE_RELEASE.md](CRM_UPGRADE_RELEASE.md) for usage, migration, backup, rollback and scope details. Earlier releases are documented in [SALES_ASSISTANCE_RELEASE.md](SALES_ASSISTANCE_RELEASE.md) and [SALES_RELEASE.md](SALES_RELEASE.md).
+
+Initial deployment and recovery were verified on 2026-12-10. The user approved the smaller server and PostgreSQL. AWS rejected the $24/4 GB plan with an account plan-size restriction. SQL Server then rejected the smaller server's 1905 MiB usable physical memory. PostgreSQL is now the production database; the Windows SQL Server migration chain is maintained separately. Windows data and demo accounts were not copied into production.
 
 The previous Neoriz instance was absent and its unattached static IP was reused. No unrelated AWS applications or domains were changed. The user added Cloudflare record `A finder -> 65.0.63.234`, DNS only. HTTPS has a valid Let's Encrypt certificate, automatic renewal and HTTP-to-HTTPS redirection. The initial certificate expires 2027-03-10; the renewal dry run passed.
 

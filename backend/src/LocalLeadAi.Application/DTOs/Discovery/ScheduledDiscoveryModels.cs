@@ -8,12 +8,12 @@ public record ScheduledDiscoveryConfig
 {
     public bool Enabled { get; init; } = true;
     public string Region { get; init; } = "Kerala"; // "Kerala" | "India"
-    [Range(0, 23)] public int Hour { get; init; } = 12;
+    [Range(0, 23)] public int Hour { get; init; } = 9;
     [Range(0, 59)] public int Minute { get; init; } = 0;
     public string TimeZoneId { get; init; } = "India Standard Time";
     public string Service { get; init; } = "Any";
     [Range(0, 100)] public int MinScore { get; init; } = 30;
-    public bool ContactableOnly { get; init; } = false;
+    public bool ContactableOnly { get; init; } = true;
     public string[] Categories { get; init; } =
     [
         "restaurant", "clinic", "salon", "bakery", "gym", "hotel", "coaching", "logistics", "wholesale"

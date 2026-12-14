@@ -33,6 +33,9 @@ public class PostgresMigrationTests
         var migrations = db.Database.GetMigrations().ToArray();
         Assert.NotEmpty(migrations);
         Assert.Contains(migrations, migration => migration.EndsWith("_InitialCreate"));
+        Assert.Contains(migrations, migration => migration.EndsWith("_AddCompanyTenants"));
+        var script = db.GetService<IMigrator>().GenerateScript();
+        Assert.Contains("ADD [CompanySlug] nvarchar(50)", script);
         Assert.DoesNotContain(migrations, migration => migration.EndsWith("_InitialPostgres"));
     }
 }

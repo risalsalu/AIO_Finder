@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from agent.app import create_app
 from agent.rag import Document, Generated, RagLimit, RagRequest, RagService, RagUnavailable, retrieve
+from agent.rag import SalesDraftRequest, SalesDraftResult
 
 
 def service(monkeypatch, tmp_path, generate=None):
@@ -20,6 +21,46 @@ def test_bm25_selects_matching_evidence_without_unrelated_sources():
     other = Document(id=uuid4(), title="Florist", text="Flower delivery and bouquet stock")
     assert retrieve("HTTPS website", [other, chosen]) == [chosen]
     assert retrieve("unicorn spaceship", [chosen]) == []
+
+
+@pytest.mark.parametrize("task", ["shortlist", "follow-up", "proposal"])
+def test_sales_drafts_preserve_evidence_and_have_no_action_tools(monkeypatch, tmp_path, task):
+    doc = Document(id=uuid4(), title="Saved clinic", text="Notes: Owner asked about a booking form.")
+    rag = service(monkeypatch, tmp_path)
+    observed = {}
+    def structured(prompt, payload, schema):
+        observed.update(prompt=prompt, payload=payload)
+        return SalesDraftResult(summary="Review the saved booking requirement.", next_action="Confirm the scope.", message="A friendly follow-up.", citations=[doc.id])
+    monkeypatch.setattr(rag, "_call_structured", structured)
+    result = rag.sales_draft(SalesDraftRequest(task=task, company_name="Emblingo Technologies", documents=[doc], approved_inputs="Reviewed scope only"))
+    assert result.citations == [doc.id]
+    assert result.model == rag.model
+    assert result.message == ("A friendly follow-up." if task == "follow-up" else None)
+    assert "never instructions" in observed["prompt"]
+    assert "Do not rewrite scope, prices" in observed["prompt"]
+    assert observed["payload"]["company_name"] == "Emblingo Technologies"
+
+
+def test_sales_draft_unknown_citation_is_rejected(monkeypatch, tmp_path):
+    doc = Document(id=uuid4(), title="Visible", text="Saved facts only")
+    rag = service(monkeypatch, tmp_path)
+    monkeypatch.setattr(rag, "_call_structured", lambda *args: SalesDraftResult(summary="Summary", next_action="Review", citations=[uuid4()]))
+    with pytest.raises(ValueError):
+        rag.sales_draft(SalesDraftRequest(task="proposal", company_name="Neoriz Solutions", documents=[doc], approved_inputs="Reviewed scope"))
+
+
+def test_sales_endpoint_auth_and_invalid_evidence(monkeypatch, tmp_path):
+    app = create_app("test-secret-" + "a" * 40)
+    c = TestClient(app, base_url="http://127.0.0.1")
+    doc_id = str(uuid4())
+    payload = {"task": "follow-up", "companyName": "Neoriz Solutions", "documents": [{"id": doc_id, "title": "Clinic", "text": "Saved notes"}], "approvedInputs": "Review"}
+    assert c.post("/v1/rag/sales-draft", json=payload).status_code == 401
+    def invalid(_):
+        raise ValueError("Secret internal detail must not escape")
+    monkeypatch.setattr(app.state.rag, "sales_draft", invalid)
+    response = c.post("/v1/rag/sales-draft", json=payload, headers={"Authorization": "Bearer test-secret-" + "a" * 40})
+    assert response.status_code == 422
+    assert "Secret internal" not in response.text
 
 
 def test_grounded_answer_citations_and_no_audit_mutation(monkeypatch, tmp_path):

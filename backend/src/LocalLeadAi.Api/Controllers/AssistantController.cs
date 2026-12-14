@@ -82,40 +82,11 @@ public class AssistantController(AppDbContext db, LocalAgentClient agent) : Cont
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
         var lead = await CompanyContext.FilterLeads(db.Leads.AsNoTracking(), User, Request, userId)
-            .Where(l => l.Id == input.LeadId)
-            .Select(l => new
-            {
-                l.Notes,
-                BusinessName = l.Business.Name,
-                l.Business.Category,
-                l.Business.City,
-                l.Business.Website,
-                HasHttps = l.Business.WebsiteAnalysis != null && l.Business.WebsiteAnalysis.HasHttps,
-                MobileFriendly = l.Business.WebsiteAnalysis != null && l.Business.WebsiteAnalysis.MobileFriendly,
-                TechStack = l.Business.WebsiteAnalysis != null ? l.Business.WebsiteAnalysis.DetectedTechStack : null,
-            })
-            .FirstOrDefaultAsync(cancellationToken);
+            .Include(l => l.Business).ThenInclude(b => b.WebsiteAnalysis)
+            .FirstOrDefaultAsync(l => l.Id == input.LeadId, cancellationToken);
         if (lead is null) return NotFound(new { message = "Lead not found." });
-        try
-        {
-            var payload = new AgentLeadPitchRequest(
-                string.IsNullOrWhiteSpace(input.CompanyName) ? "Our IT & Digital Agency" : input.CompanyName.Trim(),
-                Clip(lead.BusinessName, 180),
-                Clip(lead.Category, 120),
-                lead.City,
-                lead.Website,
-                lead.HasHttps,
-                lead.MobileFriendly,
-                lead.TechStack,
-                lead.Notes != null && lead.Notes.Length > 800 ? lead.Notes[..800] : lead.Notes);
-            return Ok(await agent.GenerateLeadPitchAsync(payload, cancellationToken));
-        }
-        catch (AgentRagException error)
-        {
-            return StatusCode(error.StatusCode, new { message = error.Message });
-        }
+        return Ok(SalesPlaybook.Draft(lead.Business, CompanyCatalog.DisplayName(lead.CompanySlug)));
     }
-
     [HttpPost("summarize-notes")]
     [EnableRateLimiting("assistant")]
     public async Task<IActionResult> SummarizeNotes(SummarizeNotesInput input, CancellationToken cancellationToken)

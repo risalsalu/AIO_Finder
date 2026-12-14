@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ArrowDownToLine, CalendarClock, Users, Activity, BarChart3, ShieldCheck, Search, Plus, Phone, Mail } from 'lucide-react';
 import api from '../lib/axios';
+import { toLocalDateTime } from '../lib/dates';
 import { apiError, serviceLabels, stageLabels, timelineText } from '../lib/discovery';
 import AddClientModal from '../components/crm/AddClientModal';
 
@@ -97,15 +98,15 @@ export function Accounts({ clients = false }: { clients?: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="datetime-local"
-            value={editingFollowup[account.id] ?? (account.reminderDate ? new Date(account.reminderDate).toISOString().slice(0, 16) : '')}
+            value={editingFollowup[account.id] ?? toLocalDateTime(account.reminderDate)}
             onChange={e => setEditingFollowup(prev => ({ ...prev, [account.id]: e.target.value }))}
             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
           />
           <button
             type="button"
-            disabled={setReminder.isPending || !(editingFollowup[account.id] ?? (account.reminderDate ? new Date(account.reminderDate).toISOString().slice(0, 16) : ''))}
+            disabled={setReminder.isPending || !(editingFollowup[account.id] ?? toLocalDateTime(account.reminderDate))}
             onClick={() => {
-              const val = editingFollowup[account.id] ?? (account.reminderDate ? new Date(account.reminderDate).toISOString().slice(0, 16) : '');
+              const val = editingFollowup[account.id] ?? toLocalDateTime(account.reminderDate);
               if (val) setReminder.mutate({ id: account.id, reminderDate: val });
             }}
             className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"

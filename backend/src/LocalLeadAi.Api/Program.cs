@@ -45,12 +45,17 @@ try
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+            options.JsonSerializerOptions.Converters.Add(new LocalLeadAi.Api.Serialization.UtcDateTimeJsonConverter());
         });
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddHealthChecks();
     builder.Services.AddRateLimiter(options =>
     {
         options.RejectionStatusCode = 429;
+        options.AddPolicy("sales-drafts", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            { PermitLimit = 12, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
         options.AddPolicy("discovery", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous",
             _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions

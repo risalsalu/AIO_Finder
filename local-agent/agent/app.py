@@ -11,6 +11,8 @@ from .audit import audit_website, fetch_pagespeed_score
 from .fetcher import FetchError, Page, UnsafeUrl, fetch_page
 from .models import AuditRequest, AuditResult
 from .rag import (
+    SalesDraftRequest,
+    SalesDraftResult,
     LeadPitchRequest,
     LeadPitchResult,
     ParseSearchRequest,
@@ -85,6 +87,17 @@ def create_app(
             raise HTTPException(status_code=503, detail=str(exc)) from None
         except ValueError:
             raise HTTPException(status_code=422, detail="Invalid retrieval evidence.") from None
+
+    @app.post("/v1/rag/sales-draft", response_model=SalesDraftResult, dependencies=[Depends(authenticate)])
+    def sales_draft(request: SalesDraftRequest):
+        try:
+            return rag.sales_draft(request)
+        except RagLimit as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from None
+        except RagUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Invalid sales evidence.") from None
 
     @app.post("/v1/rag/lead-pitch", response_model=LeadPitchResult, dependencies=[Depends(authenticate)])
     def rag_lead_pitch(request: LeadPitchRequest):

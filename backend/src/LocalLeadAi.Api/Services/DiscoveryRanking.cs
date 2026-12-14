@@ -35,6 +35,14 @@ public static class DiscoveryRanking
     public static bool HasContact(Business b) => (b.Phone?.Count(char.IsDigit) >= 7) ||
         (!string.IsNullOrWhiteSpace(b.Email) && System.Net.Mail.MailAddress.TryCreate(b.Email, out _));
 
+    public static bool IsDailyWebsiteCandidate(Business b) => Source(b) != null && HasContact(b) &&
+        !string.IsNullOrWhiteSpace(b.Category) && !string.IsNullOrWhiteSpace(b.City) &&
+        (string.IsNullOrWhiteSpace(b.Website) || b.WebsiteAnalysis is { } a &&
+            a.AnalyzedAt >= DateTime.UtcNow.AddDays(-30) &&
+            (!a.HasHttps || string.IsNullOrWhiteSpace(a.SeoTitle) && string.IsNullOrWhiteSpace(a.SeoDescription)));
+
+    public static string DailyService(Business b) => string.IsNullOrWhiteSpace(b.Website) ? "Website" : "WebsiteRedesign";
+
     public static RankedListing? Rank(Business business, Lead? visibleLead, string? service, ListingSource? source = null, double? distance = null)
     {
         source ??= Source(business);

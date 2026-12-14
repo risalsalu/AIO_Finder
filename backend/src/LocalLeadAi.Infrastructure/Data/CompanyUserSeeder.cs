@@ -53,12 +53,6 @@ public static class CompanyUserSeeder
                 changed = true;
             }
         }
-        else if (!string.IsNullOrWhiteSpace(adminPassword))
-        {
-            mainAdmin.PasswordHash = passwordHasher.HashPassword(adminPassword);
-            mainAdmin.UpdatedAt = DateTime.UtcNow;
-            changed = true;
-        }
 
         var specs = new List<(string Email, string FirstName, string LastName, string CompanySlug, string? Password)>
         {

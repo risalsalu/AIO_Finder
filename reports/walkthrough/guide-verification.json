@@ -1,0 +1,16 @@
+{
+  "screenshots": 49,
+  "companies": {
+    "neoriz": {
+      "modules": 17,
+      "screenshots": 24,
+      "allImagesDecoded": true
+    },
+    "emblingo": {
+      "modules": 17,
+      "screenshots": 24,
+      "allImagesDecoded": true
+    }
+  },
+  "pageErrors": []
+}

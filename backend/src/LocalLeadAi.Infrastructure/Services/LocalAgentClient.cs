@@ -20,6 +20,8 @@ public sealed record AgentSummarizeNotesRequest(string BusinessName, string Curr
 public sealed record AgentSummarizeNotesResult(string CleanSummary, string SuggestedStage, string NextAction, string? Model);
 public sealed record AgentParseSearchRequest(string Query);
 public sealed record AgentParseSearchResult(string Category, string LocationQuery, string Service, bool ContactableOnly, string? Model);
+public sealed record AgentSalesRequest(string Task, string CompanyName, List<AgentRagDocument> Documents, string ApprovedInputs);
+public sealed record AgentSalesResult(string Summary, string NextAction, string? Message, Guid[] Citations, string? Model);
 public sealed class AgentRagException(int statusCode, string message) : Exception(message)
 {
     public int StatusCode { get; } = statusCode;
@@ -148,6 +150,18 @@ public sealed class LocalAgentClient
 
     public Task<AgentParseSearchResult> ParseSearchAsync(AgentParseSearchRequest payload, CancellationToken cancellationToken = default) =>
         PostStructuredAsync<AgentParseSearchRequest, AgentParseSearchResult>("v1/rag/parse-search", payload, cancellationToken);
+
+    public async Task<AgentSalesResult> GenerateSalesDraftAsync(AgentSalesRequest payload, CancellationToken cancellationToken = default)
+    {
+        if (JsonSerializer.SerializeToUtf8Bytes(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Length > 15000)
+            throw new AgentRagException(400, "The selected evidence is too long for AI processing. Shorten the scope or use the saved-facts draft.");
+        var result = await PostStructuredAsync<AgentSalesRequest, AgentSalesResult>("v1/rag/sales-draft", payload, cancellationToken);
+        var allowed = payload.Documents.Select(d => d.Id).ToHashSet();
+        if (string.IsNullOrWhiteSpace(result.Summary) || result.Summary.Length > 800 || string.IsNullOrWhiteSpace(result.NextAction) ||
+            result.NextAction.Length > 400 || result.Message?.Length > 1200 || result.Citations == null || result.Citations.Length is < 1 or > 10 || result.Citations.Any(id => !allowed.Contains(id)))
+            throw new AgentRagException(503, "AI returned an invalid or unsupported evidence reference. Use the saved-facts draft.");
+        return result;
+    }
 
     private async Task<TResponse> PostStructuredAsync<TRequest, TResponse>(string path, TRequest payload, CancellationToken cancellationToken)
     {

@@ -14,7 +14,7 @@ const BrandLogo: React.FC<BrandLogoProps> = ({ company, compact = false }) => {
     <div className="flex items-center gap-3 min-w-0">
       <div className="h-10 w-10 shrink-0 rounded-xl overflow-hidden bg-slate-950 border border-border/60 flex items-center justify-center shadow-sm">
         <img
-          src="/ai-logo.png"
+          src={company ? `/brand-${company}.svg` : "/brand-aio.svg"}
           alt={title}
           className="h-full w-full object-cover"
         />

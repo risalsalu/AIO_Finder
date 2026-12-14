@@ -1,0 +1,15 @@
+{
+  "mode": "live-read-only",
+  "checks": [
+    "Training route requires sign-in",
+    "neoriz company-specific protected training",
+    "neoriz live screenshots and examples",
+    "neoriz examples and practice downloads",
+    "emblingo company-specific protected training",
+    "emblingo live screenshots and examples",
+    "emblingo examples and practice downloads"
+  ],
+  "pageErrors": [],
+  "failedHttp": [],
+  "unexpectedWrites": []
+}

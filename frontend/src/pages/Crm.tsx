@@ -4,7 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/axios';
 import { safeHttpUrl } from '../lib/html';
+import { toLocalDateTime, localDateToUtc } from '../lib/dates';
 import AddClientModal from '../components/crm/AddClientModal';
+import ClientImport from '../components/crm/ClientImport';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -101,6 +103,8 @@ const Crm: React.FC = () => {
   const [editingReminder, setEditingReminder] = useState('');
   const [exportFormat, setExportFormat] = useState('csv');
   const [addClientOpen, setAddClientOpen] = useState(false);
+  const [draggedLead, setDraggedLead] = useState<string | null>(null);
+  const [dropColumn, setDropColumn] = useState<number | null>(null);
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [detailsForm, setDetailsForm] = useState({ name: '', category: '', phone: '', email: '', website: '', city: '', address: '' });
   const [aiPitch, setAiPitch] = useState<{ salesHook: string; recommendedService: string; whatsappPitch: string; emailSubject: string; emailBody: string; callOpener: string } | null>(null);
@@ -132,7 +136,7 @@ const Crm: React.FC = () => {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditingNotes(activeLead.notes || '');
       setEditingTags(activeLead.tags || '');
-      setEditingReminder(activeLead.reminderDate ? activeLead.reminderDate.split('T')[0] : '');
+      setEditingReminder(toLocalDateTime(activeLead.reminderDate).slice(0, 10));
       setAiPitch(null);
       setAiNoteAdvice(null);
     }
@@ -256,7 +260,6 @@ const Crm: React.FC = () => {
       (await api.post('/api/assistant/summarize-notes', { leadId, notes })).data,
     onSuccess: (data) => {
       setAiNoteAdvice(data);
-      if (data?.cleanSummary) setEditingNotes(data.cleanSummary);
     },
     onError: (err: unknown) => alert((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'AI Summarize unavailable right now.'),
   });
@@ -284,7 +287,7 @@ const Crm: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 h-[calc(100vh-10rem)] flex flex-col justify-between font-sans">
+    <div className="space-y-4 min-w-0 flex flex-col font-sans">
       {/* Exporter & Actions Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-card text-card-foreground border border-border p-5 rounded-2xl shadow-sm">
         <div className="space-y-1">
@@ -292,7 +295,7 @@ const Crm: React.FC = () => {
           <p className="text-xs text-muted-foreground">Manage deals, follow-ups and account activity</p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={exportFormat}
             onChange={(e) => setExportFormat(e.target.value)}
@@ -321,9 +324,11 @@ const Crm: React.FC = () => {
         </div>
       </div>
 
-      <Link to="/discovery" className="text-sm font-semibold text-primary">+ Find more leads to add to pipeline →</Link>
+      <ClientImport />
+      <div className="flex flex-wrap justify-between gap-2 text-sm"><Link to="/scheduled-leads" className="font-semibold text-primary">View daily top 20 website opportunities →</Link><span className="text-muted-foreground">Drag a card to change its stage, or open it and choose a stage.</span></div>
+      {updateStatusMutation.isError && <p role="alert" className="text-sm text-destructive">Stage could not be saved. Please try again.</p>}
       {/* Horizontally Scrollable Kanban columns */}
-      <div className="flex-1 overflow-x-auto overflow-y-hidden flex space-x-6 pb-4 pt-2">
+      <div className="overflow-x-auto overflow-y-hidden flex gap-3 pb-4 pt-2 min-h-[440px] h-[62vh]">
         {isLoading ? (
           <div className="w-full flex items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary" />
@@ -332,7 +337,11 @@ const Crm: React.FC = () => {
           columns.map((col) => {
             const columnLeads = leads?.filter((l) => l.status === col.id) || [];
             return (
-              <div key={col.id} className="w-80 flex flex-col justify-between shrink-0 bg-secondary/10 border border-border rounded-2xl p-4 overflow-hidden h-full">
+              <div key={col.id}
+                onDragOver={e => { if (draggedLead && !updateStatusMutation.isPending) { e.preventDefault(); setDropColumn(col.id); } }}
+                onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropColumn(null); }}
+                onDrop={e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id === draggedLead && leads?.some(l => l.id === id && l.status !== col.id) && !updateStatusMutation.isPending) updateStatusMutation.mutate({ id, status: col.id }); setDraggedLead(null); setDropColumn(null); }}
+                className={`w-72 flex flex-col shrink-0 bg-secondary/10 border rounded-2xl p-3 overflow-hidden h-full transition-colors ${dropColumn === col.id ? 'border-primary bg-primary/10' : 'border-border'}`}>
                 {/* Column header */}
                 <div className={`p-3 border rounded-xl flex justify-between items-center ${col.color} mb-4 font-bold text-sm tracking-tight shrink-0 shadow-sm`}>
                   <span>{col.label}</span>
@@ -354,6 +363,12 @@ const Crm: React.FC = () => {
                         <motion.div
                           key={lead.id}
                           layoutId={lead.id}
+                          draggable={!updateStatusMutation.isPending}
+                          onDragStartCapture={e => { e.dataTransfer.setData('text/plain', lead.id); e.dataTransfer.effectAllowed = 'move'; setDraggedLead(lead.id); }}
+                          onDragEndCapture={() => { setDraggedLead(null); setDropColumn(null); }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedLeadId(lead.id); } }}
                           onClick={() => setSelectedLeadId(lead.id)}
                           className="bg-card text-card-foreground border border-border hover:border-primary/40 p-4 rounded-xl shadow-sm cursor-pointer space-y-3 group transition-all duration-200 hover:scale-[1.01]"
                         >
@@ -364,6 +379,8 @@ const Crm: React.FC = () => {
                             <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                               {lead.business.category}
                             </p>
+                            <p className="mt-2 text-xs text-muted-foreground">{lead.business.city || lead.business.address}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{lead.business.phone || lead.business.email || 'Contact details missing'}</p>
                           </div>
 
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
@@ -573,7 +590,7 @@ const Crm: React.FC = () => {
                     <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                          <Sparkles className="h-4 w-4" /> AI Sales Pitch & Strategy
+                          <Sparkles className="h-4 w-4" /> Sales conversation brief
                         </span>
                         <button
                           type="button"
@@ -581,7 +598,7 @@ const Crm: React.FC = () => {
                           disabled={aiPitchMutation.isPending}
                           className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                         >
-                          {aiPitchMutation.isPending ? 'Generating…' : aiPitch ? 'Regenerate AI Pitch' : '✨ Generate AI Pitch'}
+                          {aiPitchMutation.isPending ? 'Generating…' : aiPitch ? 'Refresh draft' : 'Prepare outreach'}
                         </button>
                       </div>
                       {aiPitch && (
@@ -599,7 +616,7 @@ const Crm: React.FC = () => {
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
                               >
-                                <MessageSquare className="h-3 w-3" /> Send AI WhatsApp
+                                <MessageSquare className="h-3 w-3" /> Review in WhatsApp
                               </a>
                             )}
                           </div>
@@ -611,7 +628,7 @@ const Crm: React.FC = () => {
                                 href={`mailto:${activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail}?subject=${encodeURIComponent(aiPitch.emailSubject)}&body=${encodeURIComponent(aiPitch.emailBody)}`}
                                 className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground hover:bg-primary/90"
                               >
-                                <Mail className="h-3 w-3" /> Send AI Email
+                                <Mail className="h-3 w-3" /> Open email draft
                               </a>
                             )}
                           </div>
@@ -699,7 +716,7 @@ const Crm: React.FC = () => {
                         value={editingReminder}
                         onChange={(e) => {
                           setEditingReminder(e.target.value);
-                          updateReminderMutation.mutate({ id: activeLead.id, reminderDate: e.target.value ? new Date(e.target.value).toISOString() : null });
+                          updateReminderMutation.mutate({ id: activeLead.id, reminderDate: e.target.value ? localDateToUtc(e.target.value) : null });
                         }}
                         className="w-full px-3 py-2 bg-secondary border border-border rounded-xl focus:outline-none text-sm text-foreground"
                       />
@@ -763,6 +780,7 @@ const Crm: React.FC = () => {
                   </div>
                   {aiNoteAdvice && (
                     <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs space-y-1">
+                      <p><strong>Summary:</strong> {aiNoteAdvice.cleanSummary}</p>
                       <p><strong>Suggested stage:</strong> {aiNoteAdvice.suggestedStage}</p>
                       <p><strong>Next action:</strong> {aiNoteAdvice.nextAction}</p>
                     </div>

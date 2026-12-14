@@ -1,0 +1,26 @@
+{
+  "mode": "isolated",
+  "checks": [
+    "Training route requires sign-in",
+    "neoriz company-specific protected training",
+    "neoriz all 17 modules and 24 screenshots",
+    "neoriz module search and empty state",
+    "neoriz screenshot enlargement and Escape",
+    "neoriz next and previous module",
+    "neoriz examples and practice downloads",
+    "neoriz mobile navigation and overflow",
+    "neoriz dark theme",
+    "emblingo company-specific protected training",
+    "emblingo all 17 modules and 24 screenshots",
+    "emblingo module search and empty state",
+    "emblingo screenshot enlargement and Escape",
+    "emblingo next and previous module",
+    "emblingo examples and practice downloads",
+    "emblingo mobile navigation and overflow",
+    "emblingo dark theme",
+    "main admin company switching updates training"
+  ],
+  "pageErrors": [],
+  "failedHttp": [],
+  "unexpectedWrites": []
+}

@@ -3,7 +3,7 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 45 23% 96%;
     --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
@@ -12,24 +12,24 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 175 77% 26%;
+    --primary: 163 36% 25%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 20% 94%;
+    --secondary: 42 16% 92%;
     --secondary-foreground: 222 47% 15%;
 
-    --muted: 210 20% 94%;
+    --muted: 42 16% 92%;
     --muted-foreground: 215 16% 45%;
 
-    --accent: 210 20% 94%;
+    --accent: 42 16% 92%;
     --accent-foreground: 222 47% 15%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 24% 88%;
-    --input: 214 24% 88%;
-    --ring: 175 77% 26%;
+    --border: 40 12% 85%;
+    --input: 40 12% 85%;
+    --ring: 163 36% 25%;
 
     --radius: 0.5rem;
   }
@@ -88,7 +88,7 @@
 
 .leaflet-popup-content {
   margin: 12px 16px !important;
-  font-family: 'Outfit', 'Inter', sans-serif !important;
+  font-family: 'Inter', 'Segoe UI', sans-serif !important;
 }
 
 .leaflet-popup-tip {
@@ -97,5 +97,16 @@
 }
 
 .leaflet-container {
-  font-family: 'Outfit', 'Inter', sans-serif !important;
+  font-family: 'Inter', 'Segoe UI', sans-serif !important;
+}
+
+@layer base {
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  ::selection { background: hsl(var(--primary) / .18); }
+  h1, h2, h3 { letter-spacing: -.025em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

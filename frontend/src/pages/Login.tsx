@@ -25,7 +25,7 @@ const Login: React.FC = () => {
     setError(null);
     try {
       const { isMainAdmin } = await login(email, password);
-      navigate(isMainAdmin ? '/select-company' : '/dashboard');
+      navigate(isMainAdmin ? '/select-company' : '/sales');
     } catch (err) {
       const message = axios.isAxiosError(err)
         ? err.response?.data?.message
