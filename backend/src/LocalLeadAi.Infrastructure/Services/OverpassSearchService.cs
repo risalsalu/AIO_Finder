@@ -235,6 +235,29 @@ out center;
                 filters.Add("[\"tourism\"=\"chalet\"]");
                 filters.Add("[\"tourism\"~\"hotel|guest_house|hostel|resort|apartment\"]");
                 break;
+            case "builder":
+                filters.Add("[\"office\"~\"^(construction_company|architect)$\"]");
+                filters.Add("[\"craft\"~\"^(builder|building_contractor)$\"]");
+                break;
+            case "architect":
+                filters.Add("[\"office\"=\"architect\"]");
+                break;
+            case "interior designer":
+                filters.Add("[\"office\"~\"^(interior_design|interior_designer)$\"]");
+                filters.Add("[\"craft\"=\"interior_decorator\"]");
+                break;
+            case "wedding services":
+            case "event management":
+                filters.Add("[\"office\"~\"^(event_management|event_planner|wedding_planner)$\"]");
+                filters.Add("[\"craft\"=\"photographer\"]");
+                break;
+            case "home services":
+                filters.Add("[\"craft\"~\"^(plumber|electrician|hvac|cleaning|pest_control|building_maintenance)$\"]");
+                break;
+            case "manufacturer":
+                filters.Add("[\"office\"~\"^(manufacturer|manufacturing)$\"]");
+                filters.Add("[\"man_made\"=\"works\"][\"name\"]");
+                break;
             case "all":
             case "all businesses":
             case "any":
@@ -318,11 +341,14 @@ out center;
                 }
 
                 // Extract tags
+                if (GetTagValue(tagsProp, "disused", "abandoned", "demolished") == "yes" ||
+                    BusinessQuality.PermanentlyClosed(GetTagValue(tagsProp, "business:status"))) continue;
                 var phone = GetTagValue(tagsProp, "phone", "contact:phone", "mobile", "contact:mobile");
                 var website = GetTagValue(tagsProp, "website", "contact:website", "url", "contact:url");
                 var email = GetTagValue(tagsProp, "email", "contact:email");
                 var openingHours = GetTagValue(tagsProp, "opening_hours");
-                var category = GetTagValue(tagsProp, "amenity", "shop", "tourism") ?? defaultCategory;
+                var category = GetTagValue(tagsProp, "amenity", "shop", "tourism", "office", "craft", "healthcare")
+                    ?? (GetTagValue(tagsProp, "man_made") == "works" ? "manufacturer" : defaultCategory);
 
                 // Resolve Address
                 var street = GetTagValue(tagsProp, "addr:street");
@@ -332,7 +358,7 @@ out center;
                 var district = GetTagValue(tagsProp, "addr:district", "addr:suburb");
                 var state = GetTagValue(tagsProp, "addr:state");
                 var country = GetTagValue(tagsProp, "addr:country");
-                var subcategory = GetTagValue(tagsProp, "shop", "amenity", "tourism");
+                var subcategory = GetTagValue(tagsProp, "healthcare:speciality", "office", "craft", "shop", "amenity", "tourism");
 
                 string? address = null;
                 if (!string.IsNullOrEmpty(street))
@@ -388,7 +414,7 @@ out center;
                     GoogleMapsUrl = $"https://www.openstreetmap.org/{type}/{id}",
                     Category = category,
                     SocialLinks = socialLinks,
-                    BusinessStatus = null, // Listing existence does not verify operating status.
+                    BusinessStatus = GetTagValue(tagsProp, "business:status"),
                     
                     Street = string.IsNullOrEmpty(street) ? null : $"{houseNumber} {street}".Trim(),
                     City = city,

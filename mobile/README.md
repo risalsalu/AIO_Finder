@@ -1,11 +1,11 @@
-# AIO LeadFlow Native — Android 2.0.2
+# AIO LeadFlow Native — Android 2.1.1
 
 A native Flutter client for the existing AIO LeadFlow APIs. Every app screen is built from Flutter widgets. There is no WebView, embedded browser, HTML app shell or downloaded website interface. The production backend remains https://finder.neorizsolutions.com.
 
 ## Features
 
 - Branded Android launch screen and Flutter splash; native sign-in and main-admin company picker.
-- Bottom navigation for Home, Daily Leads, Pipeline and Follow-ups, with the remaining workspace tools in More.
+- Five primary tabs: Dashboard, Find Leads, Clients, Follow-ups and Review. Search, Map, Daily Leads and Saved Businesses are grouped under Find Leads; advanced tools live under Settings.
 - Overview totals and native stage chart; sales shortlist and open-lead filters.
 - Ranked discovery, saved businesses, GPS/place lookup, native Flutter map, map filters, provider evidence, imports and CSV/JSON/PDF reports.
 - Daily top-20 results, history and administrator scheduler controls using the existing 9 AM IST server job.
@@ -37,7 +37,7 @@ flutter test
 flutter build apk --release
 ```
 
-Release signing uses the existing private key from the parent repository's ignored `.local-agent/mobile-signing/` directory through ignored `android/key.properties`. Back up that key privately for future upgrades; it is excluded from source archives. The release package is `com.neorizsolutions.aio_finder`, version `2.0.2+4`, so it can update previously signed APKs. Native sign-in is required once when upgrading from the old WebView; its browser session is not imported. CRM records remain on the shared server.
+Release signing uses the existing private key from the parent repository's ignored `.local-agent/mobile-signing/` directory through ignored `android/key.properties`. Back up that key privately for future upgrades; it is excluded from source archives. The release package is `com.neorizsolutions.aio_finder`, version `2.1.1+6`, so it can update previously signed APKs. Native sign-in is required once when upgrading from the old WebView; its browser session is not imported. CRM records remain on the shared server.
 
 The isolated debug app has the separate application ID suffix `.test`. Only debug builds allow local HTTP for acceptance. The final release uses the production HTTPS API.
 

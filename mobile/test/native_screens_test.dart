@@ -8,6 +8,7 @@ import 'package:aio_finder/discovery.dart';
 import 'package:aio_finder/sales.dart';
 import 'package:aio_finder/reviews.dart';
 import 'package:aio_finder/workspace.dart';
+import 'package:aio_finder/navigation.dart';
 import 'widget_test.dart' as fixture;
 
 dynamic payload(String path) {
@@ -184,6 +185,97 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('five main destinations switch to clients and embedded review', (
+    tester,
+  ) async {
+    await show(tester, const NativeShell());
+    final bar = find.byType(NavigationBar);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    for (final title in [
+      'Dashboard',
+      'Find Leads',
+      'Clients',
+      'Follow-ups',
+      'Review',
+    ]) {
+      expect(
+        find.descendant(of: bar, matching: find.text(title)),
+        findsOneWidget,
+      );
+    }
+    expect(find.descendant(of: bar, matching: find.text('More')), findsNothing);
+    await tester.tap(find.descendant(of: bar, matching: find.text('Clients')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your clients'), findsOneWidget);
+    await tester.tap(find.descendant(of: bar, matching: find.text('Review')));
+    await tester.pumpAndSettle();
+    expect(find.text('Review before action'), findsOneWidget);
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('find leads groups search map daily and saved options', (
+    tester,
+  ) async {
+    await show(tester, const FindLeadsScreen(), standalone: false);
+    for (final title in ['Search', 'Map', 'Daily leads', 'Saved businesses']) {
+      expect(find.widgetWithText(ChoiceChip, title), findsOneWidget);
+    }
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Daily leads'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DiscoveryScreen>(find.byType(DiscoveryScreen)).mode,
+      'daily',
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'unverified website opportunity uses words while confirmed scores remain visible',
+    (tester) async {
+      final daily = obj(payload('/api/scheduled-leads'));
+      daily['items'] = [
+        for (final pair in [
+          ('Unverified Test Stay', 45, 'Low'),
+          ('Qualified Test Stay', 80, 'High'),
+        ])
+          {
+            'business': {
+              'id': pair.$1,
+              'name': pair.$1,
+              'category': 'hotel',
+              'city': 'Alappuzha',
+            },
+            'recommended': {
+              'service': 'Website',
+              'score': pair.$2,
+              'confidence': pair.$3,
+              'evidence': ['No website recorded.'],
+            },
+          },
+      ];
+      daily['total'] = 2;
+      final a = fixture.setup(
+        fixture.FakeHttp(
+          (o) async => fixture.json(
+            o.path == '/api/scheduled-leads' ? daily : payload(o.path),
+          ),
+        ),
+        fixture.MemoryVault(),
+        initial: fixture.session(),
+      );
+      a.ready = true;
+      await show(
+        tester,
+        const DiscoveryScreen(mode: 'daily'),
+        standalone: false,
+        client: a,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(potentialOpportunityLabel), findsOneWidget);
+      expect(find.text('45 pts'), findsNothing);
+      expect(find.text('80 pts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   final pages = <String, Widget>{
     'login': const LoginScreen(),
     'company': const CompanyScreen(),
@@ -224,6 +316,7 @@ void main() {
     'map': const DiscoveryScreen(mode: 'map'),
     'followups': const FollowupsScreen(),
     'more': const MoreScreen(),
+    'find leads hub': const FindLeadsScreen(),
   }.entries) {
     testWidgets('native ${e.key} list renders without overflow', (
       tester,

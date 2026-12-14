@@ -16,7 +16,8 @@ public record ScheduledDiscoveryConfig
     public bool ContactableOnly { get; init; } = true;
     public string[] Categories { get; init; } =
     [
-        "restaurant", "clinic", "salon", "bakery", "gym", "hotel", "coaching", "logistics", "wholesale"
+        "clinic", "dentist", "builder", "architect", "interior designer", "hotel", "resort", "homestay",
+        "coaching", "wedding services", "event management", "home services", "manufacturer", "wholesale"
     ];
     public DateTime? UpdatedAt { get; init; }
 }

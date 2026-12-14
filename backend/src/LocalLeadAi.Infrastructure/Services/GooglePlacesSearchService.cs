@@ -97,7 +97,7 @@ public class GooglePlacesSearchService : INearbySearchService
             foreach (var biz in basicBusinesses)
             {
                 var enriched = await EnrichBusinessWithDetailsAsync(biz);
-                enrichedList.Add(enriched);
+                if (!BusinessQuality.PermanentlyClosed(enriched.BusinessStatus)) enrichedList.Add(enriched);
             }
             return enrichedList;
         }
@@ -227,7 +227,7 @@ public class GooglePlacesSearchService : INearbySearchService
             return business;
         }
 
-        var url = $"https://maps.googleapis.com/maps/api/place/details/json?place_id={business.GooglePlaceId}&fields=formatted_phone_number,website,url,price_level,editorial_summary,address_components,wheelchair_accessible_entrance,formatted_address,opening_hours&key={_apiKey}";
+        var url = $"https://maps.googleapis.com/maps/api/place/details/json?place_id={business.GooglePlaceId}&fields=business_status,international_phone_number,formatted_phone_number,website,url,price_level,editorial_summary,address_components,wheelchair_accessible_entrance,formatted_address,opening_hours&key={_apiKey}";
 
         try
         {
@@ -246,6 +246,7 @@ public class GooglePlacesSearchService : INearbySearchService
             {
                 business.Address = formattedAddrProp.GetString();
             }
+            if (resultProp.TryGetProperty("business_status", out var businessStatus)) business.BusinessStatus = businessStatus.GetString();
 
             if (resultProp.TryGetProperty("formatted_phone_number", out var phoneProp))
             {

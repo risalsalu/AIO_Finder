@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import CompanySelect from './pages/CompanySelect';
 import Dashboard from './pages/Dashboard';
 import SalesDesk from './pages/SalesDesk';
+import Settings from './pages/Settings';
 import { ReviewQueue, KnowledgeBase, AiWorkbench, SalesInsights } from './pages/ReviewHub';
 import Search from './pages/Search';
 import Crm from './pages/Crm';
@@ -46,6 +47,7 @@ const App: React.FC = () => {
               <Route index element={<Navigate to="/sales" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="sales" element={<SalesDesk />} />
+              <Route path="settings" element={<Settings />} />
               <Route path="training" element={<TrainingGuide />} />
               <Route path="reviews" element={<ReviewQueue />} />
               <Route path="knowledge" element={<KnowledgeBase />} />

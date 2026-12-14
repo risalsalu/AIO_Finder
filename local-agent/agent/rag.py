@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import threading
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import Literal
 from pydantic import Field
 
 from .models import Contract
+from .key_pool import available_keys, configured_keys, cool_down
 
 
 class Document(Contract):
@@ -176,7 +178,7 @@ class RagService:
         self.generate = generate or self._gemini
 
     def status(self):
-        return {"enabled": self.enabled, "configured": bool(self.key), "model": self.model,
+        return {"enabled": self.enabled, "configured": bool(configured_keys()), "model": self.model,
                 "retrieval": "local-bm25", "dailyRequestLimit": self.daily_limit,
                 "externalProvider": "Google Gemini", "storesConversation": False}
 
@@ -192,24 +194,37 @@ class RagService:
             connection.execute("INSERT INTO usage VALUES (?,1) ON CONFLICT(day) DO UPDATE SET requests=requests+1", (day,))
 
     def _gemini(self, question: str, documents: list[Document]) -> Generated:
+        from google.genai import types
+        response = self._generate_content(
+            json.dumps({"question": question, "sources": [doc.model_dump(mode="json") for doc in documents]}),
+            types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0.2,
+                max_output_tokens=1600, response_mime_type="application/json",
+                response_json_schema=Generated.model_json_schema()),
+        )
+        return Generated.model_validate_json(response.text or "")
+
+    def _generate_content(self, contents, config):
         from google import genai
         from google.genai import types
         if not re.fullmatch(r"gemini-[a-z0-9.\-]+", self.model):
             raise RagUnavailable("Invalid configured Gemini model.")
-        # Fixed Google endpoint; no website HTML, tools, URL fetching or model-selected actions.
-        with genai.Client(api_key=self.key, http_options=types.HttpOptions(
-            timeout=20000, retry_options=types.HttpRetryOptions(attempts=1))) as client:
-            response = client.models.generate_content(
-                model=self.model,
-                contents=json.dumps({"question": question, "sources": [doc.model_dump(mode="json") for doc in documents]}),
-                config=types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0.2,
-                    max_output_tokens=1600, response_mime_type="application/json",
-                    response_json_schema=Generated.model_json_schema()),
-            )
-            return Generated.model_validate_json(response.text or "")
+        deadline = time.monotonic() + 20
+        for key in available_keys():
+            remaining = deadline - time.monotonic()
+            if remaining < 1:
+                break
+            try:
+                with genai.Client(api_key=key, http_options=types.HttpOptions(
+                    timeout=int(remaining * 1000), retry_options=types.HttpRetryOptions(attempts=1))) as client:
+                    return client.models.generate_content(model=self.model, contents=contents, config=config)
+            except Exception as error:
+                if getattr(error, "code", None) not in (401, 403, 429):
+                    raise
+                cool_down(key, 3600)
+        raise RagUnavailable("No configured Gemini key is available. Check access and quota or retry after cooldown.")
 
     def answer(self, request: RagRequest) -> RagResult:
-        if not self.enabled or not self.key:
+        if not self.enabled or not configured_keys():
             raise RagUnavailable("Gemini is not configured and enabled.")
         if len({doc.id for doc in request.documents}) != len(request.documents):
             raise ValueError("Duplicate source identifiers.")
@@ -241,22 +256,16 @@ class RagService:
             self.slot.release()
 
     def _call_structured(self, system_prompt: str, payload: dict, schema_cls):
-        if not self.enabled or not self.key:
+        if not self.enabled or not configured_keys():
             raise RagUnavailable("Gemini is not configured and enabled.")
         if not self.slot.acquire(blocking=False):
             raise RagLimit("AI assistant is busy; retry shortly.")
         try:
             self._reserve()
-            from google import genai
             from google.genai import types
-            if not re.fullmatch(r"gemini-[a-z0-9.\-]+", self.model):
-                raise RagUnavailable("Invalid configured Gemini model.")
-            with genai.Client(api_key=self.key, http_options=types.HttpOptions(
-                timeout=20000, retry_options=types.HttpRetryOptions(attempts=1))) as client:
-                response = client.models.generate_content(
-                    model=self.model,
-                    contents=json.dumps(payload),
-                    config=types.GenerateContentConfig(
+            response = self._generate_content(
+                    json.dumps(payload),
+                    types.GenerateContentConfig(
                         system_instruction=system_prompt,
                         temperature=0.3,
                         max_output_tokens=1600,
@@ -264,7 +273,7 @@ class RagService:
                         response_json_schema=schema_cls.model_json_schema(),
                     ),
                 )
-                return schema_cls.model_validate_json(response.text or "")
+            return schema_cls.model_validate_json(response.text or "")
         except RagLimit:
             raise
         except Exception as error:

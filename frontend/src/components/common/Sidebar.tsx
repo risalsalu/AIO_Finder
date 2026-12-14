@@ -1,7 +1,7 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { workspaceSections } from '../../lib/navigation';
+import { workspaceSections, workspaceActive } from '../../lib/navigation';
 import BrandLogo from './BrandLogo';
 import {
   ArrowLeftRight,
@@ -14,6 +14,7 @@ import {
 const Sidebar: React.FC = () => {
   const { user, isMainAdmin, activeCompany, logout, theme, toggleTheme } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <aside className="hidden md:flex shrink-0 w-64 bg-card text-card-foreground border-r border-border flex-col justify-between h-screen sticky top-0 font-sans">
@@ -43,9 +44,9 @@ const Sidebar: React.FC = () => {
               <NavLink
                 key={link.to}
                 to={link.to}
-                className={({ isActive }) =>
+                className={() =>
                   `flex items-center space-x-3 px-4 py-2.5 rounded-lg transition-colors duration-150 group text-sm font-medium ${
-                    isActive
+                    workspaceActive(link.to, location.pathname)
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
                   }`

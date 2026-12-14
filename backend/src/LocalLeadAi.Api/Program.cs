@@ -39,6 +39,9 @@ try
     builder.Services.AddApplicationServices();
     builder.Services.AddInfrastructureServices(builder.Configuration);
     builder.Services.AddScoped<LocalLeadAi.Application.Interfaces.IScheduledDiscoveryService, LocalLeadAi.Api.Services.ScheduledDiscoveryService>();
+    builder.Services.AddScoped<LocalLeadAi.Api.Services.ContactBatchService>();
+    builder.Services.AddScoped<LocalLeadAi.Api.Services.IDailyEvidenceSource, LocalLeadAi.Api.Services.DailyEvidenceSource>();
+    builder.Services.AddScoped<LocalLeadAi.Api.Services.DailyQualificationService>();
 
     // 3. Add Controllers & Endpoints
     builder.Services.AddControllers()

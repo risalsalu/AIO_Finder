@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isPotentialOpportunity, potentialOpportunityLabel } from '../lib/opportunity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Target, CheckCircle, Clock, Search, ArrowRight } from 'lucide-react';
@@ -68,8 +69,8 @@ export default function Prospects() {
       {query.data?.items.map(lead => {
         const opportunity = lead.opportunities.find(o => o.service === service)!;
         return <article key={lead.id} className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-4">
-          <div className="flex justify-between gap-3"><div className="min-w-0 flex-1"><h3 className="text-lg font-bold">{lead.business.name}</h3><p className="text-sm text-muted-foreground">{[lead.business.category, lead.business.city].filter(Boolean).join(' · ')}{lead.business.isDemo ? ' · Demo' : ''}</p></div><div className="shrink-0 text-right"><div className="text-2xl font-bold text-primary">{opportunity.score}<span className="text-xs text-muted-foreground"> /100</span></div><span className="text-xs">{opportunity.confidence} confidence</span></div></div>
-          <div className="h-1.5 rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${opportunity.score}%` }} /></div>
+          <div className="flex justify-between gap-3"><div className="min-w-0 flex-1"><h3 className="text-lg font-bold">{lead.business.name}</h3><p className="text-sm text-muted-foreground">{[lead.business.category, lead.business.city].filter(Boolean).join(' · ')}{lead.business.isDemo ? ' · Demo' : ''}</p></div><div className="max-w-56 text-right">{isPotentialOpportunity(opportunity) ? <p className="text-sm font-semibold text-primary">{potentialOpportunityLabel}</p> : <><div className="text-2xl font-bold text-primary">{opportunity.score}<span className="text-xs text-muted-foreground"> /100</span></div><span className="text-xs">{opportunity.confidence} confidence</span></>}</div></div>
+          {!isPotentialOpportunity(opportunity) && <div className="h-1.5 rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${opportunity.score}%` }} /></div>}
           <ul className="space-y-1 text-sm text-muted-foreground list-disc pl-5">{opportunity.evidence.map((e, i) => <li key={i}>{e}</li>)}</ul>
           {lead.discoveryEvidence && <div className="rounded-xl border border-border p-3 text-xs space-y-2">
             <p className="font-semibold">Imported discovery evidence · {services[lead.discoveryEvidence.service]}</p>

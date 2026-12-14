@@ -37,7 +37,7 @@ public class ReviewController(AppDbContext db) : ControllerBase
         var ids = Leads().Select(l => l.Id);
         return db.ReviewDrafts.Where(d => d.CompanySlug == Company && (User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User) || d.CreatedById == UserId) && (d.LeadId == null || ids.Contains(d.LeadId.Value)));
     }
-    public static string Fingerprint(Lead lead) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { lead.Status, lead.Notes, lead.ReminderDate, lead.UpdatedAt, lead.Business.Name, lead.Business.Website }))));
+    public static string Fingerprint(Lead lead) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { lead.Status, lead.Notes, lead.ReminderDate, lead.UpdatedAt, lead.Business.Name, lead.Business.Website, lead.Business.Phone, lead.Business.BusinessStatus, lead.Business.City, lead.Business.Address }))));
     private void Record(ReviewDraft d, string action) => db.ReviewRevisions.Add(new() { DraftId = d.Id, Version = d.Version, Title = d.Title, Body = d.Body, PayloadJson = d.PayloadJson, Status = d.Status, ActorId = UserId, Action = action });
     private async Task<bool> KnowledgeStale(ReviewDraft draft, CancellationToken ct)
     {
@@ -68,7 +68,7 @@ public class ReviewController(AppDbContext db) : ControllerBase
         var draft = await Visible().AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct); if (draft == null) return NotFound();
         var lead = draft.LeadId.HasValue ? await Leads().AsNoTracking().FirstOrDefaultAsync(l => l.Id == draft.LeadId, ct) : null;
         return Ok(new { draft, revisions = await db.ReviewRevisions.AsNoTracking().Where(r => r.DraftId == id).OrderByDescending(r => r.Version).ToListAsync(ct),
-            currentLead = lead == null ? null : new { lead.Status, lead.Notes, lead.ReminderDate, lead.UpdatedAt }, stale = lead != null && draft.LeadFingerprint != Fingerprint(lead), knowledgeStale = await KnowledgeStale(draft, ct) });
+            currentLead = lead == null ? null : new { lead.Status, lead.Notes, lead.ReminderDate, lead.UpdatedAt, lead.Business.Phone, lead.Business.BusinessStatus, lead.Business.Website }, stale = lead != null && draft.LeadFingerprint != Fingerprint(lead), knowledgeStale = await KnowledgeStale(draft, ct) });
     }
     [HttpPost]
     public async Task<IActionResult> Create(SaveReviewInput input, CancellationToken ct)
@@ -101,6 +101,7 @@ public class ReviewController(AppDbContext db) : ControllerBase
         if (UserId == Guid.Empty) return Unauthorized();
         var d = await Visible().FirstOrDefaultAsync(d => d.Id == id, ct); if (d == null) return NotFound();
         if (d.Version != input.Version || d.Status == "Applied") return Conflict(new { message = "Refresh this draft. Applied changes cannot be edited." });
+        if (d.Kind == "contact-change" && d.LeadId.HasValue && d.LeadFingerprint != Fingerprint(await Leads().AsNoTracking().FirstAsync(l => l.Id == d.LeadId, ct))) return Conflict(new { message = "Contact details changed. Run the official website check again; editing prose cannot refresh old evidence." });
         if (string.IsNullOrWhiteSpace(input.Title) || string.IsNullOrWhiteSpace(input.Body) || (d.Kind == "interaction" && input.Body.Length > 8000)) return BadRequest();
         d.Body = input.Body.Trim(); d.Title = input.Title.Trim(); d.Status = "Pending"; d.ReviewedAt = null; d.ReviewedById = null; d.UpdatedAt = DateTime.UtcNow; d.Version++;
         // Rebase only through an explicit edit; approval alone never clears a stale record.
@@ -116,10 +117,25 @@ public class ReviewController(AppDbContext db) : ControllerBase
         if (d.Version != input.Version || d.Status == "Applied") return Conflict(new { message = "This draft was changed or already applied. Refresh it." });
         if (decision is "approve" or "apply" && await KnowledgeStale(d, ct)) return Conflict(new { message = "Approved company knowledge changed or was withdrawn. Regenerate this draft from the current approved sources." });
         if (decision == "apply") {
-            if (d.Status != "Approved" || d.Kind is not ("crm-change" or "interaction" or "deal-facts") || !d.LeadId.HasValue) return Conflict(new { message = "Only an approved structured change can be applied. Messages are never sent by this queue." });
+            if (d.Status != "Approved" || d.Kind is not ("crm-change" or "interaction" or "deal-facts" or "contact-change") || !d.LeadId.HasValue) return Conflict(new { message = "Only an approved structured change can be applied. Messages are never sent by this queue." });
             var lead = await Leads().FirstAsync(l => l.Id == d.LeadId, ct);
             if (d.LeadFingerprint != Fingerprint(lead)) return Conflict(new { message = "The CRM record changed since this draft was saved. Review the current record and explicitly edit/rebase the draft first." });
-            if (d.Kind == "crm-change") {
+            if (d.Kind == "contact-change") {
+                var patch = JsonSerializer.Deserialize<WebsiteContactProposal>(d.PayloadJson!);
+                if (patch == null || patch.CheckedAt < DateTime.UtcNow.AddDays(-1) || patch.CheckedAt > DateTime.UtcNow.AddMinutes(1)) return Conflict(new { message = "Website evidence expired. Run a fresh check before applying." });
+                if (patch.Phone != null) lead.Business.Phone = patch.Phone;
+                if (patch.PermanentlyClosed) lead.Business.BusinessStatus = "CLOSED_PERMANENTLY";
+                lead.Business.Website = patch.Website;
+                lead.Business.UpdatedAt = DateTime.UtcNow;
+                lead.UpdatedAt = DateTime.UtcNow;
+                var key = $"contact-verification:{lead.BusinessId}";
+                var cache = await db.ApiCaches.FirstOrDefaultAsync(c => c.CacheKey == key, ct);
+                if (cache == null) { cache = new ApiCache { CacheKey = key }; db.ApiCaches.Add(cache); }
+                var verifiedState = patch.PermanentlyClosed || BusinessQuality.PermanentlyClosed(lead.Business.BusinessStatus) ? "Closed" : "WebsiteMatched";
+                var internationalPhone = BusinessQuality.NormalizePhone(lead.Business.Phone);
+                cache.ResponseJson = JsonSerializer.Serialize(new ContactVerification(verifiedState, "Human-reviewed official website evidence applied. This is a website listing match, not proof of ownership or WhatsApp registration.", internationalPhone.Length > 0 ? "+" + internationalPhone : null, patch.Website, patch.CheckedAt, lead.Business.Phone));
+                cache.ExpiresAt = patch.CheckedAt.AddDays(1);
+            } else if (d.Kind == "crm-change") {
                 var patch = JsonSerializer.Deserialize<CrmProposal>(d.PayloadJson!)!;
                 if (patch.Status.HasValue) lead.Status = (LeadStatus)patch.Status;
                 if (patch.ReplaceNotes) lead.Notes = patch.Notes;

@@ -22,7 +22,7 @@ public static class DiscoveryRanking
 
     public static ListingSource? Source(Business b, DateTime? observedAt = null, bool cached = true)
     {
-        if (b.IsDemo || string.IsNullOrWhiteSpace(b.Name)) return null;
+        if (b.IsDemo || string.IsNullOrWhiteSpace(b.Name) || BusinessQuality.PermanentlyClosed(b.BusinessStatus)) return null;
         var match = Regex.Match(b.GooglePlaceId ?? "", @"^osm-(node|way|relation)-([1-9][0-9]*)$");
         if (match.Success) return new("OpenStreetMap", $"https://www.openstreetmap.org/{match.Groups[1].Value}/{match.Groups[2].Value}", observedAt, cached);
         var id = b.GooglePlaceId;
@@ -35,13 +35,51 @@ public static class DiscoveryRanking
     public static bool HasContact(Business b) => (b.Phone?.Count(char.IsDigit) >= 7) ||
         (!string.IsNullOrWhiteSpace(b.Email) && System.Net.Mail.MailAddress.TryCreate(b.Email, out _));
 
-    public static bool IsDailyWebsiteCandidate(Business b) => Source(b) != null && HasContact(b) &&
+    public static string? DailyWebsiteFit(Business b)
+    {
+        // Use provider category fields, not a business name or the requested search keyword.
+        var category = Regex.Replace($"{b.Category} {b.Subcategory}".ToLowerInvariant(), @"[_-]+", " ");
+        bool Fits(string pattern) => Regex.IsMatch(category, @"\b(?:" + pattern + @")\b");
+        if (Fits(@"clinic|clinics|doctor|doctors|dentist|dentists|dental|dentistry"))
+            return "Clinic or dental practice: service information and appointment enquiries.";
+        if (Fits(@"builder|builders|building contractor|construction company|construction|architect|architects|architecture|interior designer|interior design|interior decoration|interior decorator"))
+            return "Building or design service: project portfolio and quotation enquiries.";
+        if (Fits(@"hotel|hotels|resort|resorts|homestay|homestays|guest house|guest houses|chalet|hostel|lodging"))
+            return "Accommodation: room information and direct booking enquiries.";
+        if (Fits(@"coaching|training|tutoring|tuition|educational consultant"))
+            return "Coaching or training service: course information and admission enquiries.";
+        if (Fits(@"wedding|wedding planner|wedding services|event management|event planner|event planning|events|photographer|photography"))
+            return "Wedding or event service: portfolio, packages and availability enquiries.";
+        if (Fits(@"home services|plumber|plumbing|electrician|electrical|hvac|air conditioning|pest control|cleaning|cleaning services|building maintenance"))
+            return "Home service: service areas and booking or quotation enquiries.";
+        if (Fits(@"manufacturer|manufacturers|manufacturing|wholesale|wholesaler|wholesalers|trade"))
+            return "Manufacturer or wholesaler: product catalogue and quotation enquiries.";
+        return null;
+    }
+
+    public static bool IsDailyWebsiteCandidate(Business b) => Source(b) != null && HasContact(b) && DailyWebsiteFit(b) != null &&
         !string.IsNullOrWhiteSpace(b.Category) && !string.IsNullOrWhiteSpace(b.City) &&
         (string.IsNullOrWhiteSpace(b.Website) || b.WebsiteAnalysis is { } a &&
             a.AnalyzedAt >= DateTime.UtcNow.AddDays(-30) &&
             (!a.HasHttps || string.IsNullOrWhiteSpace(a.SeoTitle) && string.IsNullOrWhiteSpace(a.SeoDescription)));
 
     public static string DailyService(Business b) => string.IsNullOrWhiteSpace(b.Website) ? "Website" : "WebsiteRedesign";
+
+    public static RankedListing? RankDaily(Business business, Lead? visibleLead = null)
+    {
+        if (!IsDailyWebsiteCandidate(business)) return null;
+        var ranked = Rank(business, visibleLead, DailyService(business));
+        if (ranked == null) return null;
+        var recommended = ranked.Recommended with
+        {
+            Evidence = [.. ranked.Recommended.Evidence, DailyWebsiteFit(business)!, "Category fit is a prospecting signal; confirm the owner's website need."]
+        };
+        return ranked with
+        {
+            Recommended = recommended,
+            Opportunities = ranked.Opportunities.Select(o => o.Service == recommended.Service ? recommended : o).ToArray()
+        };
+    }
 
     public static RankedListing? Rank(Business business, Lead? visibleLead, string? service, ListingSource? source = null, double? distance = null)
     {

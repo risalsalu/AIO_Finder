@@ -27,10 +27,10 @@ public class ScheduledDiscoveryTests
         var round = 0;
         provider.Setup(p => p.SearchNearbyAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<double>()))
             .ReturnsAsync((string category, double lat, double lng, double radius) =>
-                Math.Abs(lat - 9.9312) < .01 && category == "restaurant"
-                    ? Enumerable.Range(1, 35).Select(i => new Business { Name = $"Candidate {round}-{i}", GooglePlaceId = $"osm-node-{10000 + round * 100 + i}", Category = "restaurant", Phone = "+919847011111" }).ToArray()
+                Math.Abs(lat - 9.9312) < .01 && category == "clinic"
+                    ? Enumerable.Range(1, 35).Select(i => new Business { Name = $"Candidate {round}-{i}", GooglePlaceId = $"osm-node-{10000 + round * 100 + i}", Category = "clinic", Phone = "+919847011111" }).ToArray()
                     : Array.Empty<Business>());
-        var service = new ScheduledDiscoveryService(db, provider.Object, Mock.Of<IRecurringJobManager>(), NullLogger<ScheduledDiscoveryService>.Instance);
+        var service = new ScheduledDiscoveryService(db, provider.Object, Mock.Of<IRecurringJobManager>(), NullLogger<ScheduledDiscoveryService>.Instance, Qualification(db));
         await service.RunScheduledDiscoveryAsync(manualTrigger: true);
         var first = await service.GetAllCapturedRecordsAsync();
         Assert.Equal(20, first.Count);
@@ -57,6 +57,18 @@ public class ScheduledDiscoveryTests
     }
     private static AppDbContext Db() => new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
+    private static DailyQualificationService Qualification(AppDbContext db)
+    {
+        var source = new Mock<IDailyEvidenceSource>();
+        source.Setup(s => s.VerifyBusinessAsync(It.IsAny<Business>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Business b, CancellationToken _) => new DailyBusinessEvidence("Operational", "Matched independent provider.", b.Phone));
+        source.Setup(s => s.DiscoverWebsiteAsync(It.IsAny<Business>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Business b, CancellationToken _) => new LocalLeadAi.Infrastructure.Services.AgentContactResult(b.Id,
+                "Unconfirmed", [], false, false, [], DateTime.UtcNow, "official-website-evidence",
+                DiscoveryStatus: "NoOfficialWebsite", SearchCompleted: true));
+        return new(db, source.Object);
+    }
+
     private static ControllerContext Context(Guid userId, bool admin = false) => new()
     {
         HttpContext = new DefaultHttpContext
@@ -78,7 +90,7 @@ public class ScheduledDiscoveryTests
     {
         using var db = Db();
         var recurring = new Mock<IRecurringJobManager>();
-        var service = new ScheduledDiscoveryService(db, Mock.Of<INearbySearchService>(), recurring.Object, NullLogger<ScheduledDiscoveryService>.Instance);
+        var service = new ScheduledDiscoveryService(db, Mock.Of<INearbySearchService>(), recurring.Object, NullLogger<ScheduledDiscoveryService>.Instance, Qualification(db));
 
         var defaults = await service.GetConfigAsync();
         Assert.True(defaults.Enabled);
@@ -87,6 +99,11 @@ public class ScheduledDiscoveryTests
         Assert.True(defaults.ContactableOnly);
         Assert.Equal(0, defaults.Minute);
         Assert.Equal(30, defaults.MinScore);
+        Assert.Contains("architect", defaults.Categories);
+        Assert.Contains("home services", defaults.Categories);
+        Assert.Contains("manufacturer", defaults.Categories);
+        Assert.DoesNotContain("restaurant", defaults.Categories);
+        Assert.DoesNotContain("salon", defaults.Categories);
 
         var updated = await service.UpdateConfigAsync(new UpdateScheduledDiscoveryConfigRequest(true, "India", 12, 0, "Any", 40, false, ["restaurant", "clinic"]));
         Assert.Equal("India", updated.Region);
@@ -112,20 +129,20 @@ public class ScheduledDiscoveryTests
         provider.Setup(p => p.SearchNearbyAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<double>()))
             .ReturnsAsync((string cat, double lat, double lng, double _) =>
             {
-                if (Math.Abs(lat - 9.9312) < 0.01 && cat == "restaurant")
+                if (Math.Abs(lat - 9.9312) < 0.01 && cat == "clinic")
                 {
                     return
                     [
-                        new Business { Name = "Kochi Spice Kitchen", GooglePlaceId = "osm-node-1001", Category = "restaurant", Latitude = 9.9312, Longitude = 76.2673, Phone = "+91 98470 11111" }, // Score 45 (Website missing) & 40 (RestaurantPOS) -> Potential!
+                        new Business { Name = "Kochi Dental Clinic", GooglePlaceId = "osm-node-1001", Category = "clinic", Latitude = 9.9312, Longitude = 76.2673, Phone = "+91 98470 11111" }, // Score 45 (Website missing) & 40 (RestaurantPOS) -> Potential!
                         new Business { Name = "Low Fit Hardware", GooglePlaceId = "osm-node-1002", Category = "hardware", Website = "https://example.com", Latitude = 9.9315, Longitude = 76.2675 }, // Score 15 -> Filtered out!
-                        new Business { Name = "Fake Fixture", GooglePlaceId = "mock-999", Category = "restaurant", Latitude = 9.9316, Longitude = 76.2676 } // Unverified provenance -> Filtered out!
+                        new Business { Name = "Fake Fixture", GooglePlaceId = "mock-999", Category = "clinic", Latitude = 9.9316, Longitude = 76.2676 } // Unverified provenance -> Filtered out!
                     ];
                 }
                 return Array.Empty<Business>();
             });
 
-        var service = new ScheduledDiscoveryService(db, provider.Object, recurring.Object, NullLogger<ScheduledDiscoveryService>.Instance);
-        await service.UpdateConfigAsync(new UpdateScheduledDiscoveryConfigRequest(true, "Kerala", 12, 0, "Any", 30, false, ["restaurant"]));
+        var service = new ScheduledDiscoveryService(db, provider.Object, recurring.Object, NullLogger<ScheduledDiscoveryService>.Instance, Qualification(db));
+        await service.UpdateConfigAsync(new UpdateScheduledDiscoveryConfigRequest(true, "Kerala", 12, 0, "Any", 30, false, ["clinic"]));
 
         var summary = await service.RunScheduledDiscoveryAsync("Kerala", manualTrigger: true);
 
@@ -148,7 +165,7 @@ public class ScheduledDiscoveryTests
 
         var listJson = Json(await controller.List(region: "Kerala", minScore: 30));
         Assert.Equal(1, listJson.GetProperty("total").GetInt32());
-        Assert.Equal("Kochi Spice Kitchen", listJson.GetProperty("items")[0].GetProperty("business").GetProperty("name").GetString());
+        Assert.Equal("Kochi Dental Clinic", listJson.GetProperty("items")[0].GetProperty("business").GetProperty("name").GetString());
 
         var importJson = Json(await controller.ImportToCrm(new ImportScheduledLeadsRequest([onlyLead.BusinessId], "Any", 30)));
         Assert.Single(importJson.GetProperty("imported").EnumerateArray());

@@ -281,7 +281,7 @@ class _DiscoveryState extends State<DiscoveryScreen> {
           b['email'],
           b['website'],
           o['service'],
-          o['score'],
+          isPotentialOpportunity(o) ? potentialOpportunityLabel : o['score'],
           (o['evidence'] as List? ?? []).join(' • '),
           obj(r['source'])['url'],
         ];
@@ -973,7 +973,8 @@ class _DiscoveryState extends State<DiscoveryScreen> {
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
-                    if (o['score'] != null) ChipLabel('${o['score']} pts'),
+                    if (o['score'] != null && !isPotentialOpportunity(o))
+                      ChipLabel('${o['score']} pts'),
                   ],
                 ),
                 Text(
@@ -986,6 +987,14 @@ class _DiscoveryState extends State<DiscoveryScreen> {
                 Text(
                   text(b['phone'] ?? b['email'], 'No phone or email recorded'),
                 ),
+                if (isPotentialOpportunity(o))
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text(
+                      potentialOpportunityLabel,
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 QuickCallButton(b['phone']),
                 if (o.isNotEmpty) ...[
                   const SizedBox(height: 10),
@@ -1050,7 +1059,9 @@ class _DiscoveryState extends State<DiscoveryScreen> {
           children: [
             Panel(child: InfoBlocks(b)),
             if (obj(r['recommended']).isNotEmpty)
-              Panel(child: InfoBlocks(r['recommended'])),
+              Panel(
+                child: InfoBlocks(presentedOpportunity(obj(r['recommended']))),
+              ),
             if (text(obj(r['source'])['url']).isNotEmpty)
               ActionButton(
                 'Open provider source',

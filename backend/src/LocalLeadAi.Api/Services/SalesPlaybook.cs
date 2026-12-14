@@ -17,7 +17,7 @@ public static class SalesPlaybook
         {
             service = "Website Development";
             evidence = "No website is listed in the saved business record; confirm this with the owner.";
-            offer = "I couldn't find a website in our business listing. Do you already have one? If not, we can help build a simple site with your services and contact details.";
+            offer = "We do not have a website recorded for your business. Do you have a current website you could share?";
         }
         else if (audit != null && (!audit.HasHttps || (!audit.MobileFriendly && !audit.Responsive)))
         {
@@ -49,7 +49,7 @@ public static class SalesPlaybook
             evidence = "The saved category suggests possible repeat-use app fit; demand and requirements are unconfirmed.";
             offer = "Would an app for your customers' bookings or repeat visits be useful? We can discuss whether it fits your business.";
         }
-        var message = $"Hi {business.Name}, we're {company}.\n{offer}\nWould a short call suit you?";
+        var message = $"Hi {business.Name}, we're {company}. Are you currently operating, and is this the right contact for website or software enquiries?\n{offer}\nWould a short call suit you?";
         return new(evidence, service, message, $"{service} for {business.Name}", message, $"Hi, is this {business.Name}? I'm calling from {company}. {offer}", "saved-facts-templates");
     }
 

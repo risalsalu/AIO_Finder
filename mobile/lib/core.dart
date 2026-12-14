@@ -12,6 +12,23 @@ List<Obj> rows(dynamic v) =>
     v is List ? v.whereType<Map>().map((e) => obj(e)).toList() : [];
 String text(dynamic v, [String fallback = '']) =>
     v == null ? fallback : v.toString();
+const potentialOpportunityLabel = 'Potential opportunity — needs verification';
+bool isPotentialOpportunity(Obj opportunity) =>
+    opportunity['service'] == 'Website' &&
+    opportunity['score'] == 45 &&
+    text(opportunity['confidence']).toLowerCase() == 'low';
+String opportunityScoreText(Obj opportunity) =>
+    isPotentialOpportunity(opportunity)
+    ? potentialOpportunityLabel
+    : '${opportunity['score']} points • ${opportunity['confidence']} confidence';
+Obj presentedOpportunity(Obj opportunity) => isPotentialOpportunity(opportunity)
+    ? {
+        for (final entry in opportunity.entries)
+          if (entry.key != 'score' && entry.key != 'confidence')
+            entry.key: entry.value,
+        'status': potentialOpportunityLabel,
+      }
+    : opportunity;
 String label(String v) => v
     .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
     .replaceAll('-', ' ');

@@ -151,7 +151,7 @@ class _PipelineState extends State<PipelineScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PageTitle(
-          'Your pipeline',
+          'Your clients',
           'A clear next step for every conversation.',
         ),
         Row(
@@ -213,6 +213,13 @@ class _PipelineState extends State<PipelineScreen> {
           builder: (data, refresh) {
             final all = rows(data);
             final items = all
+                .where(
+                  (l) => !{'closedpermanently', 'permanentlyclosed'}.contains(
+                    text(
+                      obj(l['business'])['businessStatus'],
+                    ).toLowerCase().replaceAll(RegExp(r'[^a-z]'), ''),
+                  ),
+                )
                 .where(
                   (l) =>
                       '${obj(l['business'])['name']} ${obj(l['business'])['city']}'

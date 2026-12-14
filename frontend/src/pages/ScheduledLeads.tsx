@@ -6,9 +6,11 @@ import {
   ExternalLink, MapPin, Sparkles, RefreshCw,
 } from 'lucide-react';
 import api from '../lib/axios';
+import { isPotentialOpportunity, potentialOpportunityLabel } from '../lib/opportunity';
 import { useAuth } from '../context/AuthContext';
 import { safeHttpUrl } from '../lib/html';
 import { apiError, discoveryCsv, serviceLabels, type RankedListing } from '../lib/discovery';
+import DailyVerification, { QualificationChecks, type Qualification } from '../components/crm/DailyVerification';
 
 interface ScheduledDiscoveryConfig {
   enabled: boolean;
@@ -39,6 +41,7 @@ interface ScheduledDiscoveryRunSummary {
 }
 
 interface ScheduledLeadItem extends RankedListing {
+  qualification?: Qualification;
   scheduleMeta?: {
     businessId: string;
     region: string;
@@ -186,7 +189,7 @@ export default function ScheduledLeads() {
               {config?.region === 'India'
                 ? `${data?.hubCounts.india ?? 30} major India hubs`
                 : `${data?.hubCounts.kerala ?? 14} Kerala district hubs`}
-              . A missing website or a recent audit gap is required. Buying intent and opening dates still need verification.
+              . Each shortlisted business passes identity, website discovery, contact and website-need checks. Buying interest still needs owner confirmation.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -391,6 +394,8 @@ export default function ScheduledLeads() {
         </form>
       )}
 
+      <DailyVerification admin={isAdmin} />
+
       <section aria-label="Potential leads filters" className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2 xl:grid-cols-4">
         <label className="text-sm">
           Region
@@ -532,10 +537,10 @@ export default function ScheduledLeads() {
 
           {rows.length === 0 && !query.isFetching && (
             <div className="rounded-2xl border border-dashed border-border p-10 text-center">
-              <h3 className="text-lg font-semibold">No scheduled potential leads yet</h3>
+              <h3 className="text-lg font-semibold">No verified website opportunities to show</h3>
               <p className="mt-2 text-sm text-muted-foreground">
                 The daily scheduler runs at {config ? formatTime12(config.hour, config.minute) : '9:00 AM IST'} for {config?.region ?? 'Kerala'}. Fewer than 20 results means fewer businesses met the contact and website evidence requirements.
-                {isAdmin ? ' Click "Run Now" above to run a scan immediately.' : ' Check back after the next scheduled run or lower the score filter.'}
+                {' Open verification review above to see unresolved checks.'}
               </p>
             </div>
           )}
@@ -550,7 +555,7 @@ export default function ScheduledLeads() {
 
               return (
                 <article key={b.id} className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-5">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                       <input
                         type="checkbox"
@@ -571,12 +576,11 @@ export default function ScheduledLeads() {
                         </p>
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <div className="text-2xl font-bold text-primary">
-                        {row.recommended.score}
-                        <span className="text-xs text-muted-foreground"> /100</span>
-                      </div>
-                      <span className="text-xs text-muted-foreground">{row.recommended.confidence} confidence</span>
+                    <div className="w-full text-left sm:w-auto sm:max-w-56 sm:text-right">
+                      {isPotentialOpportunity(row.recommended) ? <p className="text-sm font-semibold text-primary">{potentialOpportunityLabel}</p> : <>
+                        <div className="text-2xl font-bold text-primary">{row.recommended.score}<span className="text-xs text-muted-foreground"> /100</span></div>
+                        <span className="text-xs text-muted-foreground">{row.recommended.confidence} confidence</span>
+                      </>}
                     </div>
                   </div>
 
@@ -609,6 +613,7 @@ export default function ScheduledLeads() {
                       <li key={i}>{e}</li>
                     ))}
                   </ul>
+                  {row.qualification && <QualificationChecks proof={row.qualification} />}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
                     <div className="flex flex-wrap gap-3">

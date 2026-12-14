@@ -130,3 +130,65 @@ def test_official_sdk_receives_json_schema_not_legacy_openapi_schema(monkeypatch
     config = client.models.generate_content.call_args.kwargs["config"]
     assert config.response_json_schema["type"] == "object"
     assert config.response_schema is None
+
+
+@pytest.mark.parametrize("code", [401, 403, 429])
+def test_parse_search_fails_over_and_skips_cooled_down_key(monkeypatch, tmp_path, code):
+    from google import genai
+    from agent.rag import ParseSearchRequest
+    rag = service(monkeypatch, tmp_path)
+    monkeypatch.setenv("GEMINI_FALLBACK_API_KEYS", '["fallback-test-key"]')
+    attempted = []
+
+    class ProviderError(Exception):
+        pass
+
+    def client_for_key(**kwargs):
+        attempted.append(kwargs["api_key"])
+        client = MagicMock()
+        client.__enter__.return_value = client
+        if kwargs["api_key"] == rag.key:
+            error = ProviderError("Sensitive provider detail")
+            error.code = code
+            client.models.generate_content.side_effect = error
+        else:
+            client.models.generate_content.return_value.text = '{"category":"all","service":"Website"}'
+        return client
+
+    monkeypatch.setattr(genai, "Client", client_for_key)
+    request = ParseSearchRequest(query="which business needs actually a website")
+    assert rag.parse_search(request).service == "Website"
+    assert attempted == [rag.key, "fallback-test-key"]
+    attempted.clear()
+    assert rag.parse_search(request).category == "all"
+    assert attempted == ["fallback-test-key"]
+
+
+def test_parse_search_accepts_fallback_only_configuration(monkeypatch, tmp_path):
+    from google import genai
+    from agent.rag import ParseSearchRequest
+    rag = service(monkeypatch, tmp_path)
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setenv("GEMINI_FALLBACK_API_KEYS", '["fallback-test-key"]')
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.models.generate_content.return_value.text = '{"category":"all","service":"Website"}'
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: client)
+    assert rag.status()["configured"]
+    assert rag.parse_search(ParseSearchRequest(query="businesses needing websites")).category == "all"
+
+
+def test_parse_search_does_not_retry_bad_model_or_expose_provider_error(monkeypatch, tmp_path):
+    from google import genai
+    from agent.rag import ParseSearchRequest
+    rag = service(monkeypatch, tmp_path)
+    monkeypatch.setenv("GEMINI_FALLBACK_API_KEYS", '["fallback-test-key"]')
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.models.generate_content.side_effect = RuntimeError("Sensitive provider detail")
+    factory = MagicMock(return_value=client)
+    monkeypatch.setattr(genai, "Client", factory)
+    with pytest.raises(RagUnavailable) as error:
+        rag.parse_search(ParseSearchRequest(query="businesses needing websites"))
+    assert "Sensitive" not in str(error.value)
+    assert factory.call_count == 1

@@ -1,3 +1,4 @@
+import { opportunityScoreText, isPotentialOpportunity } from './opportunity.ts';
 export const serviceLabels: Record<string, string> = {
   Any: 'Best service match', Website: 'Website development', WebsiteRedesign: 'Website redesign',
   WhatsAppAutomation: 'WhatsApp automation', RestaurantPOS: 'Restaurant POS', CustomSoftware: 'Custom software', MobileApp: 'Mobile application',
@@ -22,7 +23,7 @@ export function discoveryCsv(rows: RankedListing[]): string {
   return [
     ['Business', 'Category', 'City', 'Phone', 'Email', 'Website', 'Service', 'Priority', 'Confidence', 'Evidence', 'Provider', 'Source', 'Observed at'],
     ...rows.map(r => [r.business.name, r.business.category, r.business.city, r.business.phone, r.business.email,
-      r.business.website, serviceLabels[r.recommended.service], r.recommended.score, r.recommended.confidence,
+      r.business.website, serviceLabels[r.recommended.service], opportunityScoreText(r.recommended), isPotentialOpportunity(r.recommended) ? 'Needs verification' : r.recommended.confidence,
       r.recommended.evidence.join(' | '), r.source.provider, r.source.url, r.source.observedAt ?? 'Unknown']),
   ].map(row => row.map(csvCell).join(',')).join('\r\n');
 }

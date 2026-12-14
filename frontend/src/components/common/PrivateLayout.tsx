@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import { COMPANY_META } from '../../lib/companies';
-import { workspaceSections, pageTitle } from '../../lib/navigation';
+import { workspaceSections, pageTitle, workspaceActive, contextualLinks } from '../../lib/navigation';
 import { ArrowLeftRight, Menu, X } from 'lucide-react';
 
 const PrivateLayout: React.FC = () => {
@@ -54,11 +54,12 @@ const PrivateLayout: React.FC = () => {
             )}
             {workspaceSections.filter(s => !s.adminOnly || user?.role === 'Admin').map(section => <section key={section.label}>
               <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{section.label}</h2>
-              <div className="grid grid-cols-2 gap-2">{section.links.map(link => <NavLink key={link.to} to={link.to} onClick={() => setMenuOpen(false)} className={({ isActive }) => `flex min-h-11 items-center gap-2 rounded-lg p-2 text-sm ${isActive ? 'bg-primary text-primary-foreground font-semibold' : 'bg-secondary/40 text-muted-foreground'}`}><link.icon size={16} className="shrink-0" />{link.label}</NavLink>)}</div>
+              <div className="grid grid-cols-2 gap-2">{section.links.map(link => <NavLink key={link.to} to={link.to} onClick={() => setMenuOpen(false)} className={() => `flex min-h-11 items-center gap-2 rounded-lg p-2 text-sm ${workspaceActive(link.to, location.pathname) ? 'bg-primary text-primary-foreground font-semibold' : 'bg-secondary/40 text-muted-foreground'}`}><link.icon size={16} className="shrink-0" />{link.label}</NavLink>)}</div>
             </section>)}<button onClick={logout} className="min-h-11 text-sm text-muted-foreground">Sign out</button>
           </nav>}
         </div>
         <main className="flex-1 overflow-y-auto bg-background/50 p-4 md:p-8">
+          {contextualLinks(location.pathname).length > 0 && <nav aria-label="Section options" className="flex flex-wrap gap-2 mb-6">{contextualLinks(location.pathname).map(link => <NavLink key={link.to} to={link.to} className={({ isActive }) => `rounded-lg px-4 py-2 text-sm font-medium border ${isActive ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}>{link.label}</NavLink>)}</nav>}
           <Outlet />
         </main>
       </div>

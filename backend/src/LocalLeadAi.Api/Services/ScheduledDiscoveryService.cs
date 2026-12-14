@@ -22,6 +22,7 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
     private readonly INearbySearchService _nearbySearch;
     private readonly IRecurringJobManager _recurringJobs;
     private readonly ILogger<ScheduledDiscoveryService> _logger;
+    private readonly DailyQualificationService _qualification;
 
     public static readonly ScheduledDiscoveryHub[] KeralaHubs =
     [
@@ -79,12 +80,14 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
         AppDbContext db,
         INearbySearchService nearbySearch,
         IRecurringJobManager recurringJobs,
-        ILogger<ScheduledDiscoveryService> logger)
+        ILogger<ScheduledDiscoveryService> logger,
+        DailyQualificationService qualification)
     {
         _db = db;
         _nearbySearch = nearbySearch;
         _recurringJobs = recurringJobs;
         _logger = logger;
+        _qualification = qualification;
     }
 
     public static string NormalizeRegion(string? region) =>
@@ -241,10 +244,9 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
                         foreach (var business in savedBusinesses)
                         {
                             if (deliveredIds.Contains(business.Id)) continue;
-                            if (!DiscoveryRanking.IsDailyWebsiteCandidate(business)) continue;
+                            if (!DailyQualificationService.DiscoveryCandidate(business)) continue;
                             var ranked = DiscoveryRanking.Rank(business, null, DiscoveryRanking.DailyService(business));
                             if (ranked == null) continue;
-                            if (ranked.Recommended.Score < config.MinScore) continue;
                             if (config.ContactableOnly && !ranked.HasContact) continue;
 
                             var record = new ScheduledPotentialLeadRecord(
@@ -278,14 +280,35 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
                 else if (hubHadFailure) hubsFailed++;
             }
 
+            var candidates = potentialByBusinessId.Values.OrderByDescending(l => l.RecommendedScore)
+                .ThenBy(l => l.HubName).ThenBy(l => l.BusinessId).Take(DailyQualificationService.CandidateLimit).ToArray();
+            await _qualification.SaveCandidatesAsync(candidates, cancellationToken);
+            var ids = candidates.Select(c => c.BusinessId).ToArray();
+            var businesses = await _db.Businesses.Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id, cancellationToken);
+            var qualified = new List<ScheduledPotentialLeadRecord>();
+            var verificationPending = 0;
+            var checkedCount = 0;
+            await _qualification.ProgressAsync("Running", candidates.Length, 0, cancellationToken);
+            foreach (var candidate in candidates)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var proof = await _qualification.QualifyAsync(businesses[candidate.BusinessId], cancellationToken);
+                await _qualification.ProgressAsync("Running", candidates.Length, ++checkedCount, cancellationToken);
+                if (proof.Status == "Review") verificationPending++;
+                if (proof.Status != "Shortlisted" || proof.Score < config.MinScore) continue;
+                qualified.Add(candidate with { RecommendedService = proof.Service!, RecommendedScore = proof.Score, Confidence = "Medium" });
+            }
+
             var completedAt = DateTime.UtcNow;
+            await _qualification.ProgressAsync("Completed", candidates.Length, checkedCount, cancellationToken);
+            if (verificationPending > 0) lastError = $"{verificationPending} candidates held for verification review. " + lastError;
             var status = hubsSucceeded == 0 && hubsFailed > 0
                 ? "Failed"
-                : hubsFailed > 0
+                : hubsFailed > 0 || verificationPending > 0
                     ? "CompletedWithWarnings"
                     : "Completed";
 
-            var capturedLeads = potentialByBusinessId.Values
+            var capturedLeads = qualified
                 .OrderByDescending(l => l.RecommendedScore)
                 .ThenBy(l => l.HubName)
                 .ThenBy(l => l.BusinessId)

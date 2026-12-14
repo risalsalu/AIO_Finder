@@ -38,11 +38,13 @@ services:
       Jwt__Secret: ${JWT_SECRET:?Set JWT_SECRET}
       Redis__ConnectionString: ''
       LocalAgent__Enabled: 'true'
+      LocalAgent__TimeoutSeconds: '60'
       LocalAgent__BaseUrl: http://127.0.0.1:8001/
       LocalAgent__ApiKey: ${LOCAL_AGENT_API_KEY:?Set LOCAL_AGENT_API_KEY}
       Hangfire__WorkerCount: '1'
       Database__AutoMigrate: 'false'
       Google__ApiKey: ${GOOGLE_PLACES_API_KEY:-}
+      Google__VerificationApiKey: ${GOOGLE_PLACES_VERIFICATION_API_KEY:-}
       CompanySeed__EmblingoPassword: ${SEED_EMBLINGO_PASSWORD:-}
       CompanySeed__NeorizPassword: ${SEED_NEORIZ_PASSWORD:-}
     depends_on:
@@ -70,6 +72,10 @@ services:
     environment:
       LOCAL_AGENT_API_KEY: ${LOCAL_AGENT_API_KEY:?Set LOCAL_AGENT_API_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_FALLBACK_API_KEYS: ${GEMINI_FALLBACK_API_KEYS:-[]}
+      CONTACT_SEARCH_DAILY_LIMIT: ${CONTACT_SEARCH_DAILY_LIMIT:-100}
+      CONTACT_SEARCH_PROVIDER: ${CONTACT_SEARCH_PROVIDER:-tavily}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       RAG_ENABLED: ${RAG_ENABLED:-false}
       GEMINI_DAILY_REQUEST_LIMIT: ${GEMINI_DAILY_REQUEST_LIMIT:-20}
