@@ -537,7 +537,7 @@ const Crm: React.FC = () => {
                               Email: <span className="text-muted-foreground font-medium">{activeLead.business.email || activeLead.business.websiteAnalysis?.detectedEmail || 'Missing'}</span>
                             </div>
                             <div className="text-foreground">
-                              Phone: <span className="text-muted-foreground font-medium">{activeLead.business.phone || 'Missing'}</span>
+                              Phone: {activeLead.business.phone ? <a href={`https://wa.me/${activeLead.business.phone.replace(/\D/g, '').replace(/^00/, '')}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">{activeLead.business.phone}</a> : 'Missing'}
                             </div>
                             <div className="flex flex-wrap gap-2 pt-1">
                               {activeLead.business.phone && (
@@ -575,6 +575,17 @@ const Crm: React.FC = () => {
                                 </a>
                               )}
                             </div>
+                              {activeLead.business.phone && <>
+                                <a href={`https://wa.me/${activeLead.business.phone.replace(/\D/g, '').replace(/^00/, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2"><MessageSquare className="h-3 w-3" /> Open WhatsApp</a>
+                                <p className="font-normal text-muted-foreground">Tap the name or number in WhatsApp to view the business profile. Opening it sends no message and does not verify this lead.</p>
+                                <button type="button" disabled={updateNotesMutation.isPending} onClick={() => {
+                                  if (window.confirm(`Have you checked the WhatsApp profile for ${activeLead.business.phone} and confirmed it belongs to ${activeLead.business.name}?`)) {
+                                    updateNotesMutation.mutate({ id: activeLead.id, notes: `${activeLead.notes || ''}\n[WhatsApp profile manually verified] ${activeLead.business.phone} — ${new Date().toISOString()}`.trim() });
+                                  }
+                                }} className="rounded-lg border border-border px-3 py-2 disabled:opacity-50">Mark manually verified</button>
+                                <p className="font-normal text-muted-foreground">Saves your profile review in lead notes. Independent contact verification remains separate.</p>
+                                {updateNotesMutation.isError && <p role="alert" className="text-destructive">Could not save the review. Please try again.</p>}
+                              </>}
                             {safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl) && (
                               <a href={safeHttpUrl(activeLead.business.websiteAnalysis?.contactFormUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center space-x-1">
                                 <span>Contact Page URL</span>
