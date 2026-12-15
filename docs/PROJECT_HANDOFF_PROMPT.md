@@ -37,7 +37,7 @@ The simplified navigation is Dashboard, Find Leads, Clients, Follow-ups, Review 
 
 ## Discovery, verification and imports
 
-The current Kerala search uses 14 district hubs with local radii. This is statewide hub coverage, not proof that every locality/business was searched. The scheduler runs at 9 AM IST; it historically targets Kerala. Configuration currently accepts at most 15 categories and normalizes service/time fields, so inspect `UpdateConfigAsync` before assuming all supplied settings are honored.
+The current Kerala search excludes healthcare and hospitality. Its 15 categories are interior designer, builder, modular kitchen, solar installation, waterproofing, aluminium fabrication, CCTV, cleaning services, car detailing, printing, signage, boutique, tailoring, coaching and photography. The Kerala search uses 14 district hubs with local radii. This is statewide hub coverage, not proof that every locality/business was searched. The scheduler runs at 9 AM IST; it historically targets Kerala. Configuration currently accepts at most 15 categories and normalizes service/time fields, so inspect `UpdateConfigAsync` before assuming all supplied settings are honored.
 
 Eligible business categories are prospecting signals. Actual need, budget and willingness to buy require owner confirmation. The user prefers independent businesses and found healthcare harder because of government facilities, chains and shared/parent websites. Do not reintroduce healthcare-heavy searches by default when the request targets other domains.
 
@@ -55,6 +55,8 @@ Do not treat blank website fields, valid phone formatting, a WhatsApp account, a
 
 ## CRM behavior already implemented
 
+- The CRM fetches every results page, so adding more than 100 clients does not hide older cards or undercount stages.
+
 - Each pipeline stage header has an independent expand/collapse dropdown with its client count always visible. Stages start expanded. Collapsing a stage hides its client list without changing records; individual client cards retain their full content.
 
 - Clicking a saved phone or **Open WhatsApp** opens a `wa.me` chat. The user taps the name/number in WhatsApp to see the profile. Opening a link sends no message and does not verify the lead.
@@ -63,6 +65,9 @@ Do not treat blank website fields, valid phone formatting, a WhatsApp account, a
 - Automatic CRM contact checks show a collapsed results grid by default. **Show results / Hide results** toggles the dropdown; **×** hides the panel; **Show CRM contact checks** reopens it. Hiding the panel does not delete results or cancel checks.
 
 ## Dated snapshot: last checked 15 December 2026
+
+- Latest non-healthcare/non-hospitality batch: 50 source-backed prospects were added to Neoriz New Lead via the manual-create API with source URLs and uncertainty in notes. They cover 10 sectors: fashion retail 7, training 8, arts/music 6, garden/nursery 6, photography 5, printing 5, building/design 4, pet retail 4, vehicle services 3 and furniture 2. Fifteen have business Instagram profile links (13 public profiles were readable); all 50 have directory-supplied Google Maps links, which are not independent listing/contact verification. All retain `needs-verification` and `website-unconfirmed`. No website absence or buying interest was established, and no outreach was sent.
+- Immediately after this batch, the live API reported 129 Neoriz clients, including 78 in New Lead. All 79 prior lead records and full details/timelines matched the pre-import snapshots; Emblingo remained unchanged at zero clients. A verified database backup and private import evidence remain in server deployment state. Recheck these mutable counts before reporting them later.
 
 These are historical checkpoints, not current counts to repeat without checking:
 
