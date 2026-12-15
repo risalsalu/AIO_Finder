@@ -347,7 +347,7 @@ const Crm: React.FC = () => {
         {!!leads?.filter(l => permanentlyClosed(l.business)).length && <span className="block mt-1">{leads.filter(l => permanentlyClosed(l.business)).length} permanently closed business(es) excluded from this pipeline.</span>}
       </div>
       {verifyContactMutation.isError && <p role="alert" className="text-sm text-destructive">Verification failed. Contact details remain unconfirmed. Please retry.</p>}
-      <div className="flex flex-wrap justify-between gap-2 text-sm"><Link to="/scheduled-leads" className="font-semibold text-primary">View daily top 20 website opportunities →</Link><span className="text-muted-foreground">Drag a card or use its Status control to change stage. Scroll down to see all stages.</span></div>
+      <div className="flex flex-wrap justify-between gap-2 text-sm"><Link to="/scheduled-leads" className="font-semibold text-primary">View daily website opportunities →</Link><span className="text-muted-foreground">Drag a card or use its Status control to change stage. Scroll down to see all stages.</span></div>
       {updateStatusMutation.isError && <p role="alert" className="text-sm text-destructive">Stage could not be saved. Please try again.</p>}
       {/* Natural page scrolling keeps every card and stage reachable. */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 items-start gap-3 pb-4 pt-2">
@@ -412,10 +412,11 @@ const Crm: React.FC = () => {
                             </div>
                           </div>
 
+                          {lead.tags?.split(';').includes('needs-verification') && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-600 dark:text-amber-300"><strong>Needs verification</strong><p>No website recorded. Website and contact checks are incomplete.</p></div>}
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
                             {/* Deficiency / Opportunity score */}
                             <div className={`px-2 py-0.5 border rounded text-[10px] font-bold ${getOpportunityColor(leadValScore)}`}>
-                              {lead.business.leadScore ? `Website gap: ${leadValScore}` : 'Audit pending'}
+                              {lead.tags?.split(';').includes('needs-verification') ? 'Verification pending' : lead.business.leadScore ? `Website gap: ${leadValScore}` : 'Audit pending'}
                             </div>
                             
                             {/* Reminder indicator */}
