@@ -120,8 +120,13 @@ const Crm: React.FC = () => {
   const { data: leads, isLoading } = useQuery<Lead[]>({
     queryKey: ['leads'],
     queryFn: async () => {
-      const res = await api.get('/api/lead?pageSize=100');
-      return res.data;
+      const allLeads: Lead[] = [];
+      const pageSize = 100;
+      for (let page = 1; ; page++) {
+        const res = await api.get<Lead[]>('/api/lead', { params: { page, pageSize } });
+        allLeads.push(...res.data);
+        if (res.data.length < pageSize) return allLeads;
+      }
     }
   });
 
