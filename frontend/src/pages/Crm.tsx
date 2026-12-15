@@ -24,7 +24,7 @@ import {
   ExternalLink,
   MessageSquare,
   MapPin,
-  Plus, Phone, Mail, Sparkles
+  Plus, Phone, Mail, Sparkles, ChevronDown
 } from 'lucide-react';
 
 interface Business {
@@ -403,6 +403,15 @@ const Crm: React.FC = () => {
                             </p>
                             <p className="mt-2 text-xs text-muted-foreground">{lead.business.city || lead.business.address}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{lead.business.phone || lead.business.email || 'Contact details missing'}</p>
+                          </div>
+                          <details className="group/card" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+                            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                              <span className="group-open/card:hidden">Expand card</span>
+                              <span className="hidden group-open/card:inline">Collapse card</span>
+                              <span className="sr-only"> for {lead.business.name}</span>
+                              <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open/card:rotate-180" />
+                            </summary>
+                            <div className="mt-3 space-y-3">
                             <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
                               <p className={`text-xs ${contactReady(lead.business) ? 'text-emerald-400' : 'text-amber-400'}`}>{contactReady(lead.business) ? lead.business.contactVerification?.state === 'WebsiteMatched' ? 'Official website match — human reviewed' : 'Phone matches Google Places' : lead.business.contactVerification?.state === 'Conflict' ? 'Phone conflict — outreach paused' : 'Phone unconfirmed — check before outreach'}</p>
                               {lead.business.contactVerification && <p className="text-xs text-muted-foreground">{lead.business.contactVerification.message}</p>}
@@ -410,7 +419,6 @@ const Crm: React.FC = () => {
                               <button type="button" onClick={() => setSelectedLeadId(lead.id)} className="rounded-lg bg-primary/15 border border-primary/30 px-3 py-2 text-xs font-semibold text-primary">Agent website check</button>
                               <button type="button" disabled={verifyContactMutation.isPending} onClick={() => verifyContactMutation.mutate(lead.id)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">{verifyContactMutation.isPending && verifyContactMutation.variables === lead.id ? 'Checking…' : 'Check phone & opening status'}</button>
                             </div>
-                          </div>
 
                           {lead.tags?.split(';').includes('needs-verification') && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-600 dark:text-amber-300"><strong>Needs verification</strong><p>No website recorded. Website and contact checks are incomplete.</p></div>}
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
@@ -439,6 +447,8 @@ const Crm: React.FC = () => {
                               {columns.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
                             </select>
                           </label>
+                            </div>
+                          </details>
                         </motion.div>
                       );
                     })

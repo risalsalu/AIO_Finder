@@ -55,6 +55,8 @@ Do not treat blank website fields, valid phone formatting, a WhatsApp account, a
 
 ## CRM behavior already implemented
 
+- Each client card starts collapsed. **Expand card / Collapse card** independently toggles verification details and status controls; clicking the client header opens the full record.
+
 - Clicking a saved phone or **Open WhatsApp** opens a `wa.me` chat. The user taps the name/number in WhatsApp to see the profile. Opening a link sends no message and does not verify the lead.
 - **Mark manually verified** asks for confirmation and appends a dated WhatsApp-profile review to notes. It does not silently establish independent verification or prove website need.
 - Prepared outreach/call controls retain contact-readiness checks. The plain profile-review link is distinct from prepared outreach.
