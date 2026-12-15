@@ -110,6 +110,7 @@ const Crm: React.FC = () => {
   const [addClientOpen, setAddClientOpen] = useState(false);
   const [draggedLead, setDraggedLead] = useState<string | null>(null);
   const [dropColumn, setDropColumn] = useState<number | null>(null);
+  const [collapsedStages, setCollapsedStages] = useState<Record<number, boolean>>({});
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [detailsForm, setDetailsForm] = useState({ name: '', category: '', phone: '', email: '', website: '', city: '', address: '' });
   const [aiPitch, setAiPitch] = useState<{ salesHook: string; recommendedService: string; whatsappPitch: string; emailSubject: string; emailBody: string; callOpener: string } | null>(null);
@@ -365,15 +366,23 @@ const Crm: React.FC = () => {
                 onDrop={e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id === draggedLead && leads?.some(l => l.id === id && l.status !== col.id) && !updateStatusMutation.isPending) updateStatusMutation.mutate({ id, status: col.id }); setDraggedLead(null); setDropColumn(null); }}
                 className={`min-w-0 flex flex-col bg-secondary/10 border rounded-2xl p-3 transition-colors ${dropColumn === col.id ? 'border-primary bg-primary/10' : 'border-border'}`}>
                 {/* Column header */}
-                <div className={`p-3 border rounded-xl flex justify-between items-center ${col.color} mb-4 font-bold text-sm tracking-tight shrink-0 shadow-sm`}>
+                <button
+                  type="button"
+                  aria-expanded={!collapsedStages[col.id]}
+                  aria-controls={`stage-leads-${col.id}`}
+                  aria-label={`${collapsedStages[col.id] ? 'Expand' : 'Collapse'} ${col.label} stage`}
+                  onClick={() => setCollapsedStages(current => ({ ...current, [col.id]: !current[col.id] }))}
+                  className={`w-full p-3 border rounded-xl flex justify-between items-center gap-2 ${col.color} font-bold text-sm tracking-tight shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+                >
                   <span>{col.label}</span>
-                  <span className="bg-foreground/10 px-2.5 py-0.5 rounded-full text-xs text-foreground">
+                  <span className="ml-auto bg-foreground/10 px-2.5 py-0.5 rounded-full text-xs text-foreground">
                     {columnLeads.length}
                   </span>
-                </div>
+                  <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${collapsedStages[col.id] ? '' : 'rotate-180'}`} />
+                </button>
 
                 {/* Column leads lists */}
-                <div className="space-y-3">
+                <div id={`stage-leads-${col.id}`} hidden={!!collapsedStages[col.id]} className="mt-4 space-y-3">
                   {columnLeads.length === 0 ? (
                     <div className="h-24 border border-dashed border-border rounded-xl flex items-center justify-center">
                       <span className="text-xs text-muted-foreground">No leads in column</span>
@@ -403,15 +412,6 @@ const Crm: React.FC = () => {
                             </p>
                             <p className="mt-2 text-xs text-muted-foreground">{lead.business.city || lead.business.address}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{lead.business.phone || lead.business.email || 'Contact details missing'}</p>
-                          </div>
-                          <details className="group/card" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-                              <span className="group-open/card:hidden">Expand card</span>
-                              <span className="hidden group-open/card:inline">Collapse card</span>
-                              <span className="sr-only"> for {lead.business.name}</span>
-                              <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open/card:rotate-180" />
-                            </summary>
-                            <div className="mt-3 space-y-3">
                             <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
                               <p className={`text-xs ${contactReady(lead.business) ? 'text-emerald-400' : 'text-amber-400'}`}>{contactReady(lead.business) ? lead.business.contactVerification?.state === 'WebsiteMatched' ? 'Official website match — human reviewed' : 'Phone matches Google Places' : lead.business.contactVerification?.state === 'Conflict' ? 'Phone conflict — outreach paused' : 'Phone unconfirmed — check before outreach'}</p>
                               {lead.business.contactVerification && <p className="text-xs text-muted-foreground">{lead.business.contactVerification.message}</p>}
@@ -419,6 +419,7 @@ const Crm: React.FC = () => {
                               <button type="button" onClick={() => setSelectedLeadId(lead.id)} className="rounded-lg bg-primary/15 border border-primary/30 px-3 py-2 text-xs font-semibold text-primary">Agent website check</button>
                               <button type="button" disabled={verifyContactMutation.isPending} onClick={() => verifyContactMutation.mutate(lead.id)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50">{verifyContactMutation.isPending && verifyContactMutation.variables === lead.id ? 'Checking…' : 'Check phone & opening status'}</button>
                             </div>
+                          </div>
 
                           {lead.tags?.split(';').includes('needs-verification') && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-600 dark:text-amber-300"><strong>Needs verification</strong><p>No website recorded. Website and contact checks are incomplete.</p></div>}
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
@@ -447,8 +448,6 @@ const Crm: React.FC = () => {
                               {columns.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
                             </select>
                           </label>
-                            </div>
-                          </details>
                         </motion.div>
                       );
                     })

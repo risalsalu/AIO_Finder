@@ -55,7 +55,7 @@ Do not treat blank website fields, valid phone formatting, a WhatsApp account, a
 
 ## CRM behavior already implemented
 
-- Each client card starts collapsed. **Expand card / Collapse card** independently toggles verification details and status controls; clicking the client header opens the full record.
+- Each pipeline stage header has an independent expand/collapse dropdown with its client count always visible. Stages start expanded. Collapsing a stage hides its client list without changing records; individual client cards retain their full content.
 
 - Clicking a saved phone or **Open WhatsApp** opens a `wa.me` chat. The user taps the name/number in WhatsApp to see the profile. Opening a link sends no message and does not verify the lead.
 - **Mark manually verified** asks for confirmation and appends a dated WhatsApp-profile review to notes. It does not silently establish independent verification or prove website need.
