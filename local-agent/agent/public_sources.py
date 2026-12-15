@@ -12,27 +12,43 @@ from .fetcher import FetchError, UnsafeUrl
 from .models import Contract
 from pydantic import Field
 
+_account_retry_after = 0.0
+
 
 def reserve_credit():
+    import time
+    global _account_retry_after
     key = os.getenv('TAVILY_API_KEY', '').strip()
-    if key:
-        from .web_search import NoRedirect
-        try:
-            request = urllib.request.Request('https://api.tavily.com/usage', headers={'Authorization':'Bearer '+key})
-            with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(request, timeout=8) as response:
-                account = json.loads(response.read(64000))['account']
-            if account.get('current_plan') != 'Researcher' or account.get('paygo_usage',0) != 0 or account.get('paygo_limit') not in (None,0) or account['plan_usage'] >= min(900,account['plan_limit']-5):
-                raise FetchError('Free-only account allowance unavailable; no paid search allowed.')
-        except (OSError,ValueError,KeyError,TypeError):
-            raise FetchError('Cannot confirm free account allowance; search paused.') from None
     path = os.getenv('RAG_USAGE_PATH', '/data/rag-usage.sqlite3')
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(path, timeout=5) as db:
+    with sqlite3.connect(path, timeout=15) as db:
         db.execute('CREATE TABLE IF NOT EXISTS free_search_month (month TEXT PRIMARY KEY, credits INTEGER NOT NULL)')
+        db.execute('CREATE TABLE IF NOT EXISTS free_account_allowance (month TEXT PRIMARY KEY, checked REAL, ceiling INTEGER)')
         db.execute('BEGIN IMMEDIATE')
         month = datetime.now(timezone.utc).strftime('%Y-%m')
         row = db.execute('SELECT credits FROM free_search_month WHERE month=?', (month,)).fetchone()
-        if row and row[0] >= 900:
+        used = row[0] if row else 0
+        ceiling = 900
+        if key:
+            cached = db.execute('SELECT checked,ceiling FROM free_account_allowance WHERE month=?', (month,)).fetchone()
+            if cached and time.time()-cached[0] < 600:
+                ceiling = min(ceiling,cached[1])
+            else:
+                if time.time() < _account_retry_after:
+                    raise FetchError('Free account check is cooling down after provider rate limiting.')
+                from .web_search import NoRedirect
+                try:
+                    request = urllib.request.Request('https://api.tavily.com/usage', headers={'Authorization':'Bearer '+key})
+                    with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(request, timeout=8) as response:
+                        account = json.loads(response.read(64000))['account']
+                    if account.get('current_plan') != 'Researcher' or account.get('paygo_usage',0) != 0 or account.get('paygo_limit') not in (None,0):
+                        raise FetchError('Free-only account unavailable; no paid search allowed.')
+                    ceiling = min(900,used+max(0,min(900,account['plan_limit'])-account['plan_usage']-5))
+                    db.execute('INSERT INTO free_account_allowance VALUES (?,?,?) ON CONFLICT(month) DO UPDATE SET checked=excluded.checked,ceiling=excluded.ceiling', (month,time.time(),ceiling))
+                except (OSError,ValueError,KeyError,TypeError):
+                    _account_retry_after = time.time()+65
+                    raise FetchError('Cannot confirm free account allowance; search paused.') from None
+        if used >= ceiling:
             raise FetchError('Free monthly search allowance reached; no paid fallback.')
         db.execute('INSERT INTO free_search_month VALUES (?,1) ON CONFLICT(month) DO UPDATE SET credits=credits+1', (month,))
 

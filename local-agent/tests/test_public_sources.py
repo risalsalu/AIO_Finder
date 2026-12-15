@@ -26,3 +26,17 @@ def test_wrong_phone_city_or_name_never_verifies():
 def test_snippet_without_fetched_structured_facts_is_not_a_lead():
     with patch('agent.public_sources.search',return_value=['https://one.example/a']):
         assert discover(SimpleNamespace(city='Kochi',category='interior designer'),lambda u:Page(u,'Acme Interiors Kochi phone 9876543210'))==[]
+
+def test_free_account_check_is_cached_but_each_search_reserves_credit():
+    import tempfile, os, sqlite3
+    from unittest.mock import MagicMock
+    from agent.public_sources import reserve_credit
+    with tempfile.TemporaryDirectory() as directory:
+        path=directory+'/usage.db'
+        opener=MagicMock()
+        opener.open.return_value.__enter__.return_value.read.return_value=json.dumps({'account':{'current_plan':'Researcher','plan_usage':100,'plan_limit':1000,'paygo_usage':0,'paygo_limit':None}}).encode()
+        with patch.dict(os.environ,{'RAG_USAGE_PATH':path,'TAVILY_API_KEY':'test-only'}), patch('urllib.request.build_opener',return_value=opener):
+            for _ in range(3):reserve_credit()
+        assert opener.open.call_count==1
+        with sqlite3.connect(path) as db:
+            assert db.execute('SELECT credits FROM free_search_month').fetchone()[0]==3
