@@ -19,6 +19,20 @@ namespace LocalLeadAi.UnitTests;
 
 public class DailyQualificationTests
 {
+    [Fact]
+    public async Task NewSearchPreservesEarlierReviewCandidates()
+    {
+        using var db = Db();
+        var service = new DailyQualificationService(db, new Mock<IDailyEvidenceSource>().Object);
+        var previous = new ScheduledPotentialLeadRecord(Guid.NewGuid(), "Kerala", "Kochi", "Kerala", "builder", "Website", 45, "Medium", true, DateTime.UtcNow);
+        var healthcare = previous with { BusinessId = Guid.NewGuid(), MatchedCategory = "clinic" };
+        await service.SaveCandidatesAsync([previous]);
+        await service.SaveCandidatesAsync([healthcare]);
+        var saved = await DailyQualificationService.CandidatesAsync(db);
+        Assert.Contains(saved, r => r.BusinessId == previous.BusinessId);
+        Assert.Contains(saved, r => r.BusinessId == healthcare.BusinessId);
+        Assert.Equal(2, saved.Length);
+    }
     private static AppDbContext Db() => new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private static Business Business() => new() { Name = "Example Dental", Category = "dentist", City = "Kochi", Phone = "+919847011111",
         GooglePlaceId = "osm-node-9001", Latitude = 9.93, Longitude = 76.26 };

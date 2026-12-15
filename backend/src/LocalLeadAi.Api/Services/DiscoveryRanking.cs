@@ -42,7 +42,7 @@ public static class DiscoveryRanking
         // Use provider category fields, not a business name or the requested search keyword.
         var category = Regex.Replace($"{b.Category} {b.Subcategory}".ToLowerInvariant(), @"[_-]+", " ");
         bool Fits(string pattern) => Regex.IsMatch(category, @"\b(?:" + pattern + @")\b");
-        if (Fits(@"clinic|clinics|doctor|doctors|dentist|dentists|dental|dentistry"))
+        if (Fits(@"clinic|clinics|doctor|doctors|dentist|dentists|dental|dentistry|hospital|hospitals|medical centre|medical center|healthcare"))
             return "Clinic or dental practice: service information and appointment enquiries.";
         if (Fits(@"builder|builders|building contractor|construction company|construction|architect|architects|architecture|interior designer|interior design|interior decoration|interior decorator"))
             return "Building or design service: project portfolio and quotation enquiries.";

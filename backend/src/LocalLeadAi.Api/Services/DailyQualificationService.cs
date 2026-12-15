@@ -81,8 +81,13 @@ public class DailyQualificationService(AppDbContext db, IDailyEvidenceSource sou
         catch (JsonException) { return []; }
     }
 
-    public async Task SaveCandidatesAsync(ScheduledPotentialLeadRecord[] records, CancellationToken ct = default) =>
-        await SaveAsync(CandidatesKey, records.Take(CandidateLimit).ToArray(), DateTime.UtcNow.AddDays(7), ct);
+    public async Task SaveCandidatesAsync(ScheduledPotentialLeadRecord[] records, CancellationToken ct = default)
+    {
+        var existing = await CandidatesAsync(db);
+        var combined = existing.Concat(records).GroupBy(r => r.BusinessId)
+            .Select(g => g.OrderByDescending(r => r.DiscoveredAt).First()).ToArray();
+        await SaveAsync(CandidatesKey, combined, DateTime.UtcNow.AddDays(30), ct);
+    }
 
     public Task ProgressAsync(string status, int total, int completed, CancellationToken ct = default) =>
         SaveAsync(BatchKey, new { status, total, completed }, DateTime.UtcNow.AddDays(7), ct);

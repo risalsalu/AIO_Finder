@@ -94,7 +94,7 @@ def listings(urls, fetcher):
                     continue
                 types = obj.get('@type',[])
                 types = [types] if isinstance(types,str) else types
-                if not isinstance(types,list) or not any(str(t).endswith(('LocalBusiness','GeneralContractor','HomeAndConstructionBusiness','ProfessionalService','InteriorDesignService','Organization')) for t in types):
+                if not isinstance(types,list) or not any(str(t).endswith(('LocalBusiness','GeneralContractor','HomeAndConstructionBusiness','ProfessionalService','InteriorDesignService','Organization','MedicalClinic','MedicalBusiness','Dentist','Physician','Hospital')) for t in types):
                     continue
                 text = ' '.join(str(v) for v in address.values() if isinstance(v,(str,int)))
                 yield {'name':name[:180], 'phone':phone,'address':text[:400], 'city':str(address.get('addressLocality',''))[:120],
@@ -111,10 +111,15 @@ class PublicSearch(Contract):
 
 def discover(request, fetcher):
     rows=[]
+    health = bool(re.search(r'clinic|health|dentist|dental|hospital|medical',request.category,re.I))
     for row in listings(search(f'{request.category} {request.city} Kerala business contact address'),fetcher):
-        if not city_matches(request.city,row['address']) or not re.search(r'interior|contractor|construction|builder',row['category'],re.I):
+        pattern = r'clinic|healthcare|dentist|dental|physician|hospital|medical' if health else r'interior|contractor|construction|builder'
+        if not city_matches(request.city,row['address']) or not re.search(pattern,row['category'],re.I):
             continue
-        row['category'] = 'interior designer' if re.search(r'interior',row['category'],re.I) else 'construction contractor'
+        if health:
+            row['category'] = 'dentist' if re.search(r'dental|dentist',row['category'],re.I) else 'hospital' if re.search(r'hospital',row['category'],re.I) else 'clinic'
+        else:
+            row['category'] = 'interior designer' if re.search(r'interior',row['category'],re.I) else 'construction contractor'
         if not any(r['phone']==row['phone'] for r in rows): rows.append(row)
     return rows[:8]
 

@@ -40,3 +40,11 @@ def test_free_account_check_is_cached_but_each_search_reserves_credit():
         assert opener.open.call_count==1
         with sqlite3.connect(path) as db:
             assert db.execute('SELECT credits FROM free_search_month').fetchone()[0]==3
+
+def test_clinics_are_discovered_from_their_own_structured_category():
+    with patch('agent.public_sources.search',return_value=['https://clinic.example/a']):
+        obj={'@type':'MedicalClinic','name':'Sample Clinic','telephone':'+919876543210','address':{'addressLocality':'Kochi'}}
+        fetch=lambda u:Page(u,'<script type="application/ld+json">'+json.dumps(obj)+'</script>')
+        rows=discover(SimpleNamespace(city='Kochi',category='clinic'),fetch)
+        assert len(rows)==1 and rows[0]['category']=='clinic'
+        assert discover(SimpleNamespace(city='Kochi',category='builder'),fetch)==[]
