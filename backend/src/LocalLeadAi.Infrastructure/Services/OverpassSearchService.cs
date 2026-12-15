@@ -236,6 +236,8 @@ out center;
                 filters.Add("[\"tourism\"~\"hotel|guest_house|hostel|resort|apartment\"]");
                 break;
             case "builder":
+            case "construction contractor":
+            case "contractor":
                 filters.Add("[\"office\"~\"^(construction_company|architect)$\"]");
                 filters.Add("[\"craft\"~\"^(builder|building_contractor)$\"]");
                 break;

@@ -43,6 +43,8 @@ def tavily_search(request):
         from .discovery import candidate_url, business_domain, DIRECTORIES
         urls=[]
         for query in queries:
+            from .public_sources import reserve_credit
+            reserve_credit()
             payload={'query':query,'search_depth':'basic','max_results':10,'country':'india',
                      'exact_match':True,'include_answer':False,'include_raw_content':False,
                      'exclude_domains':list(DIRECTORIES)[:50]}

@@ -15,7 +15,16 @@ public class DailyEvidenceSource(LocalAgentClient agent, IHttpClientFactory clie
         if (BusinessQuality.PermanentlyClosed(b.BusinessStatus)) return new("Closed", "Existing source reports permanently closed.");
         var key = config["Google:VerificationApiKey"];
         if (string.IsNullOrWhiteSpace(key)) key = config["Google:ApiKey"];
-        if (string.IsNullOrWhiteSpace(key)) return new("Unavailable", "Independent Google Places verification is not configured; official website evidence is required.");
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            try
+            {
+                var proof = await agent.VerifyPublicAsync(b, ct);
+                return new(proof.State, proof.Message, proof.Phone, proof.Website, proof.SourceUrl);
+            }
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException)
+            { return new("Unavailable", "Free public-source verification unavailable; no match inferred."); }
+        }
         try
         {
             using var client = clients.CreateClient(); client.Timeout = TimeSpan.FromSeconds(12);

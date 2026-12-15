@@ -23,6 +23,7 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
     private readonly IRecurringJobManager _recurringJobs;
     private readonly ILogger<ScheduledDiscoveryService> _logger;
     private readonly DailyQualificationService _qualification;
+    private readonly LocalLeadAi.Infrastructure.Services.LocalAgentClient? _publicAgent;
 
     public static readonly ScheduledDiscoveryHub[] KeralaHubs =
     [
@@ -81,13 +82,15 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
         INearbySearchService nearbySearch,
         IRecurringJobManager recurringJobs,
         ILogger<ScheduledDiscoveryService> logger,
-        DailyQualificationService qualification)
+        DailyQualificationService qualification,
+        LocalLeadAi.Infrastructure.Services.LocalAgentClient? publicAgent = null)
     {
         _db = db;
         _nearbySearch = nearbySearch;
         _recurringJobs = recurringJobs;
         _logger = logger;
         _qualification = qualification;
+        _publicAgent = publicAgent;
     }
 
     public static string NormalizeRegion(string? region) =>
@@ -236,7 +239,10 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
-                        var discovered = await _nearbySearch.SearchNearbyAsync(category, hub.Latitude, hub.Longitude, hub.RadiusKm);
+                        IReadOnlyList<Business> discovered;
+                        try { discovered = await _nearbySearch.SearchNearbyAsync(category, hub.Latitude, hub.Longitude, hub.RadiusKm); }
+                        catch (HttpRequestException) when (_publicAgent != null)
+                        { discovered = await _publicAgent.DiscoverPublicAsync(category, hub.Name.Split(" (")[0], cancellationToken); }
                         hubHadSuccess = true;
                         totalScanned += discovered.Count;
 
@@ -383,6 +389,25 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
     }
 
     private async Task<List<Business>> PersistDiscoveredBusinessesAsync(IReadOnlyList<Business> discovered, ScheduledDiscoveryHub hub, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return await PersistDiscoveredBatchAsync(discovered, hub, ct); }
+            catch (DbUpdateException e) when (attempt < 2 && e.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: "IX_Businesses_GooglePlaceId" })
+            {
+                // A concurrent search may have saved the same provider ID. Reload
+                // it instead of carrying failed inserts into every later hub.
+                _db.ChangeTracker.Clear();
+            }
+            catch
+            {
+                _db.ChangeTracker.Clear();
+                throw;
+            }
+        }
+    }
+
+    private async Task<List<Business>> PersistDiscoveredBatchAsync(IReadOnlyList<Business> discovered, ScheduledDiscoveryHub hub, CancellationToken ct)
     {
         var saved = new List<Business>();
         if (discovered.Count == 0) return saved;

@@ -22,6 +22,8 @@ public static class DiscoveryRanking
 
     public static ListingSource? Source(Business b, DateTime? observedAt = null, bool cached = true)
     {
+        if (!b.IsDemo && !string.IsNullOrWhiteSpace(b.Name) && !BusinessQuality.PermanentlyClosed(b.BusinessStatus) && b.GooglePlaceId?.StartsWith("public:") == true && Uri.TryCreate(b.GooglePlaceId[7..], UriKind.Absolute, out var publicUrl) && publicUrl.Scheme is "https" or "http" && string.IsNullOrEmpty(publicUrl.UserInfo))
+            return new("Public business listing", publicUrl.AbsoluteUri, observedAt, cached);
         if (b.IsDemo || string.IsNullOrWhiteSpace(b.Name) || BusinessQuality.PermanentlyClosed(b.BusinessStatus)) return null;
         var match = Regex.Match(b.GooglePlaceId ?? "", @"^osm-(node|way|relation)-([1-9][0-9]*)$");
         if (match.Success) return new("OpenStreetMap", $"https://www.openstreetmap.org/{match.Groups[1].Value}/{match.Groups[2].Value}", observedAt, cached);
@@ -40,7 +42,7 @@ public static class DiscoveryRanking
         // Use provider category fields, not a business name or the requested search keyword.
         var category = Regex.Replace($"{b.Category} {b.Subcategory}".ToLowerInvariant(), @"[_-]+", " ");
         bool Fits(string pattern) => Regex.IsMatch(category, @"\b(?:" + pattern + @")\b");
-        if (Fits(@"clinic|clinics|doctor|doctors|dentist|dentists|dental|dentistry"))
+        if (Fits(@"clinic|clinics|doctor|doctors|dentist|dentists|dental|dentistry|hospital|hospitals|medical centre|medical center|healthcare"))
             return "Clinic or dental practice: service information and appointment enquiries.";
         if (Fits(@"builder|builders|building contractor|construction company|construction|architect|architects|architecture|interior designer|interior design|interior decoration|interior decorator"))
             return "Building or design service: project portfolio and quotation enquiries.";

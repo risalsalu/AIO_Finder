@@ -31,6 +31,22 @@ public sealed class AgentRagException(int statusCode, string message) : Exceptio
 
 public sealed class LocalAgentClient
 {
+    public record PublicEvidence(string State, string Message, string? Phone = null, string? Website = null, string? SourceUrl = null);
+    public record PublicListing(string Name, string Phone, string Address, string City, string Category, string? Website, string Source);
+    public async Task<PublicEvidence> VerifyPublicAsync(Business b, CancellationToken ct)
+    {
+        using var response = await _http.PostAsJsonAsync("v1/public/verify", new { businessId = b.Id, name = b.Name, city = b.City ?? "", category = b.Category ?? "", phone = b.Phone }, ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<PublicEvidence>(cancellationToken: ct) ?? new("Unconfirmed", "No public evidence.");
+    }
+    public async Task<IReadOnlyList<Business>> DiscoverPublicAsync(string category, string city, CancellationToken ct)
+    {
+        using var response = await _http.PostAsJsonAsync("v1/public/discover", new { category, city }, ct);
+        response.EnsureSuccessStatusCode();
+        var rows = await response.Content.ReadFromJsonAsync<PublicListing[]>(cancellationToken: ct) ?? [];
+        return rows.Where(r => Uri.TryCreate(r.Source, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" && r.Source.Length <= 240)
+            .Select(r => new Business { GooglePlaceId = "public:" + r.Source, Name = r.Name, Phone = r.Phone, Address = r.Address, City = r.City, State = "Kerala", Country = "India", Category = r.Category, Website = r.Website }).ToArray();
+    }
     private readonly HttpClient _http;
     private readonly LocalAgentOptions _options;
     private readonly IConfiguration _configuration;

@@ -12,6 +12,7 @@ from .fetcher import FetchError, Page, UnsafeUrl, fetch_page
 from .models import AuditRequest, AuditResult
 from .contacts import ContactRequest, ContactResult, check_contact
 from .discovery import DiscoveryRequest, DiscoveryResult, discover_contact
+from .public_sources import PublicSearch
 from .rag import (
     SalesDraftRequest,
     SalesDraftResult,
@@ -102,6 +103,18 @@ def create_app(
             return discover_contact(request, fetcher)
         finally:
             slots.release()
+
+    @app.post("/v1/public/discover", dependencies=[Depends(authenticate)])
+    def public_discover(request: PublicSearch):
+        from .public_sources import discover
+        try: return discover(request, lambda url: fetch_page(url, max_seconds=5))
+        except FetchError as exc: raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    @app.post("/v1/public/verify", dependencies=[Depends(authenticate)])
+    def public_verify(request: DiscoveryRequest):
+        from .public_sources import verify
+        try: return verify(request, lambda url: fetch_page(url, max_seconds=5))
+        except FetchError as exc: raise HTTPException(status_code=503, detail=str(exc)) from None
 
     @app.post("/v1/rag/answer", response_model=RagResult, dependencies=[Depends(authenticate)])
     def rag_answer(request: RagRequest):
