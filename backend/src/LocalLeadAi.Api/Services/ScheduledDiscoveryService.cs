@@ -23,6 +23,7 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
     private readonly IRecurringJobManager _recurringJobs;
     private readonly ILogger<ScheduledDiscoveryService> _logger;
     private readonly DailyQualificationService _qualification;
+    private readonly LocalLeadAi.Infrastructure.Services.LocalAgentClient? _publicAgent;
 
     public static readonly ScheduledDiscoveryHub[] KeralaHubs =
     [
@@ -81,13 +82,15 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
         INearbySearchService nearbySearch,
         IRecurringJobManager recurringJobs,
         ILogger<ScheduledDiscoveryService> logger,
-        DailyQualificationService qualification)
+        DailyQualificationService qualification,
+        LocalLeadAi.Infrastructure.Services.LocalAgentClient? publicAgent = null)
     {
         _db = db;
         _nearbySearch = nearbySearch;
         _recurringJobs = recurringJobs;
         _logger = logger;
         _qualification = qualification;
+        _publicAgent = publicAgent;
     }
 
     public static string NormalizeRegion(string? region) =>
@@ -236,7 +239,10 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
                     cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
-                        var discovered = await _nearbySearch.SearchNearbyAsync(category, hub.Latitude, hub.Longitude, hub.RadiusKm);
+                        IReadOnlyList<Business> discovered;
+                        try { discovered = await _nearbySearch.SearchNearbyAsync(category, hub.Latitude, hub.Longitude, hub.RadiusKm); }
+                        catch (HttpRequestException) when (_publicAgent != null)
+                        { discovered = await _publicAgent.DiscoverPublicAsync(category, hub.Name.Split(" (")[0], cancellationToken); }
                         hubHadSuccess = true;
                         totalScanned += discovered.Count;
 

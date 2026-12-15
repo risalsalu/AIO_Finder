@@ -132,7 +132,7 @@ public class DailyQualificationService(AppDbContext db, IDailyEvidenceSource sou
         {
             var provider = await source.VerifyBusinessAsync(b, ct);
             if (SafeUrl(provider.SourceUrl)) urls.Add(provider.SourceUrl!);
-            businessVerified = provider.State == "Operational";
+            businessVerified = provider.State is "Operational" or "Corroborated";
             checks.Add(new("Verify business", businessVerified ? "Passed" : "Review", provider.Message));
             if (provider.State == "Closed") return await Finish("Excluded");
             if (provider.State is "Ambiguous" or "NotOperational") return await Finish("Review");
@@ -195,11 +195,11 @@ public class DailyQualificationService(AppDbContext db, IDailyEvidenceSource sou
                 : "Search was incomplete, a URL could not be checked, or an existing website remains unresolved."));
             contactVerified = businessVerified && BusinessQuality.PhonesMatch(b.Phone, provider.Phone);
             checks.Add(new("Check contact", contactVerified ? "Passed" : "Review", contactVerified
-                ? "Saved phone matches the independently resolved operational business listing."
+                ? "Saved phone matches independently corroborated business evidence. Operating status remains a separate check."
                 : "No independent matching business phone established; format alone is not verification."));
             if (!searched || !businessVerified || !contactVerified) return await Finish("Review");
             checks.Add(new("Assess website need", "Passed", "Priority business has a corroborated contact and no official website established after search. Need remains a prospecting signal."));
-            evidence.Add("Operational business identity and public phone corroborated with the independent provider.");
+            evidence.Add("Business identity and public phone corroborated with independent public evidence; operating status and buying interest require confirmation.");
             evidence.Add("No official website established after a completed search; this does not prove there is no website.");
             evidence.Add(DiscoveryRanking.DailyWebsiteFit(b)!);
             evidence.Add("Need and buying interest require owner confirmation.");
