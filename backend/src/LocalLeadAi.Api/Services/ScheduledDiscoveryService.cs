@@ -384,6 +384,25 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
 
     private async Task<List<Business>> PersistDiscoveredBusinessesAsync(IReadOnlyList<Business> discovered, ScheduledDiscoveryHub hub, CancellationToken ct)
     {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return await PersistDiscoveredBatchAsync(discovered, hub, ct); }
+            catch (DbUpdateException e) when (attempt < 2 && e.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: "IX_Businesses_GooglePlaceId" })
+            {
+                // A concurrent search may have saved the same provider ID. Reload
+                // it instead of carrying failed inserts into every later hub.
+                _db.ChangeTracker.Clear();
+            }
+            catch
+            {
+                _db.ChangeTracker.Clear();
+                throw;
+            }
+        }
+    }
+
+    private async Task<List<Business>> PersistDiscoveredBatchAsync(IReadOnlyList<Business> discovered, ScheduledDiscoveryHub hub, CancellationToken ct)
+    {
         var saved = new List<Business>();
         if (discovered.Count == 0) return saved;
 
