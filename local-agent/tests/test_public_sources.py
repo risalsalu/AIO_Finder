@@ -48,3 +48,13 @@ def test_clinics_are_discovered_from_their_own_structured_category():
         rows=discover(SimpleNamespace(city='Kochi',category='clinic'),fetch)
         assert len(rows)==1 and rows[0]['category']=='clinic'
         assert discover(SimpleNamespace(city='Kochi',category='builder'),fetch)==[]
+
+def test_named_detail_pages_can_corroborate_labelled_contact_without_schema():
+    request=SimpleNamespace(name='Example Printing',city='Kochi',phone='9876543210',category='printing')
+    html='<title>Example Printing Kochi</title><h1>Example Printing</h1><p>Kochi</p><p>Phone: +91 9876543210</p>'
+    with patch('agent.public_sources.search',return_value=['https://one.example/detail','https://two.example/detail']):
+        assert verify(request,lambda u:Page(u,html))['state']=='Corroborated'
+        assert verify(request,lambda u:Page(u,html.replace('Example Printing','Other Printing')))['state']=='Unconfirmed'
+        assert verify(request,lambda u:Page(u,html.replace('9876543210','9000000000')))['state']=='Unconfirmed'
+    with patch('agent.public_sources.search',return_value=['https://one.example/search/all','https://two.example/category/printers']):
+        assert verify(request,lambda u:Page(u,html))['state']=='Unconfirmed'

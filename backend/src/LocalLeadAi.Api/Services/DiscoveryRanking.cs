@@ -56,6 +56,8 @@ public static class DiscoveryRanking
             return "Home service: service areas and booking or quotation enquiries.";
         if (Fits(@"manufacturer|manufacturers|manufacturing|wholesale|wholesaler|wholesalers|trade"))
             return "Manufacturer or wholesaler: product catalogue and quotation enquiries.";
+        if (Fits(@"furniture|modular kitchen|solar|waterproofing|roofing|fabrication|aluminium|upvc|glass|landscaping|garden|cctv|security|fire safety|water treatment|printing|signage|car detailing|car wash|car repair|auto repair|garage|equipment rental|tool rental|laundry|moving|movers|tailor|tailoring|boutique|cake|pet boarding|pet grooming|surveying|specialist services"))
+            return "Specialist business: portfolio, service or product details and quotation enquiries; owner need remains unconfirmed.";
         return null;
     }
 

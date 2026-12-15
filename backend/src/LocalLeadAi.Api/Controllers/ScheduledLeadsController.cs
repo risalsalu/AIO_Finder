@@ -143,7 +143,7 @@ public class ScheduledLeadsController : ControllerBase
             .OrderByDescending(x => x.Ranked.Recommended.Score)
             .ThenByDescending(x => x.Meta?.DiscoveredAt ?? DateTime.MinValue)
             .ThenByDescending(x => x.Ranked.HasContact)
-            .Take(20)
+            .Take(50)
             .ToArray();
 
         var paged = items.Skip((page - 1) * pageSize).Take(pageSize).Select(x => new

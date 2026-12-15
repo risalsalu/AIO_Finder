@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 import urllib.request
-from .contacts import ContactPage, name_matches, city_matches, phone_number
+from .contacts import ContactPage, name_matches, city_matches, phone_number, normalized, labelled_phones
 from .fetcher import FetchError, UnsafeUrl
 from .models import Contract
 from pydantic import Field
@@ -80,7 +80,7 @@ def objects(value):
             yield from objects(v)
 
 
-def listings(urls, fetcher):
+def listings(urls, fetcher, identity=None):
     from .discovery import candidate_url
     for url in urls[:8]:
         try:
@@ -88,13 +88,26 @@ def listings(urls, fetcher):
             parser = ContactPage(); parser.feed(page.html)
             if re.search(r'permanently\s+closed|no longer\s+(?:operating|in business)', ' '.join(parser.text), re.I):
                 continue
+            if identity is not None:
+                import html
+                text=' '.join(parser.text)
+                title=re.search(r'<title[^>]*>(.*?)</title>',page.html,re.I|re.S)
+                heading=re.search(r'<h1[^>]*>(.*?)</h1>',page.html,re.I|re.S)
+                headings=' '.join(html.unescape(re.sub('<[^>]+>',' ',m.group(1))) for m in (title,heading) if m)
+                exact_name=normalized(identity.name)
+                wanted=phone_number(identity.phone or '')
+                aggregate=bool(re.search(r'/search(?:[/?]|$)|/category/|/nct-|/top-',page.url,re.I))
+                if not aggregate and len(exact_name)>=5 and exact_name in normalized(headings) and city_matches(identity.city,headings+' '+text) and wanted and wanted in (parser.phones|labelled_phones(text)):
+                    from .discovery import business_domain
+                    yield {'name':identity.name,'phone':wanted,'address':identity.city,'city':identity.city,'category':identity.category,
+                        'website':page.url if candidate_url(page.url) and business_domain(identity.name,page.url) else None,'source':page.url}
             for obj in objects(parser.structured):
                 name, phone, address = obj.get('name'), phone_number(str(obj.get('telephone',''))), obj.get('address')
                 if not isinstance(name,str) or not phone or not isinstance(address,dict):
                     continue
                 types = obj.get('@type',[])
                 types = [types] if isinstance(types,str) else types
-                if not isinstance(types,list) or not any(str(t).endswith(('LocalBusiness','GeneralContractor','HomeAndConstructionBusiness','ProfessionalService','InteriorDesignService','Organization','MedicalClinic','MedicalBusiness','Dentist','Physician','Hospital')) for t in types):
+                if not isinstance(types,list) or not any(str(t).endswith(('LocalBusiness','GeneralContractor','HomeAndConstructionBusiness','ProfessionalService','InteriorDesignService','Organization','MedicalClinic','MedicalBusiness','Dentist','Physician','Hospital','Store','HVACBusiness','Plumber','Electrician','MovingCompany','AutoRepair','AutoWash','LodgingBusiness','Hotel','BedAndBreakfast','Caterer','EducationalOrganization')) for t in types):
                     continue
                 text = ' '.join(str(v) for v in address.values() if isinstance(v,(str,int)))
                 yield {'name':name[:180], 'phone':phone,'address':text[:400], 'city':str(address.get('addressLocality',''))[:120],
@@ -109,24 +122,39 @@ class PublicSearch(Contract):
     category: str = Field(min_length=2,max_length=120)
 
 
+CATEGORY_RULES = [
+    (r'interior|modular kitchen','interior designer'),
+    (r'building|builder|construction|renovation|architect|waterproof|roofing|fabricat|upvc|aluminium|glass work|pool contractor','construction contractor'),
+    (r'solar|security system|cctv|fire safety|water treatment|landscap|garden|plumb|electric|hvac|air.condition|refrigerat|pest|cleaning','home services'),
+    (r'furniture|manufacturer|manufacturing|commercial kitchen|printing|signage','manufacturer'),
+    (r'wholesale|distributor','wholesale'),
+    (r'photograph|wedding|cater|event planner|event management|event rental|lighting rental','wedding services'),
+    (r'homestay|guest.house|resort|hotel|lodging|bed.and.breakfast','homestay'),
+    (r'tuition|coaching|ielts|language|vocational|training|dance|music|art academy|sports coaching','coaching'),
+    (r'car.detail|auto.repair|car.wash|garage|laundry|moving|movers|equipment rental|tool rental|tailor|boutique|cake|pet.board|pet.groom|surveying','specialist services')]
+
+
 def discover(request, fetcher):
     rows=[]
     health = bool(re.search(r'clinic|health|dentist|dental|hospital|medical',request.category,re.I))
     for row in listings(search(f'{request.category} {request.city} Kerala business contact address'),fetcher):
-        pattern = r'clinic|healthcare|dentist|dental|physician|hospital|medical' if health else r'interior|contractor|construction|builder'
+        rule=next(((pattern,category) for pattern,category in CATEGORY_RULES if re.search(pattern,request.category,re.I)),None)
+        pattern = r'clinic|healthcare|dentist|dental|physician|hospital|medical' if health else rule[0] if rule else r'(?!)'
         if not city_matches(request.city,row['address']) or not re.search(pattern,row['category'],re.I):
             continue
         if health:
             row['category'] = 'dentist' if re.search(r'dental|dentist',row['category'],re.I) else 'hospital' if re.search(r'hospital',row['category'],re.I) else 'clinic'
         else:
-            row['category'] = 'interior designer' if re.search(r'interior',row['category'],re.I) else 'construction contractor'
+            row['category'] = rule[1]
         if not any(r['phone']==row['phone'] for r in rows): rows.append(row)
     return rows[:8]
 
 
 def verify(request, fetcher):
     rows=[]
-    for row in listings(search(f'"{request.name}" {request.city} Kerala contact phone'),fetcher):
+    for row in listings(search(f'"{request.name}" {request.city} Kerala contact phone'),fetcher,request):
+        if (urlsplit(row['source']).hostname or '').removeprefix('www.') in ('mapcarta.com','openstreetmap.org','yappe.in','maps.me'):
+            continue
         if not name_matches(request.name,row['name']) or not city_matches(request.city,row['address']):continue
         if row['phone'] != phone_number(request.phone or ''):continue
         rows.append(row)

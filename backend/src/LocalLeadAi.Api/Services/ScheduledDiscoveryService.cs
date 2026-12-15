@@ -318,7 +318,7 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
                 .OrderByDescending(l => l.RecommendedScore)
                 .ThenBy(l => l.HubName)
                 .ThenBy(l => l.BusinessId)
-                .Take(20)
+                .Take(50)
                 .ToArray();
 
             var summary = new ScheduledDiscoveryRunSummary(
@@ -430,13 +430,8 @@ public class ScheduledDiscoveryService : IScheduledDiscoveryService
 
             if (existingByPlaceId.TryGetValue(item.GooglePlaceId, out var existing))
             {
-                if (string.IsNullOrWhiteSpace(existing.Phone) && !string.IsNullOrWhiteSpace(item.Phone)) existing.Phone = item.Phone;
-                if (string.IsNullOrWhiteSpace(existing.Website) && !string.IsNullOrWhiteSpace(item.Website)) existing.Website = item.Website;
-                if (string.IsNullOrWhiteSpace(existing.Email) && !string.IsNullOrWhiteSpace(item.Email)) existing.Email = item.Email;
-                if (string.IsNullOrWhiteSpace(existing.City)) existing.City = item.City ?? hub.Name;
-                if (string.IsNullOrWhiteSpace(existing.State)) existing.State = item.State ?? hub.State;
-                if (string.IsNullOrWhiteSpace(existing.Country)) existing.Country = "India";
-                existing.UpdatedAt = DateTime.UtcNow;
+                // Keep previously saved facts unchanged. Contact or website
+                // corrections must go through the existing review workflow.
                 saved.Add(existing);
             }
             else

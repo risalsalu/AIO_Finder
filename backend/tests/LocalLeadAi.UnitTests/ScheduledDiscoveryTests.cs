@@ -20,7 +20,7 @@ namespace LocalLeadAi.UnitTests;
 public class ScheduledDiscoveryTests
 {
     [Fact]
-    public async Task DailyBatchCapsAtTwentyAndReplacesPreviousResults()
+    public async Task DailyBatchCapsAtFiftyAndReplacesPreviousShortlist()
     {
         using var db = Db();
         var provider = new Mock<INearbySearchService>();
@@ -28,16 +28,16 @@ public class ScheduledDiscoveryTests
         provider.Setup(p => p.SearchNearbyAsync(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<double>()))
             .ReturnsAsync((string category, double lat, double lng, double radius) =>
                 Math.Abs(lat - 9.9312) < .01 && category == "clinic"
-                    ? Enumerable.Range(1, 35).Select(i => new Business { Name = $"Candidate {round}-{i}", GooglePlaceId = $"osm-node-{10000 + round * 100 + i}", Category = "clinic", Phone = "+919847011111" }).ToArray()
+                    ? Enumerable.Range(1, 55).Select(i => new Business { Name = $"Candidate {round}-{i}", GooglePlaceId = $"osm-node-{10000 + round * 100 + i}", Category = "clinic", Phone = "+919847011111" }).ToArray()
                     : Array.Empty<Business>());
         var service = new ScheduledDiscoveryService(db, provider.Object, Mock.Of<IRecurringJobManager>(), NullLogger<ScheduledDiscoveryService>.Instance, Qualification(db));
         await service.RunScheduledDiscoveryAsync(manualTrigger: true);
         var first = await service.GetAllCapturedRecordsAsync();
-        Assert.Equal(20, first.Count);
+        Assert.Equal(50, first.Count);
         round++;
         await service.RunScheduledDiscoveryAsync(manualTrigger: true);
         var next = await service.GetAllCapturedRecordsAsync();
-        Assert.Equal(20, next.Count);
+        Assert.Equal(50, next.Count);
         Assert.Empty(first.Select(l => l.BusinessId).Intersect(next.Select(l => l.BusinessId)));
     }
 
