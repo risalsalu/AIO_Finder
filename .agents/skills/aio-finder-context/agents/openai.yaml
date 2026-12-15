@@ -1,0 +1,6 @@
+interface:
+  display_name: "AIO Finder project context"
+  short_description: "Load AIO Finder context with focused source routing"
+  default_prompt: "Use $aio-finder-context to read the project brief, inspect only the relevant files, and complete the requested AIO Finder task."
+policy:
+  allow_implicit_invocation: true
