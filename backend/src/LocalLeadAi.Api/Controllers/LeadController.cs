@@ -433,13 +433,32 @@ public partial class LeadController : ControllerBase
     }
 
     [HttpGet("export")]
-    public async Task<IActionResult> ExportLeads([FromQuery] string format = "csv")
+    public async Task<IActionResult> ExportLeads([FromQuery] string format = "csv", [FromQuery] LeadStatus? status = null,
+        [FromQuery] string? category = null, [FromQuery] string? city = null, [FromQuery] string? website = null,
+        [FromQuery] string? search = null)
     {
         if (!GetCurrentUserId().HasValue) return Unauthorized();
+        format = format.Trim().ToLowerInvariant();
+        if (!new[] { "csv", "excel", "xlsx", "json", "pdf" }.Contains(format)
+            || (status.HasValue && !Enum.IsDefined(status.Value))
+            || (website != null && website != "recorded" && website != "unrecorded"))
+            return BadRequest(new { message = "Invalid export format or filter." });
         var userId = GetCurrentUserId()!.Value;
         var isScopedToCompany = User.IsInRole("Admin") || CompanyContext.HasCompanyClaim(User);
         var company = isScopedToCompany ? CompanyContext.ResolveCompany(User, Request) : null;
-        var leads = await _unitOfWork.Leads.GetPagedLeadsAsync(null, isScopedToCompany ? null : userId, null, 0, 1000, company);
+        var all = new List<Lead>();
+        for (var skip = 0; ; skip += 1000)
+        {
+            var batch = await _unitOfWork.Leads.GetPagedLeadsAsync(status, isScopedToCompany ? null : userId, null, skip, 1000, company);
+            all.AddRange(batch);
+            if (batch.Count < 1000) break;
+        }
+        var leads = all.Where(l =>
+            (string.IsNullOrWhiteSpace(category) || string.Equals(l.Business.Category?.Trim(), category.Trim(), StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(city) || string.Equals(l.Business.City?.Trim(), city.Trim(), StringComparison.OrdinalIgnoreCase)) &&
+            (website == null || (website == "unrecorded") == string.IsNullOrWhiteSpace(l.Business.Website)) &&
+            (string.IsNullOrWhiteSpace(search) || new[] { l.Business.Name, l.Business.Phone, l.Business.Email, l.Tags }
+                .Any(value => value?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) == true))).ToList();
 
         if (format.ToLower() == "json")
         {
@@ -456,6 +475,7 @@ public partial class LeadController : ControllerBase
             var data = leads.Select(l => new {
                 LeadId = l.Id,
                 BusinessName = l.Business.Name,
+                PipelineStage = ExportStage(l.Status),
                 Category = l.Business.Category,
                 Subcategory = l.Business.Subcategory,
                 Address = l.Business.Address,
@@ -508,7 +528,7 @@ public partial class LeadController : ControllerBase
             gfx.DrawString("City", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(260, y));
             gfx.DrawString("Phone", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(320, y));
             gfx.DrawString("Website", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(400, y));
-            gfx.DrawString("Opp. Score", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
+            gfx.DrawString("Stage", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
 
             gfx.DrawLine(PdfSharp.Drawing.XPens.Black, 30, y + 4, 560, y + 4);
             y += 18;
@@ -520,7 +540,7 @@ public partial class LeadController : ControllerBase
                 var cityStr = lead.Business.City ?? "";
                 var phoneStr = lead.Business.Phone ?? "";
                 var webStr = (lead.Business.Website ?? "").Length > 24 ? (lead.Business.Website ?? "").Substring(0, 22) + ".." : (lead.Business.Website ?? "");
-                var scoreStr = (lead.Business.LeadScore?.FinalScore ?? 0).ToString("F0");
+                var scoreStr = ExportStage(lead.Status);
 
                 gfx.DrawString(nameStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(30, y));
                 gfx.DrawString(catStr, fontBody, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(160, y));
@@ -544,7 +564,7 @@ public partial class LeadController : ControllerBase
                     gfx.DrawString("City", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(260, y));
                     gfx.DrawString("Phone", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(320, y));
                     gfx.DrawString("Website", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(400, y));
-                    gfx.DrawString("Opp. Score", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
+                    gfx.DrawString("Stage", fontHeader, PdfSharp.Drawing.XBrushes.Black, new PdfSharp.Drawing.XPoint(510, y));
                     gfx.DrawLine(PdfSharp.Drawing.XPens.Black, 30, y + 4, 560, y + 4);
                     y += 18;
                 }
@@ -557,7 +577,7 @@ public partial class LeadController : ControllerBase
 
         // Default: CSV Exporter
         var csv = new StringBuilder();
-        csv.AppendLine("LeadId,BusinessName,Category,Subcategory,Address,Street,Area,City,District,State,Country,PostalCode,Phone,Website,Email,DetectedEmail,Rating,Reviews,Status,OpportunityScore,WebsiteQualityScore,Tags,CreatedDate");
+        csv.AppendLine("LeadId,BusinessName,Category,Subcategory,Address,Street,Area,City,District,State,Country,PostalCode,Phone,Website,Email,DetectedEmail,Rating,Reviews,Status,OpportunityScore,WebsiteQualityScore,Tags,CreatedDate,PipelineStage");
         foreach (var lead in leads)
         {
             var rating = lead.Business.Rating;
@@ -567,27 +587,35 @@ public partial class LeadController : ControllerBase
             var email = lead.Business.Email ?? lead.Business.WebsiteAnalysis?.DetectedEmail ?? "";
 
             var businessName = $"\"{lead.Business.Name.Replace("\"", "\"\"")}\"";
-            var category = lead.Business.Category ?? "";
+            var categoryValue = lead.Business.Category ?? "";
             var subcat = lead.Business.Subcategory ?? "";
             var address = $"\"{lead.Business.Address?.Replace("\"", "\"\"") ?? ""}\"";
             var street = $"\"{lead.Business.Street?.Replace("\"", "\"\"") ?? ""}\"";
             var area = $"\"{lead.Business.Area?.Replace("\"", "\"\"") ?? ""}\"";
-            var city = lead.Business.City ?? "";
+            var cityValue = lead.Business.City ?? "";
             var district = lead.Business.District ?? "";
             var state = lead.Business.State ?? "";
             var country = lead.Business.Country ?? "";
             var zip = lead.Business.PostalCode ?? "";
             var phone = lead.Business.Phone ?? "";
-            var website = lead.Business.Website ?? "";
-            var status = lead.Business.BusinessStatus ?? "";
+            var websiteValue = lead.Business.Website ?? "";
+            var businessStatus = lead.Business.BusinessStatus ?? "";
             var tags = lead.Tags ?? "";
 
-            csv.AppendLine($"{lead.Id},{businessName},{category},{subcat},{address},{street},{area},{city},{district},{state},{country},{zip},{phone},{website},{lead.Business.Email},{email},{rating},{reviews},{status},{leadScore},{qualityScore},{tags},{lead.CreatedAt:yyyy-MM-dd}");
+            csv.AppendLine($"{lead.Id},{businessName},{CsvCell(categoryValue)},{CsvCell(subcat)},{address},{street},{area},{CsvCell(cityValue)},{CsvCell(district)},{CsvCell(state)},{CsvCell(country)},{zip},{phone},{CsvCell(websiteValue)},{CsvCell(lead.Business.Email)},{CsvCell(email)},{rating},{reviews},{businessStatus},{leadScore},{qualityScore},{CsvCell(tags)},{lead.CreatedAt:yyyy-MM-dd},{ExportStage(lead.Status)}");
         }
 
         var csvBytes = Encoding.UTF8.GetBytes(csv.ToString());
         return File(csvBytes, "text/csv", $"localleadai_leads_{DateTime.UtcNow:yyyyMMdd}.csv");
     }
+
+    private static string CsvCell(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+    private static string ExportStage(LeadStatus status) => status switch
+    {
+        LeadStatus.New => "New Lead", LeadStatus.FollowUp => "Follow Up",
+        LeadStatus.MeetingScheduled => "Meeting Scheduled", LeadStatus.ProposalSent => "Proposal Sent",
+        _ => status.ToString()
+    };
 
     private bool CanAccessLead(Lead lead) => CompanyContext.CanAccessLead(lead, User, Request, GetCurrentUserId());
 

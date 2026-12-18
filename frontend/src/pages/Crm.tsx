@@ -107,6 +107,13 @@ const Crm: React.FC = () => {
   const [editingTags, setEditingTags] = useState('');
   const [editingReminder, setEditingReminder] = useState('');
   const [exportFormat, setExportFormat] = useState('csv');
+  const [exportStage, setExportStage] = useState('');
+  const [exportCategory, setExportCategory] = useState('');
+  const [exportCity, setExportCity] = useState('');
+  const [exportWebsite, setExportWebsite] = useState('');
+  const [exportSearch, setExportSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [addClientOpen, setAddClientOpen] = useState(false);
   const [draggedLead, setDraggedLead] = useState<string | null>(null);
   const [dropColumn, setDropColumn] = useState<number | null>(null);
@@ -286,19 +293,35 @@ const Crm: React.FC = () => {
     onError: (err: unknown) => alert((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'AI Summarize unavailable right now.'),
   });
 
+  const exportCategories = [...new Set((leads || []).map(l => l.business.category?.trim()).filter((v): v is string => !!v))].sort();
+  const exportCities = [...new Set((leads || []).map(l => l.business.city?.trim()).filter((v): v is string => !!v))].sort();
+  const exportCount = (leads || []).filter(l =>
+    (!exportStage || l.status === Number(exportStage)) &&
+    (!exportCategory || l.business.category?.trim().toLowerCase() === exportCategory.toLowerCase()) &&
+    (!exportCity || l.business.city?.trim().toLowerCase() === exportCity.toLowerCase()) &&
+    (!exportWebsite || (exportWebsite === 'unrecorded') === !l.business.website?.trim()) &&
+    (!exportSearch.trim() || [l.business.name, l.business.phone, l.business.email, l.tags].some(v => v?.toLowerCase().includes(exportSearch.trim().toLowerCase())))
+  ).length;
   const handleExport = async () => {
+    setExporting(true);
+    setExportError('');
     try {
-      const response = await api.get('/api/lead/export', { params: { format: exportFormat }, responseType: 'blob' });
+      const response = await api.get('/api/lead/export', { params: {
+        format: exportFormat, status: exportStage || undefined, category: exportCategory || undefined,
+        city: exportCity || undefined, website: exportWebsite || undefined, search: exportSearch.trim() || undefined
+      }, responseType: 'blob' });
       const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'localleadai_leads.' + (exportFormat === 'excel' ? 'xlsx' : exportFormat);
+      link.download = `leads_${exportStage ? columns.find(c => c.id === Number(exportStage))?.label.replaceAll(' ', '-') : 'all-stages'}_${new Date().toISOString().slice(0, 10)}.` + (exportFormat === 'excel' ? 'xlsx' : exportFormat);
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      alert('Could not export leads. Please try again.');
+      setExportError('Could not export leads. Please try again.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -319,6 +342,7 @@ const Crm: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label="Export file format"
             value={exportFormat}
             onChange={(e) => setExportFormat(e.target.value)}
             className="px-3 py-2 bg-secondary/50 border border-border rounded-xl text-sm focus:outline-none"
@@ -338,13 +362,30 @@ const Crm: React.FC = () => {
           </button>
           <button
             onClick={handleExport}
-            className="flex items-center space-x-2 px-4 py-2 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/95 transition-all duration-200 text-sm"
+            disabled={exporting || isLoading || !exportCount}
+            className="flex items-center space-x-2 px-4 py-2 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/95 transition-all duration-200 text-sm disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            <span>Export Data</span>
+            <span>{exporting ? 'Exporting…' : `Export ${exportCount} leads`}</span>
           </button>
         </div>
       </div>
+
+      <section aria-label="Export filters" className="rounded-2xl border border-border bg-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm">Filter your export</h3>
+          <button type="button" className="text-sm text-primary" onClick={() => { setExportStage(''); setExportCategory(''); setExportCity(''); setExportWebsite(''); setExportSearch(''); }}>Reset filters</button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 text-sm">
+          <label className="space-y-1"><span>Pipeline stage</span><select className="w-full bg-secondary border border-border rounded-lg p-2" value={exportStage} onChange={e => setExportStage(e.target.value)}><option value="">All stages</option>{columns.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+          <label className="space-y-1"><span>Business category</span><select className="w-full bg-secondary border border-border rounded-lg p-2" value={exportCategory} onChange={e => setExportCategory(e.target.value)}><option value="">All categories</option>{exportCategories.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label className="space-y-1"><span>City</span><select className="w-full bg-secondary border border-border rounded-lg p-2" value={exportCity} onChange={e => setExportCity(e.target.value)}><option value="">All cities</option>{exportCities.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label className="space-y-1"><span>Website record</span><select className="w-full bg-secondary border border-border rounded-lg p-2" value={exportWebsite} onChange={e => setExportWebsite(e.target.value)}><option value="">All website records</option><option value="recorded">Website recorded</option><option value="unrecorded">No website recorded</option></select></label>
+          <label className="space-y-1"><span>Search</span><input className="w-full bg-secondary border border-border rounded-lg p-2" placeholder="Name, phone, email or tag" value={exportSearch} onChange={e => setExportSearch(e.target.value)} /></label>
+        </div>
+        <p className="text-xs text-muted-foreground">{isLoading ? 'Loading export count…' : `${exportCount} matching leads`}. These filters apply to exports only, including saved closed businesses. “No website recorded” does not confirm website absence.</p>
+        {exportError && <p role="alert" className="text-sm text-destructive">{exportError}</p>}
+      </section>
 
       <ClientImport />
       <ContactBatchCheck />
